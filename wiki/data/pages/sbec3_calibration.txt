@@ -87,13 +87,16 @@ These are the same as in the 1995 FCC controller and as on the 2GNT pages.
 | $0B9E | ReturnlessFuelScale | fuel multiplier of the returnless fuel system |
 | $24AB | KnockThreshold | knock sensor threshold against rpm |
 | $2684 | IdleTargetRpm | target idle speed against coolant temperature |
-| $19DC, $19DE | RevLimit, RevLimitAlt | two rev limits (6,048 and 7,008 rpm), chosen by ''DriveFlags'' ($0C31,Z) bit 5 |
+| $19DC–$19DF | RevLimit, RevLimitActive, RevLimitAlt, RevLimitActiveAlt | Resume / cut at 6,048 / 6,464 rpm when ''DriveFlags'' ($0C31,Z) bit 5 is set, and 7,008 / 7,200 rpm when it is clear |
 | $19E1, $19E3 | SpeedLimit, SpeedLimitMinRpm | speed limiter, enabled by calibration bit $0337.5 |
 | $4052 | FaultTable | 256 fault rows |
 
-All of these were checked against the code: each is read where 2GNT says, with the format above. One
-correction: 2GNT shows the rev limit as two cells starting at $19DB (resume and limit), but $19DB
-holds $FF and is never read; the code compares rpm with $19DC or with $19DE.
+The 2GNT rev-limit row starts at $19DB, which holds $FF and is unused by ''FuelCutControl'' in
+''05293190AC''. The four bytes in the table apply to this reference ROM. ''05007038'' and
+''05293148AA'' use $161F/$1621 for cut and $161E/$1620 for resume. Fuel cut starts strictly above
+the selected cut byte and ends strictly below the selected resume byte. Addresses and values for
+all eleven checked images are listed in the
+[[https://github.com/DDex89/recore-sbec3/blob/0f63e0e0bdbf4c6cb2e68635c89485242852b4ff/docs/en/calibration.md#rev-limiter-thresholds-by-rom|per-ROM rev-limiter matrix]].
 The 2GNT page calls the fuel tables "msec"; the code shows that they are corrections applied to a
 pulse width computed from MAP (next section).
 

@@ -262,7 +262,7 @@ These are the same as in the 1995 FCC controller and as on the 2GNT pages.
 <td class="col0"> $2684 </td><td class="col1"> IdleTargetRpm </td><td class="col2"> target idle speed against coolant temperature </td>
 </tr>
 <tr class="row13">
-<td class="col0"> $19DC, $19DE </td><td class="col1"> RevLimit, RevLimitAlt </td><td class="col2"> two rev limits (6,048 and 7,008 rpm), chosen by <code>DriveFlags</code> ($0C31,Z) bit 5 </td>
+<td class="col0"> $19DC–$19DF </td><td class="col1"> RevLimit, RevLimitActive, RevLimitAlt, RevLimitActiveAlt </td><td class="col2"> Resume / cut at 6,048 / 6,464 rpm when <code>DriveFlags</code> ($0C31,Z) bit 5 is set, and 7,008 / 7,200 rpm when it is clear </td>
 </tr>
 <tr class="row14">
 <td class="col0"> $19E1, $19E3 </td><td class="col1"> SpeedLimit, SpeedLimitMinRpm </td><td class="col2"> speed limiter, enabled by calibration bit $0337.5 </td>
@@ -272,9 +272,12 @@ These are the same as in the 1995 FCC controller and as on the 2GNT pages.
 </tr>
 </table></div>
 <p>
-All of these were checked against the code: each is read where 2GNT says, with the format above. One
-correction: 2GNT shows the rev limit as two cells starting at $19DB (resume and limit), but $19DB
-holds $FF and is never read; the code compares rpm with $19DC or with $19DE.
+The 2GNT rev-limit row starts at $19DB, which holds $FF and is unused by <code>FuelCutControl</code> in
+<code>05293190AC</code>. The four bytes in the table apply to this reference ROM. <code>05007038</code> and
+<code>05293148AA</code> use $161F/$1621 for cut and $161E/$1620 for resume. Fuel cut starts strictly above
+the selected cut byte and ends strictly below the selected resume byte. Addresses and values for
+all eleven checked images are listed in the
+<a href="https://github.com/DDex89/recore-sbec3/blob/0f63e0e0bdbf4c6cb2e68635c89485242852b4ff/docs/en/calibration.md#rev-limiter-thresholds-by-rom">per-ROM rev-limiter matrix</a>.
 The 2GNT page calls the fuel tables “msec”; the code shows that they are corrections applied to a
 pulse width computed from MAP (next section).
 </p>
