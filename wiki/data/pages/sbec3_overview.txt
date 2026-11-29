@@ -29,6 +29,10 @@ The flash checksum check is ''ChecksumCheck'' at $1A500 on ''04887050'' and $1CD
 
 An isolated full freeze-frame capture writes 14 bytes at $F80CF–$F80DC on 04887050 and $F80D7–$F80E4 on 05293013AC. The full capture also writes a LookupResult byte at $F83B0 and $F82FE respectively. A higher-priority capture of the same ID updates only the priority byte.
 
+The four 128 KiB A/B images initialize SP at $F87FE. In supplied-frame tests of six exception vectors, the stock handler prefix recorded the old frame and set SP to $F87FE without additional pushes. Checks of the decoded EXT operands, both EGR descriptor rows and synchronous purge calls excluded those paths from $F85F2–$F85FF. Global stack depth and ownership of those 14 bytes remain open. [[https://github.com/DDex89/recore-sbec3/blob/7baec6c0d680302c0aedf2345a912cf34170efb7/docs/en/ram-map-128k.md|A/B RAM and stack evidence]]
+
+On those four ROMs, startup writes SYNCR=$7F80 and TMSK2=$12. With a 32.768 kHz reference, a locked PLL and the programmed GPT divide-by-16 setting, the nominal TCNT step is 0.953674 µs. The step, interrupt timing and ignition edges are pending measurement on a matched ECU. [[https://github.com/DDex89/recore-sbec3/blob/7baec6c0d680302c0aedf2345a912cf34170efb7/docs/en/sbec3-bench-validation.md#timer-reference-and-capture-fields|Stock timing and capture fields]]
+
 See [[https://github.com/DDex89/recore-sbec3/blob/f5b079e7d69e276f871de293921728a9027a39b0/docs/en/stock-128k-symbol-review.md|per-ROM symbols and dependencies]], [[https://github.com/DDex89/recore-sbec3/blob/f5b079e7d69e276f871de293921728a9027a39b0/docs/en/eeprom-128k-audit.md|EEPROM audit]], [[https://github.com/DDex89/recore-sbec3/blob/f5b079e7d69e276f871de293921728a9027a39b0/docs/en/architecture.md|architecture]], [[https://github.com/DDex89/recore-sbec3/blob/f5b079e7d69e276f871de293921728a9027a39b0/docs/en/sci-obd-128k.md|SCI/PIT/OBD]], [[https://github.com/DDex89/recore-sbec3/blob/f5b079e7d69e276f871de293921728a9027a39b0/docs/en/fuel-pulse.md|fuel and CCD]], [[https://github.com/DDex89/recore-sbec3/blob/f5b079e7d69e276f871de293921728a9027a39b0/docs/en/diagnostic-symbol-canonicalization.md|DTC symbols]].
 
 ===== Images collected so far =====
@@ -165,7 +169,7 @@ correction byte there. [inferred]
 
 ===== Hardware set-up (reset code) =====
 
-''Reset'' ($0D08C) configures the controller before anything else runs:
+The 256 KiB ''05293190AC'' example enters ''Reset'' at $0D08C and configures the controller as follows.
 
 ^ Item ^ Setting ^ Result ^
 | Stack, Z, extension registers | SK = ZK = $F, SP = $8FFE, IZ = $8000, EK = 0 | Z = $F8000 (RAM start); extended addresses read bank 0 (calibration) |
