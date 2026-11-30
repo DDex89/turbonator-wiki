@@ -65,6 +65,7 @@
 <li class="level2"><a href="#units">Units</a></li>
 <li class="level2"><a href="#known_tables_and_constants">Known tables and constants</a></li>
 <li class="level2"><a href="#table_names_410_tables">Table names (410 tables)</a></li>
+<li class="level2"><a href="#transmission_and_misnamed_a_c_items">Transmission and misnamed "A/C" items</a></li>
 <li class="level2"><a href="#idle_and_spark_control">Idle and spark control</a></li>
 <li class="level2"><a href="#constants_and_option_bits">Constants and option bits</a></li>
 <li class="level2"><a href="#fuel_pulse_width">Fuel pulse width</a></li>
@@ -86,11 +87,13 @@
 See also <a class="wikilink1" data-wiki-id="sbec3_overview" href="sbec3_overview.html" title="sbec3_overview">SBEC3 overview</a> and <a class="wikilink1" data-wiki-id="sbec3_tuning" href="sbec3_tuning.html" title="sbec3_tuning">tuning notes (TunerPro, porting, open questions)</a>. The full per-image table catalogue is generated into <a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/tree/main/docs/catalogue" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/tree/main/docs/catalogue">docs/catalogue/</a> in the repository.
 </p>
 </div>
-<h2 id="scope_of_addresses_and_option_masks">Scope of addresses and option masks</h2>
+<h2 class="sectionedit2" id="scope_of_addresses_and_option_masks">Scope of addresses and option masks</h2>
 <div class="level2">
-<p>The detailed tables below use the 256 KB reference 05293190AC unless stated otherwise. For stock A/B 128 KB images 04887050/51 and 05293013AC/14AC, the reviewed FlexFuel option is $0324 mask $01, and manual transmission is $0325 mask $20. For family C (05007038/05293148AA), manual transmission is $0324 mask $08. These are family-specific metadata corrections, not instructions to change the stock settings. Use the matching XDF; runtime RAM/MMIO symbols are not editable ROM calibration addresses. See <a href="https://github.com/DDex89/neon-sbec3-firmware/blob/b5e57bf010dd0e6ce2c34a09841095efb53e09e9/docs/en/tunerpro.md">stock XDF metadata review</a> and <a href="https://github.com/DDex89/neon-sbec3-firmware/blob/b5e57bf010dd0e6ce2c34a09841095efb53e09e9/docs/en/stock-128k-symbol-review.md">symbol and dependency review</a>.</p>
+<p>
+The detailed tables below use the 256 KB reference 05293190AC unless stated otherwise. For stock A/B 128 KB images 04887050/51 and 05293013AC/14AC, the reviewed FlexFuel option is $0324 mask $01, and manual transmission is $0325 mask $20. For family C (05007038/05293148AA), manual transmission is $0324 mask $08. These are family-specific metadata corrections, not instructions to change the stock settings. Use the matching XDF; runtime RAM/MMIO symbols are not editable ROM calibration addresses. See <a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/blob/b5e57bf010dd0e6ce2c34a09841095efb53e09e9/docs/en/tunerpro.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/blob/b5e57bf010dd0e6ce2c34a09841095efb53e09e9/docs/en/tunerpro.md">stock XDF metadata review</a> and <a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/blob/b5e57bf010dd0e6ce2c34a09841095efb53e09e9/docs/en/stock-128k-symbol-review.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/blob/b5e57bf010dd0e6ce2c34a09841095efb53e09e9/docs/en/stock-128k-symbol-review.md">symbol and dependency review</a>.
+</p>
 </div>
-<h2 class="sectionedit2" id="where_the_calibration_lies">Where the calibration lies</h2>
+<h2 class="sectionedit3" id="where_the_calibration_lies">Where the calibration lies</h2>
 <div class="level2">
 <p>
 The calibration is in bank 0, between the header at $00202 and the start of the code at $08000. The
@@ -117,12 +120,12 @@ and $ABD7 (two small ones lie among the bank 0 code).
 with <code>BRSET</code>/<code>BRCLR</code>. See constants and option bits.
 </p>
 </div>
-<h2 class="sectionedit3" id="table_formats">Table formats</h2>
+<h2 class="sectionedit4" id="table_formats">Table formats</h2>
 <div class="level2">
 <p>
 All values are bytes. The formats follow from the lookup routines:
 </p>
-<div class="table sectionedit4"><table class="inline">
+<div class="table sectionedit5"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Format </th><th class="col1"> Routine </th><th class="col2"> Layout </th><th class="col3"> 2GNT type </th>
@@ -162,12 +165,12 @@ interpolated in both directions. Sizes in this image: 17 x 17, 9 x 17, 9 x 9, 5 
 The signed flag ($FF) makes the values two's complement; the source shows them as negative decimals.
 </p>
 </div>
-<h2 class="sectionedit5" id="units">Units</h2>
+<h2 class="sectionedit6" id="units">Units</h2>
 <div class="level2">
 <p>
 The unit names in <code>annotations/tables.json</code> and in the source comments:
 </p>
-<div class="table sectionedit6"><table class="inline">
+<div class="table sectionedit7"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Unit </th><th class="col1"> Conversion </th>
@@ -217,9 +220,9 @@ The unit names in <code>annotations/tables.json</code> and in the source comment
 These are the same as in the 1995 FCC controller and as on the 2GNT pages.
 </p>
 </div>
-<h2 class="sectionedit7" id="known_tables_and_constants">Known tables and constants</h2>
+<h2 class="sectionedit8" id="known_tables_and_constants">Known tables and constants</h2>
 <div class="level2">
-<div class="table sectionedit8"><table class="inline">
+<div class="table sectionedit9"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Address </th><th class="col1"> Name </th><th class="col2"> Content </th>
@@ -277,12 +280,12 @@ The 2GNT rev-limit row starts at $19DB, which holds $FF and is unused by <code>F
 <code>05293148AA</code> use $161F/$1621 for cut and $161E/$1620 for resume. Fuel cut starts strictly above
 the selected cut byte and ends strictly below the selected resume byte. Addresses and values for
 all eleven checked images are listed in the
-<a href="https://github.com/DDex89/recore-sbec3/blob/0f63e0e0bdbf4c6cb2e68635c89485242852b4ff/docs/en/calibration.md#rev-limiter-thresholds-by-rom">per-ROM rev-limiter matrix</a>.
+<a class="urlextern" href="https://github.com/DDex89/recore-sbec3/blob/0f63e0e0bdbf4c6cb2e68635c89485242852b4ff/docs/en/calibration.md#rev-limiter-thresholds-by-rom" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/blob/0f63e0e0bdbf4c6cb2e68635c89485242852b4ff/docs/en/calibration.md#rev-limiter-thresholds-by-rom">per-ROM rev-limiter matrix</a>.
 The 2GNT page calls the fuel tables “msec”; the code shows that they are corrections applied to a
 pulse width computed from MAP (next section).
 </p>
 </div>
-<h2 class="sectionedit9" id="table_names_410_tables">Table names (410 tables)</h2>
+<h2 class="sectionedit10" id="table_names_410_tables">Table names (410 tables)</h2>
 <div class="level2">
 <p>
 All 410 tables of the reference image are named by hand from the code (and checked against 2GNT
@@ -292,7 +295,7 @@ and where the result goes. Where the meaning of a RAM variable is still open, th
 address (<code>FlexLearnLimitPurgeTrim</code>), and readings that rest only on how the code uses a value say
 “probably”.
 </p>
-<div class="table sectionedit10"><table class="inline">
+<div class="table sectionedit11"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Category </th><th class="col1"> Tables </th><th class="col2"> Main prefixes </th>
@@ -332,7 +335,7 @@ address (<code>FlexLearnLimitPurgeTrim</code>), and readings that rest only on h
 <td class="col0"> Cooling fan </td><td class="col1"> 6 </td><td class="col2"> <code>Fan</code> </td>
 </tr>
 <tr class="row12">
-<td class="col0"> A/C </td><td class="col1"> 4 </td><td class="col2"> <code>AcThrottle</code> </td>
+<td class="col0"> Transmission </td><td class="col1"> 4 </td><td class="col2"> <code>TccHoldThrottle</code>, <code>TccApplyThrottle</code> (torque converter lock-up) </td>
 </tr>
 <tr class="row13">
 <td class="col0"> Other </td><td class="col1"> 4 </td><td class="col2"> <code>FieldRampFactor</code>, <code>RpmFilterAboveIdle</code>, <code>EventTimingLimit</code>, … </td>
@@ -349,12 +352,45 @@ the routine that reads the table and the scheduled routine above it), then the i
 entries are marked <code>“auto”: true</code> and get a * in the catalogue.
 </p>
 </div>
-<h2 class="sectionedit11" id="idle_and_spark_control">Idle and spark control</h2>
+<h2 class="sectionedit12" id="transmission_and_misnamed_a_c_items">Transmission and misnamed "A/C" items</h2>
+<div class="level2">
+<p>
+The routines first named <code>AcControl</code>, <code>AcRequestUpdate</code> and <code>AcCutControl</code> control the torque
+converter lock-up of a 3-speed automatic run by the PCM (Neon 31TH), not the A/C. They are now
+<code>TccControl</code>, <code>TccEnableUpdate</code> and <code>TccLockupControl</code>; the constants <code>AcCut*</code> and tables
+<code>AcThrottle*</code> are <code>Tcc*</code>, <code>Ac058</code> is <code>TransmissionType</code> (1 automatic, 2 manual, 3 PCM lock-up, 4
+transmission module). Evidence: the enable depends on the transmission set-up (cleared with a
+manual or a transmission module on the bus), the lock-up needs the transmission in gear, warm
+coolant and the brake off, its flag is read by <code>TccMonitor</code> (P0740), and in 05293148AA the
+lock-up tables equal the PTU tables of the FCC 31TH SOHC automatic 4874156. In family C the
+lock-up flag is <code>FanBusFlags</code> bit 7 (set = off); <code>ControlFlags943</code> bits 7 and 6 there drive the
+speed control servo. <code>AcClutchSpark</code> is a real A/C routine.
+</p>
+<p>
+Three option set-ups of the transmission exist: manual; automatic with a transmission module on
+the bus (<code>EquipmentFlags</code> bit 5; the PCM lock-up control is then off); 3-speed automatic with the
+lock-up run by the PCM (<code>EquipmentFlags</code> bit 4). Tables named “…AC” that the code selects with
+<code>EquipmentFlags</code> bit 5 are now “…Atx”; <code>IdleMapAcAdder</code> and <code>VacLeakAcReqAdder</code> are selected by
+the power steering pressure switch (<code>IdleMapPsAdder</code>, <code>VacLeakPsAdder</code>). Idle items named “…PN”
+that are selected in gear are now “…Drive” (<code>IdleTargetRpmDrive</code>, and nine items of the 256 KB
+families); the shift tables keep “PN”: during a shift <code>DriveFlags</code> bit 5 holds the old state, so
+they apply to a shift from gear into P/N. <code>BrakeOnTime</code> is the time with the brake switch on
+(steps of about 1.5 s); the lock-up stays released while it is not above <code>TccBrakeTimeMin</code>.
+</p>
+<p>
+Family C (05007038, 05293148AA) also has a development port: <code>DevPortInit</code>, <code>DevPortService</code> and
+<code>DevPortChannel1</code>-<code>8</code> ($0DA94-$0E179), the interface to an external 16 KB device on chip select 1
+(probably a calibration tool), each routine gated by Options0331 bit 4, which is clear in both
+images. The SCI log address lists right after it ($0E17C-$0E577, <code>SciLogReceive</code>) are separate
+and stay in use.
+</p>
+</div>
+<h2 class="sectionedit13" id="idle_and_spark_control">Idle and spark control</h2>
 <div class="level2">
 <p>
 The idle air valve is driven by several routines that all end in the step routine <code>IacSetTarget</code>:
 </p>
-<div class="table sectionedit12"><table class="inline">
+<div class="table sectionedit14"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Routine </th><th class="col1"> What it does </th><th class="col2"> Tables </th>
@@ -385,7 +421,7 @@ The idle air valve is driven by several routines that all end in the step routin
 <p>
 Spark corrections besides the base tables:
 </p>
-<div class="table sectionedit13"><table class="inline">
+<div class="table sectionedit15"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Routine </th><th class="col1"> What it does </th><th class="col2"> Tables </th>
@@ -420,18 +456,34 @@ Spark corrections besides the base tables:
 Knock control learns a noise level per rpm band (<code>KnockNoise*</code>), runs above a MAP threshold
 (<code>KnockMapThreshold//</code>) and limits the retard by rpm and MAP (<code>KnockRetardMax//</code>, <code>KnockRetardLimit</code>).
 </p>
-<p>On the two stock 128 KB images, <code>KnockNoiseCalc</code> reads the following five curves using engine RPM.</p>
-<table class="inline">
-<thead><tr><th>Stock table</th><th>04887050 ROM</th><th>05293013AC ROM</th><th>Lookup result</th></tr></thead>
-<tbody>
-<tr><td><code>KnockMapThresholdRpm</code></td><td>$1C63</td><td>$1C7B</td><td>MAP gate threshold</td></tr>
-<tr><td><code>KnockNoiseFilterWeightRpm</code></td><td>$1C7F</td><td>$1C97</td><td>Weight of the previous learned-noise sample</td></tr>
-<tr><td><code>KnockNoiseMin</code></td><td>$1C8B</td><td>$1CA3</td><td>Lower bound for learned noise</td></tr>
-<tr><td><code>KnockNoiseMax</code></td><td>$1C97</td><td>$1CAF</td><td>Upper bound for learned noise</td></tr>
-<tr><td><code>KnockSensorSignalMinRpm</code></td><td>$3DAD</td><td>$3DD8</td><td>Minimum filtered knock signal for the sensor check</td></tr>
-</tbody>
-</table>
-<p>See <a href="https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/stock-128k-symbol-review.md#canonical-knock-lookup-and-ram-names-2026-11-26">the A/B knock symbol review</a>.</p>
+<p>
+On the two stock 128 KB images, <code>KnockNoiseCalc</code> reads the following five curves using engine RPM.
+</p>
+<div class="table sectionedit16"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Stock table </th><th class="col1"> 04887050 ROM </th><th class="col2"> 05293013AC ROM </th><th class="col3"> Lookup result </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> <code>KnockMapThresholdRpm</code> </td><td class="col1"> $1C63 </td><td class="col2"> $1C7B </td><td class="col3"> MAP gate threshold </td>
+</tr>
+<tr class="row2">
+<td class="col0"> <code>KnockNoiseFilterWeightRpm</code> </td><td class="col1"> $1C7F </td><td class="col2"> $1C97 </td><td class="col3"> Weight of the previous learned-noise sample </td>
+</tr>
+<tr class="row3">
+<td class="col0"> <code>KnockNoiseMin</code> </td><td class="col1"> $1C8B </td><td class="col2"> $1CA3 </td><td class="col3"> Lower bound for learned noise </td>
+</tr>
+<tr class="row4">
+<td class="col0"> <code>KnockNoiseMax</code> </td><td class="col1"> $1C97 </td><td class="col2"> $1CAF </td><td class="col3"> Upper bound for learned noise </td>
+</tr>
+<tr class="row5">
+<td class="col0"> <code>KnockSensorSignalMinRpm</code> </td><td class="col1"> $3DAD </td><td class="col2"> $3DD8 </td><td class="col3"> Minimum filtered knock signal for the sensor check </td>
+</tr>
+</table></div>
+<p>
+See <a class="urlextern" href="https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/stock-128k-symbol-review.md#canonical-knock-lookup-and-ram-names-2026-11-26" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/stock-128k-symbol-review.md#canonical-knock-lookup-and-ram-names-2026-11-26">the A/B knock symbol review</a>.
+</p>
 <p>
 Several of these readings rest on how the code uses a variable rather than on a document: the
 battery temperature (<code>BatteryTemp</code> ($0A5A,Z), used for the charging target), the generator field duty (<code>FieldDuty</code> ($032E,Z),
@@ -439,7 +491,7 @@ a duty count of CS2 input $106E bit 5) and the A/C sensor (<code>AcSensor</code>
 pressure) are inferred this way.
 </p>
 </div>
-<h2 class="sectionedit14" id="constants_and_option_bits">Constants and option bits</h2>
+<h2 class="sectionedit17" id="constants_and_option_bits">Constants and option bits</h2>
 <div class="level2">
 <p>
 <code>tools/constants.py</code> finds every byte or word the code reads directly with extended addressing and
@@ -474,7 +526,7 @@ in the catalogue remain only for constants found in a new image and not yet name
 The option bytes at $0328-$0340 are global configuration. The bits identified so far, with their
 state in 05293190AC:
 </p>
-<div class="table sectionedit15"><table class="inline">
+<div class="table sectionedit18"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Byte </th><th class="col1"> Bit </th><th class="col2"> Name </th><th class="col3"> Set </th>
@@ -552,7 +604,7 @@ state in 05293190AC:
 used), which fits the manual 05293190AC.
 </p>
 </div>
-<h2 class="sectionedit16" id="fuel_pulse_width">Fuel pulse width</h2>
+<h2 class="sectionedit19" id="fuel_pulse_width">Fuel pulse width</h2>
 <div class="level2">
 <p>
 <code>CalcFuelPulse</code> ($11F40) runs from the input-capture 1 interrupt, that is on every reference
@@ -593,12 +645,12 @@ are applied elsewhere (stage 5).
 <code>BatteryVolts</code> ($0A50,Z) (<code>BatteryVolts</code>); who writes $0A51 has not been checked yet.
 </p>
 </div>
-<h2 class="sectionedit17" id="fuel_corrections">Fuel corrections</h2>
+<h2 class="sectionedit20" id="fuel_corrections">Fuel corrections</h2>
 <div class="level2">
 <p>
 Besides the base pulse, the code builds these corrections (names as in the source):
 </p>
-<div class="table sectionedit18"><table class="inline">
+<div class="table sectionedit21"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Part </th><th class="col1"> Routine </th><th class="col2"> Tables </th><th class="col3"> Result </th>
@@ -656,7 +708,7 @@ spark tables and in the cranking table. Calibration bit $032C.6 enables it; in 0
 gasoline car) the flex tables are neutral.
 </p>
 </div>
-<h2 class="sectionedit19" id="fault_monitors">Fault monitors</h2>
+<h2 class="sectionedit22" id="fault_monitors">Fault monitors</h2>
 <div class="level2">
 <p>
 Monitors report through two routines: <code>ReportFault</code> ($245CC) counts a failed test and sets the
@@ -664,7 +716,7 @@ fault bit, <code>ReportPass</code> ($24160) counts a passed one and clears it; b
 <code>FaultTable</code>. Following <code>LDY #row</code> before these calls gives the code each routine reports
 (<code>tools/constants.py</code> adds it to the descriptions of the constants the routine reads):
 </p>
-<div class="table sectionedit20"><table class="inline">
+<div class="table sectionedit23"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Routine </th><th class="col1"> Codes </th><th class="col2"> Test </th>
@@ -775,12 +827,12 @@ is the fuel composition sensor input (now <code>FlexSensorRaw</code>), and the P
 word at <code>SriMileage</code> ($000D,Z) is the SRI (service reminder) mileage (<code>SriMileage</code>).
 </p>
 </div>
-<h2 class="sectionedit21" id="fault_table">Fault table</h2>
+<h2 class="sectionedit24" id="fault_table">Fault table</h2>
 <div class="level2">
 <p>
 <code>FaultTable</code> ($4052) has 256 rows of 10 bytes:
 </p>
-<div class="table sectionedit22"><table class="inline">
+<div class="table sectionedit25"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Byte </th><th class="col1"> Content </th>
@@ -813,7 +865,7 @@ word at <code>SriMileage</code> ($000D,Z) is the SRI (service reminder) mileage 
 P0355) are present, so the program also covers six-cylinder engines.
 </p>
 </div>
-<h2 class="sectionedit23" id="obd_monitor_table_and_condition_lists">OBD monitor table and condition lists</h2>
+<h2 class="sectionedit26" id="obd_monitor_table_and_condition_lists">OBD monitor table and condition lists</h2>
 <div class="level2">
 <p>
 <code>ObdMonitorTable</code> ($20000, in the code area) has 16 rows of 20 bytes, one per OBD monitor, read by
@@ -836,9 +888,15 @@ between $33CA and $4015 and are laid out in the source with each entry decoded, 
 about 70 P-codes) are set. These lists are calibration: changing them changes which faults suspend
 which monitor.
 </p>
-<p>On the 256 KB reference <code>05293190AC</code>, <code>FaultStatusMap</code> starts at $758C. <code>ObdFaultReport</code> searches 22 ten-byte rows within that table, starting at $75FA. <code>FaultTwoTripRows</code> is the count byte ($16) at $7746. The prior-failure bytes are <code>ObdPriorFailSwitch</code>, <code>ObdPriorFailO2</code> and <code>ObdPriorFailMisc</code> (Z+$009D–$009F, historically <code>MonFlags09D</code>–<code>MonFlags09F</code>). The matching result bytes are <code>SwitchMonFlags</code>, <code>O2MonFlags</code> and <code>ObdResultMisc</code> (Z+$0658–$065A, with <code>MonFlags65A</code> the old name for the last byte). A first failure sets the prior flag. A repeat with the result bit set can report the fault, and a pass clears both bits. In modeled warm resets of the audited 256 KB images, prior-failure bytes survived and current-result bytes cleared. Modeled cold resets cleared both groups. Physical standby retention, key timing and the remaining caller conditions are open.</p>
-<p>On stock <code>04887050</code> and <code>05293013AC</code>, the main loop selects <code>FaultPendingAge</code> at <code>MainLoopCounter</code> = $80, once per regular 256-pass rollover. The routine ages the two pending faults and the separate pass-recovery state. The time in seconds depends on ECU main-loop execution. The $75FA qualification table and its symbols above apply to <code>05293190AC</code>. See <a href="https://github.com/DDex89/recore-sbec3/blob/3c9ec577b16936cca95509c808453c6deba3827e/docs/en/fault-obd-qualification.md">Fault qualification and periodic pending-counter service</a>.</p>
-<p><code>BitCollectMaps</code> ($713B, 29 maps of 32 bytes) supplies <code>CollectBits</code> with eight RAM offset, mask and output-bit entries per map. It builds bytes for switch inputs and for status sent by SCI and bus messages.</p>
+<p>
+On the 256 KB reference <code>05293190AC</code>, <code>FaultStatusMap</code> starts at $758C. <code>ObdFaultReport</code> searches 22 ten-byte rows within that table, starting at $75FA. <code>FaultTwoTripRows</code> is the count byte ($16) at $7746. The prior-failure bytes are <code>ObdPriorFailSwitch</code>, <code>ObdPriorFailO2</code> and <code>ObdPriorFailMisc</code> (Z+$009D–$009F, historically <code>MonFlags09D</code>–<code>MonFlags09F</code>). The matching result bytes are <code>SwitchMonFlags</code>, <code>O2MonFlags</code> and <code>ObdResultMisc</code> (Z+$0658–$065A, with <code>MonFlags65A</code> the old name for the last byte). A first failure sets the prior flag. A repeat with the result bit set can report the fault, and a pass clears both bits. In modeled warm resets of the audited 256 KB images, prior-failure bytes survived and current-result bytes cleared. Modeled cold resets cleared both groups. Physical standby retention, key timing and the remaining caller conditions are open.
+</p>
+<p>
+On stock <code>04887050</code> and <code>05293013AC</code>, the main loop selects <code>FaultPendingAge</code> at <code>MainLoopCounter</code> = $80, once per regular 256-pass rollover. The routine ages the two pending faults and the separate pass-recovery state. The time in seconds depends on ECU main-loop execution. The $75FA qualification table and its symbols above apply to <code>05293190AC</code>. See <a class="urlextern" href="https://github.com/DDex89/recore-sbec3/blob/3c9ec577b16936cca95509c808453c6deba3827e/docs/en/fault-obd-qualification.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/blob/3c9ec577b16936cca95509c808453c6deba3827e/docs/en/fault-obd-qualification.md">Fault qualification and periodic pending-counter service</a>.
+</p>
+<p>
+<code>BitCollectMaps</code> ($713B, 29 maps of 32 bytes) supplies <code>CollectBits</code> with eight RAM offset, mask and output-bit entries per map. It builds bytes for switch inputs and for status sent by SCI and bus messages.
+</p>
 <p>
 Lists of RAM addresses in the code banks are laid out with each word named: the EEPROM map
 (<code>EepromShadowMap</code>, $38448: EEPROM word and the RAM copy), the descriptors of the O2, O2 heater,
@@ -887,7 +945,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>sbec3_calibration.txt</bdi> · Last modified: <time datetime="2026-11-23T18:27:54+0000">2026/11/23 18:27</time> (external edit)</li>
+<li><bdi>sbec3_calibration.txt</bdi> · Last modified: <time datetime="2026-11-30T08:04:44+0000">2026/11/30 08:04</time> (external edit)</li>
 </ul>
 </footer>
 </div>

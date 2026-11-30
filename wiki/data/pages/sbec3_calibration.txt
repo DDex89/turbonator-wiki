@@ -121,7 +121,7 @@ address (''FlexLearnLimitPurgeTrim''), and readings that rest only on how the co
 | EGR | 8 | ''Egr'' |
 | Closed loop | 7 | ''O2'' |
 | Cooling fan | 6 | ''Fan'' |
-| A/C | 4 | ''AcThrottle'' |
+| Transmission | 4 | ''TccHoldThrottle'', ''TccApplyThrottle'' (torque converter lock-up) |
 | Other | 4 | ''FieldRampFactor'', ''RpmFilterAboveIdle'', ''EventTimingLimit'', ... |
 | Startup | 3 | ''ResetCoolant'' |
 
@@ -130,6 +130,35 @@ address (''FlexLearnLimitPurgeTrim''), and readings that rest only on how the co
 the routine that reads the table and the scheduled routine above it), then the inputs (''Coolant'',
 ''Rpm'', ''Map'', ''V0A91'' for an unnamed RAM variable, ...) and a number when the name repeats. Such
 entries are marked ''"auto": true'' and get a * in the catalogue.
+
+===== Transmission and misnamed "A/C" items =====
+
+The routines first named ''AcControl'', ''AcRequestUpdate'' and ''AcCutControl'' control the torque
+converter lock-up of a 3-speed automatic run by the PCM (Neon 31TH), not the A/C. They are now
+''TccControl'', ''TccEnableUpdate'' and ''TccLockupControl''; the constants ''AcCut*'' and tables
+''AcThrottle*'' are ''Tcc*'', ''Ac058'' is ''TransmissionType'' (1 automatic, 2 manual, 3 PCM lock-up, 4
+transmission module). Evidence: the enable depends on the transmission set-up (cleared with a
+manual or a transmission module on the bus), the lock-up needs the transmission in gear, warm
+coolant and the brake off, its flag is read by ''TccMonitor'' (P0740), and in 05293148AA the
+lock-up tables equal the PTU tables of the FCC 31TH SOHC automatic 4874156. In family C the
+lock-up flag is ''FanBusFlags'' bit 7 (set = off); ''ControlFlags943'' bits 7 and 6 there drive the
+speed control servo. ''AcClutchSpark'' is a real A/C routine.
+
+Three option set-ups of the transmission exist: manual; automatic with a transmission module on
+the bus (''EquipmentFlags'' bit 5; the PCM lock-up control is then off); 3-speed automatic with the
+lock-up run by the PCM (''EquipmentFlags'' bit 4). Tables named "...AC" that the code selects with
+''EquipmentFlags'' bit 5 are now "...Atx"; ''IdleMapAcAdder'' and ''VacLeakAcReqAdder'' are selected by
+the power steering pressure switch (''IdleMapPsAdder'', ''VacLeakPsAdder''). Idle items named "...PN"
+that are selected in gear are now "...Drive" (''IdleTargetRpmDrive'', and nine items of the 256 KB
+families); the shift tables keep "PN": during a shift ''DriveFlags'' bit 5 holds the old state, so
+they apply to a shift from gear into P/N. ''BrakeOnTime'' is the time with the brake switch on
+(steps of about 1.5 s); the lock-up stays released while it is not above ''TccBrakeTimeMin''.
+
+Family C (05007038, 05293148AA) also has a development port: ''DevPortInit'', ''DevPortService'' and
+''DevPortChannel1''-''8'' ($0DA94-$0E179), the interface to an external 16 KB device on chip select 1
+(probably a calibration tool), each routine gated by Options0331 bit 4, which is clear in both
+images. The SCI log address lists right after it ($0E17C-$0E577, ''SciLogReceive'') are separate
+and stay in use.
 
 ===== Idle and spark control =====
 
