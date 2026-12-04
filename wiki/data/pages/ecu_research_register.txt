@@ -8,3 +8,5 @@ The [[https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md|ce
   * [[https://github.com/DDex89/dinofuel/blob/master/RESEARCH_REFERENCES.md|DinoFuel]] — original 05293190AC 16-bit interpolation; the 128 KB V2 work belongs to ReCore.
 
 The architectures and ROM variants are not interchangeable. Source analysis, isolated execution, continuous models and hardware measurements have distinct evidence levels. Neither 8000 RPM active fueling nor physical timing is qualified by this index. This is a navigation page, not a firmware approval. Original evidence stays in its owning repository. Static HTML and search-index regeneration/publication are pending.
+
+  * 05269854 CPU16 SOHC: [[https://github.com/DDex89/neon-sbec3-firmware/blob/24b645ae56027bd9ab1b864d6ca2105cd7b98391/docs/catalogue/05269854.md#camcrank-monitor-counter-publication-2026-12-04|stock cam/crank monitor counter publication (SYNC-MONITOR-01)]] — source and conditional state model; exact-ROM and physical effect pending. Canonical evidence remains in stock SBEC3; see central register for newer revisions.
