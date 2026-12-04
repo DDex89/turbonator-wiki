@@ -74,12 +74,10 @@ requires for the protected registers. It then checks whether RAM survived:
 
   * ''CountRamValuesFrom05to38'' sums the RAM that holds adaptive memory, fault codes and learned values
 ($0005-$0036 and $0100-$014D);
-  * if the sum matches the stored copy and the signature ''$AAA5'' is present, the RAM is kept (warm start);
+  * if the sum matches the stored copy, RESET generates the marker ''$AAA5'' and selects warm retention;
   * otherwise RAM is cleared and default values are loaded (cold start).
 
-Every unused interrupt vector points to a small ''Trap_*'' stub. The stub puts a cause bit into
-''BYTE00'', then runs the same initialisation as reset **without** clearing RAM, so after a crash,
-watchdog timeout or illegal opcode the engine keeps its learned values and fault codes.
+The ''Trap_*'' stubs record a cause in ''BYTE00'' and use a separate recovery path: warm retention requires the existing ''$AAA5'' marker, without recomputing the sum. The main loop writes this marker; key-off publishes the actual sum (maximum ''$7F80''). A normal RESET with the marker selects cold defaults. COP and clock monitor have separate reset vectors into Trap. The trap's ''TSX; LDD $08,X'' does not read the complete saved PC from a standard interrupt frame. See [[https://github.com/DDex89/neon-fcc-firmware/blob/f4a3976f4b8af1babd5b2150606e732004eec4a3/docs/en/reset-retention-audit.md|source audit]].
 
 ^ Cause bit ^ Trap ^
 | $01 | SCI / SPI / real-time interrupt |
