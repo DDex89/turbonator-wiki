@@ -94,3 +94,8 @@ This is an **archival community project**. Original material remains attributed 
 Английские разделы выше содержат полную инструкцию по установке, экспорту статической копии и GitHub Pages. Исправления и дополнения приветствуются.
 
 **Репозиторий:** https://github.com/DDex89/turbonator-wiki
+
+
+## ECU research consolidation
+
+[Central research register](https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md) and [DokuWiki source index](wiki/data/pages/ecu_research_register.txt). Architecture-specific source evidence; static export not regenerated in this documentation-only batch.

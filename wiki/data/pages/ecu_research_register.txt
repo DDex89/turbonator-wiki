@@ -1,0 +1,10 @@
+====== ECU research register ======
+
+The [[https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md|central ECU research register]] records pinned sources, firmware/ROM identities, research results, test limitations and open cross-references.
+
+  * [[fcc_overview|FCC / 68HC11]]: [[https://github.com/DDex89/neon-fcc-firmware/blob/main/RESEARCH_REFERENCES.md|FCC research references]] — stock B4CC and other FCC families, separate Enhanced experiments, actual binary SIL evidence.
+  * [[sbec3_overview|SBEC3 / CPU16]]: [[https://github.com/DDex89/neon-sbec3-firmware/blob/main/RESEARCH_REFERENCES.md|stock SBEC3 research references]] — per-ROM stock algorithms, calibration, IRQ, EEPROM and diagnostic research.
+  * [[https://github.com/DDex89/recore-sbec3/blob/dinofuel-128k/RESEARCH_REFERENCES.md|ReCore]] — CPU16 stock cross-checks and distinct experimental fuel/spark patches.
+  * [[https://github.com/DDex89/dinofuel/blob/master/RESEARCH_REFERENCES.md|DinoFuel]] — original 05293190AC 16-bit interpolation; the 128 KB V2 work belongs to ReCore.
+
+The architectures and ROM variants are not interchangeable. Source analysis, isolated execution, continuous models and hardware measurements have distinct evidence levels. Neither 8000 RPM active fueling nor physical timing is qualified by this index. This is a navigation page, not a firmware approval. Original evidence stays in its owning repository. Static HTML and search-index regeneration/publication are pending.

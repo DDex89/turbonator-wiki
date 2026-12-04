@@ -372,3 +372,8 @@ have it. The calibration bytes are 0 and appear in the XDF under "Not used". The
 decode cleanly and end in RTS (the skipped block falls through to the code after it), so they are listed in
 ''annotations/analysis.json'' (''unreached_code'') and disassembled; their names start with ''Unused''.
 The string ''COPYRIGHT 1996 CHRYSLER CORPORATION'' sits at $07000.
+
+
+===== Cross-project research =====
+
+See [[ecu_research_register|ECU research register]] for architecture-specific reports, versioned evidence and remaining verification gates.

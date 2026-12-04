@@ -380,3 +380,8 @@ is armed, is the 9 degree BTDC slot.
 sensor signal, which would make IC1 see the other edge of each slot and shift the phase angles by
 the slot width. Checking it means probing the CPU pins, which requires opening the controller
 (the board is potted in soft compound), so it has not been done yet.
+
+
+===== Cross-project research =====
+
+See [[ecu_research_register|ECU research register]] for architecture-specific reports, versioned evidence and remaining verification gates.
