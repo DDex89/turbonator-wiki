@@ -55,11 +55,12 @@ named outside source, **[inferred]** a conclusion that still needs confirming.
 
 ^ File ^ Flash ^ RAM (stack top) ^ Header ^ Reset entry ^ Family ^ Build stamp ^ Vehicle ^
 | ''04887050'' | 128 KB | 2 KB ($F87FE) | $03DDD | $0C760 | A |  | 1996 FJ 2.0 DOHC automatic, FED/Taiwan/CAL service group [[https://github.com/DDex89/recore-sbec3/blob/f5b079e7d69e276f871de293921728a9027a39b0/docs/en/emissions-calibrations.md|[FCA service listing]]] |
+| ''05269854'' | 128 KB | 2 KB ($F87FE) | $03DDD | $0C760 | A |  | 1996 PL 2.0 SOHC, 3-speed ATX FWD, BUX/ECE [owner-read configuration; research] [[https://github.com/DDex89/neon-sbec3-firmware/blob/65ce3c1/docs/catalogue/05269854.md|Stock evidence]] |
 | ''04887051'' | 128 KB | 2 KB | $03DDD | $0C760 | A |  | unknown, as above |
 | ''05293013AC'' | 128 KB | 2 KB | $03E08 | $0C860 | B | 960716 | 1997 Eagle Talon, manual [source: 2GNT forum] |
 | ''05293014AC'' | 128 KB | 2 KB | $03E08 | $0C860 | B | 961211 | 1997 Mitsubishi Eclipse (VIN 4A3AK44Y0VE097567 in the SBECBootLoader README) [source] |
 | ''05007038'' | 128 KB | 2 KB | $00302 | $06A00 | C |  | unknown; probably a Mopar Performance calibration [inferred] |
-| ''05293148AA'' | 128 KB | 2 KB | $00302 | $06A00 | C |  | unknown; probably the factory counterpart of 05007038 [inferred] |
+| ''05293148AA'' | 128 KB | 2 KB | $00302 | $06A00 | C |  | 1998-99 PL Neon 2.0 SOHC manual, FED [FCA] [[https://github.com/DDex89/neon-sbec3-firmware/blob/65ce3c1/docs/en/images.md|Stock ROM inventory]] |
 | ''05269833AH'' | 256 KB | 4 KB ($F8FFE) | $00302 | $0D132 | D | 970804 | unknown; probably Neon [inferred] |
 | ''05269833AI'' | 256 KB | 4 KB | $00302 | $0D08C | E |  | unknown; probably Neon [inferred] |
 | ''05269834AJ'' | 256 KB | 4 KB | $00302 | $0D08C | E |  | unknown; probably Neon [inferred] |
