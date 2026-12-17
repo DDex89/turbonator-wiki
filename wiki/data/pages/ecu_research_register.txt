@@ -16,3 +16,11 @@ The architectures and ROM variants are not interchangeable. Source analysis, iso
   * FCC: [[https://github.com/DDex89/ECU-Test-Bench/tree/a0102e674fdf681b0662fbc7aec584b0ba02263e/validation/nominal_2026-12-06/fcc_adc_reference_suite|offline ADC calibration reference suite]] (FCC-stock/S01/ADC-CONSUMER-REFERENCE-SUITE-20261206) — pinned ordinary mathematical regression, two B4CC calibrations and 17 AIS maps; Node CLI reproduction and native/hardware validation pending. Evidence remains in ECU-Test-Bench. Static HTML publication not regenerated.
 
   * FCC reference suite: [[https://github.com/DDex89/ECU-Test-Bench/blob/69e2a0555c77af91349e7c114b89d8a9e92f67b1/validation/nominal_2026-12-06/fcc_adc_reference_suite/verify_evidence.cjs|offline evidence integrity verifier]] — 15/15 metadata checks PASS, five negative metadata cases rejected. No new mathematical/native coverage; Node CLI still pending.
+
+===== Reference ROM catalogues and profile evidence — 2026-12-17 =====
+
+  * [[https://github.com/DDex89/neon-fcc-firmware/blob/4c20214e9686402d97828e58694d4709c6fbb113/roms/REFERENCE_CATALOGUE.md|FCC complete reference catalogue]] — 17 reference identities across four source families, exact size and SHA-256; metadata only, ROM files not included.
+  * [[https://github.com/DDex89/neon-sbec3-firmware/blob/a2ed4eac40612ebedf6617dba21e2bb08d775dca/roms/REFERENCE_CATALOGUE.md|SBEC3 reference catalogue and profile intake]] — 12 identities, five owner-reported identity checks and inert host constructors, two sibling candidate metadata results. No operational profile qualification by this intake.
+  * [[https://github.com/DDex89/neon-sbec3-firmware/blob/de912ea167012242c2dd4d36c953822596d02cab/docs/evidence/b04-warm-reset-adc-admission-2026-12-17/README.md|SBEC3 warm-reset ADC boundary]] — selected same-instance histories reach first rejected ADC result access; acquisition remains open.
+
+These are documentary and bounded software research references, not flashing or hardware qualification. Keep architecture, exact ROM and test scope separate. The catalogue links are immutable public review revisions; default-branch integration remains pending. Static mirror regeneration and deployment are not asserted by this source update.

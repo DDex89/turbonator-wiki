@@ -99,3 +99,7 @@ This is an **archival community project**. Original material remains attributed 
 ## ECU research consolidation
 
 [Central research register](https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md) and [DokuWiki source index](wiki/data/pages/ecu_research_register.txt). Architecture-specific source evidence; static export not regenerated in this documentation-only batch.
+
+## Research intake supplement — 2026-12-17
+
+[Repository-specific reference supplement](ECU_RESEARCH_REFERENCE_SUPPLEMENT_20261217.md) — public-source references and applicability limits; no new firmware or hardware qualification.
