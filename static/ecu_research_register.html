@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+
+<html class="no-js" dir="ltr" lang="en" xml:lang="en">
+<head>
+<meta charset="utf-8"/>
+
+<title>ECU research register [Turbonator Tuning Wiki]</title>
+<script>(function(H){H.className=H.className.replace(/\bno-js\b/,'js')})(document.documentElement)</script>
+
+<meta content="noindex,nofollow" name="robots"/>
+<meta content="ecu_research_register" name="keywords"/>
+
+
+
+
+
+<link href="_static/style_screen.css" rel="stylesheet"/>
+
+
+
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<link href="_static/lib/tpl/starterbootstrap/images/favicon.ico" rel="shortcut icon"/>
+<link href="_static/lib/tpl/starterbootstrap/images/apple-touch-icon.png" rel="apple-touch-icon"/>
+
+<link href="_static/lib/tpl/starterbootstrap/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="_static/lib/tpl/starterbootstrap/css/print.css" media="print" rel="stylesheet"/>
+<script src="_static/lib/tpl/starterbootstrap/js/respond.min.js" type="text/javascript"></script>
+</head>
+<body data-spy="scroll" data-target="#dw_toc">
+
+<div id="dokuwiki__site"><div class="dokuwiki site mode_show hasSidebar" id="dokuwiki__top">
+<div class="navbar navbar-default navbar-fixed-top">
+<div class="navbar-header">
+<button class="navbar-toggle" data-target="#topnav" data-toggle="collapse" type="button">
+<span class="sr-only">Toggle Navigation</span>
+<span class="icon-bar"></span>
+<span class="icon-bar"></span>
+<span class="icon-bar"></span>
+</button>
+<a accesskey="h" class="navbar-brand" href="index.html" title="[H]">Turbonator Tuning Wiki</a> </div>
+<div class="navbar-collapse collapse" id="topnav">
+<ul class="nav navbar-nav navbar-right">
+
+</ul>
+<form action="search.html" class="navbar-form navbar-right" id="dw__search" method="get" role="search"><div class="form-group"><input class="form-control" name="q" placeholder="Search" type="text"/></div></form> </div>
+</div>
+<div class="container-fluid not-header">
+<div class="notifications hidden-print">
+</div>
+<a class="sr-only hidden-print" href="#dokuwiki__content">skip to content</a>
+<a class="skip-to-sidebar hidden-print visible-xs btn-block btn btn-info" href="#dokuwiki__aside">Skip to Navigation</a>
+<section class="wrapper row">
+
+<div class="col-sm-9 col-sm-push-3" id="dokuwiki__content"><div class="static-archive-banner" style="background:#fcf8e3;border:1px solid #faebcc;color:#8a6d3b;padding:6px 12px;margin:0 0 12px 0;border-radius:4px;font-size:90%">Static archive of the <b>Turbonator Tuning Wiki</b> (BoostButton, 2014–2017). Read-only copy.</div>
+
+<div class="hidden-print panel panel-default pull-right col-sm-4 col-md-3 col-xs-12" id="dw_toc">
+<div class="panel-heading hidden-print"><h3 class="panel-title" data-target="#toc_contents" data-toggle="collapse">Table of Contents <b class="caret"></b></h3></div>
+<div class="hidden-print panel-collapse collapse in" id="toc_contents"><div class="panel-body">
+<ul class="">
+<li class="level1"><a href="#ecu_research_register">ECU research register</a>
+<ul class="">
+<li class="level2"><a href="#reference_rom_catalogues_and_profile_evidence_2026-12-17">Reference ROM catalogues and profile evidence — 2026-12-17</a></li>
+</ul></li>
+</ul>
+</div></div></div>
+
+<div class="page" role="main">
+
+<h1 class="sectionedit1" id="ecu_research_register">ECU research register</h1>
+<div class="level1">
+<p>
+The <a class="urlextern" href="https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md">central ECU research register</a> records pinned sources, firmware/ROM identities, research results, test limitations and open cross-references.
+</p>
+<ul>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html" title="fcc_overview">FCC / 68HC11</a>: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/RESEARCH_REFERENCES.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/RESEARCH_REFERENCES.md">FCC research references</a> — stock B4CC and other FCC families, separate Enhanced experiments, actual binary SIL evidence.</div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="sbec3_overview" href="sbec3_overview.html" title="sbec3_overview">SBEC3 / CPU16</a>: <a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/blob/main/RESEARCH_REFERENCES.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/blob/main/RESEARCH_REFERENCES.md">stock SBEC3 research references</a> — per-ROM stock algorithms, calibration, IRQ, EEPROM and diagnostic research.</div>
+</li>
+<li class="level1"><div class="li"> <a class="urlextern" href="https://github.com/DDex89/recore-sbec3/blob/dinofuel-128k/RESEARCH_REFERENCES.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/blob/dinofuel-128k/RESEARCH_REFERENCES.md">ReCore</a> — CPU16 stock cross-checks and distinct experimental fuel/spark patches.</div>
+</li>
+<li class="level1"><div class="li"> <a class="urlextern" href="https://github.com/DDex89/dinofuel/blob/master/RESEARCH_REFERENCES.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/dinofuel/blob/master/RESEARCH_REFERENCES.md">DinoFuel</a> — original 05293190AC 16-bit interpolation; the 128 KB V2 work belongs to ReCore.</div>
+</li>
+</ul>
+<p>
+The architectures and ROM variants are not interchangeable. Source analysis, isolated execution, continuous models and hardware measurements have distinct evidence levels. Neither 8000 RPM active fueling nor physical timing is qualified by this index. This is a navigation page, not a firmware approval. Original evidence stays in its owning repository. Static <abbr title="HyperText Markup Language">HTML</abbr> and search-index regeneration/publication are pending.
+</p>
+<ul>
+<li class="level1"><div class="li"> 05269854 CPU16 SOHC: <a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/blob/24b645ae56027bd9ab1b864d6ca2105cd7b98391/docs/catalogue/05269854.md#camcrank-monitor-counter-publication-2026-12-04" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/blob/24b645ae56027bd9ab1b864d6ca2105cd7b98391/docs/catalogue/05269854.md#camcrank-monitor-counter-publication-2026-12-04">stock cam/crank monitor counter publication (SYNC-MONITOR-01)</a> — source and conditional state model; exact-ROM and physical effect pending. Canonical evidence remains in stock SBEC3; see central register for newer revisions.</div>
+</li>
+</ul>
+<ul>
+<li class="level1"><div class="li"> CPU16: <a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/blob/eb61f01ad9940363209287a5e5b55b5aa6c2e169/docs/en/spark-race-gates.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/blob/eb61f01ad9940363209287a5e5b55b5aa6c2e169/docs/en/spark-race-gates.md">stock spark race gate review (SPARK-RACE-GATES-01)</a> — mutually exclusive byte-ramp/word-read modes, EventSpark calibration gates; source-only, other writers and timing remain open.</div>
+</li>
+</ul>
+<ul>
+<li class="level1"><div class="li"> FCC: <a class="urlextern" href="https://github.com/DDex89/ECU-Test-Bench/tree/a0102e674fdf681b0662fbc7aec584b0ba02263e/validation/nominal_2026-12-06/fcc_adc_reference_suite" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/ECU-Test-Bench/tree/a0102e674fdf681b0662fbc7aec584b0ba02263e/validation/nominal_2026-12-06/fcc_adc_reference_suite">offline ADC calibration reference suite</a> (FCC-stock/S01/ADC-CONSUMER-REFERENCE-SUITE-20261206) — pinned ordinary mathematical regression, two B4CC calibrations and 17 AIS maps; Node CLI reproduction and native/hardware validation pending. Evidence remains in ECU-Test-Bench. Static <abbr title="HyperText Markup Language">HTML</abbr> publication not regenerated.</div>
+</li>
+</ul>
+<ul>
+<li class="level1"><div class="li"> FCC reference suite: <a class="urlextern" href="https://github.com/DDex89/ECU-Test-Bench/blob/69e2a0555c77af91349e7c114b89d8a9e92f67b1/validation/nominal_2026-12-06/fcc_adc_reference_suite/verify_evidence.cjs" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/ECU-Test-Bench/blob/69e2a0555c77af91349e7c114b89d8a9e92f67b1/validation/nominal_2026-12-06/fcc_adc_reference_suite/verify_evidence.cjs">offline evidence integrity verifier</a> — 15/15 metadata checks PASS, five negative metadata cases rejected. No new mathematical/native coverage; Node CLI still pending.</div>
+</li>
+</ul>
+</div>
+<h2 class="sectionedit2" id="reference_rom_catalogues_and_profile_evidence_2026-12-17">Reference ROM catalogues and profile evidence — 2026-12-17</h2>
+<div class="level2">
+<ul>
+<li class="level1"><div class="li"> <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/4c20214e9686402d97828e58694d4709c6fbb113/roms/REFERENCE_CATALOGUE.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/4c20214e9686402d97828e58694d4709c6fbb113/roms/REFERENCE_CATALOGUE.md">FCC complete reference catalogue</a> — 17 reference identities across four source families, exact size and SHA-256; metadata only, ROM files not included.</div>
+</li>
+<li class="level1"><div class="li"> <a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/blob/a2ed4eac40612ebedf6617dba21e2bb08d775dca/roms/REFERENCE_CATALOGUE.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/blob/a2ed4eac40612ebedf6617dba21e2bb08d775dca/roms/REFERENCE_CATALOGUE.md">SBEC3 reference catalogue and profile intake</a> — 12 identities, five owner-reported identity checks and inert host constructors, two sibling candidate metadata results. No operational profile qualification by this intake.</div>
+</li>
+<li class="level1"><div class="li"> <a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/blob/de912ea167012242c2dd4d36c953822596d02cab/docs/evidence/b04-warm-reset-adc-admission-2026-12-17/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/blob/de912ea167012242c2dd4d36c953822596d02cab/docs/evidence/b04-warm-reset-adc-admission-2026-12-17/README.md">SBEC3 warm-reset ADC boundary</a> — selected same-instance histories reach first rejected ADC result access; acquisition remains open.</div>
+</li>
+</ul>
+<p>
+These are documentary and bounded software research references, not flashing or hardware qualification. Keep architecture, exact ROM and test scope separate. The catalogue links are immutable public review revisions; default-branch integration remains pending. Static mirror regeneration and deployment are not asserted by this source update.
+</p>
+</div>
+
+</div>
+<div class="archive-note" style="margin-top:2em;padding:.6em 1em;border-top:1px solid #ddd;color:#777;font-size:90%">
+Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017). Original content by Rob Lloyd and the wiki contributors; preserved after BoostButton closed.
+</div>
+</div>
+
+<aside class="col-sm-3 col-sm-pull-9" id="dokuwiki__aside">
+<div class="sidebar-page">
+<p>
+<a class="media" href="_media/wiki/slide3small.png" rel="noopener" target="_blank" title="wiki:slide3small.png"><img alt="" class="media" loading="lazy" src="_media/wiki/slide3small_300x.png" width="300"/></a>
+</p>
+<ul>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="turbonator_and_mptune" href="turbonator_and_mptune.html" title="turbonator_and_mptune">What are Turbonator and MP Tune</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="how_do_i" href="how_do_i.html" title="how_do_i">Tuning How-To</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="advanced" href="advanced.html" title="advanced">Advanced Tuning Topics</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="faq" href="faq.html" title="faq">FAQ</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="other_info" href="other_info.html" title="other_info">Other Tech Info</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="glossary" href="glossary.html" title="glossary">Glossary</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="tuning_links" href="tuning_links.html" title="tuning_links">Tuning Links</a></div>
+</li>
+
+</ul>
+<p>
+<br/>
+<sub><a class="wikilink1" data-wiki-id="wiki:syntax" href="wiki.syntax.html" title="wiki:syntax">wiki syntax</a></sub> <br/>
+
+</p>
+</div>
+</aside>
+</section>
+
+<footer class="hidden-print" id="dokuwiki__footer">
+<ul class="doc breadcrumb pull-right">
+<li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
+<li><bdi>ecu_research_register.txt</bdi> · Last modified: <time datetime="2026-12-20T06:29:51+0000">2026/12/20 06:29</time> by <bdi>127.0.0.1</bdi></li>
+</ul>
+</footer>
+</div>
+</div></div>
+<div class="no"></div>
+
+<script src="_static/lib/tpl/starterbootstrap/js/jquery-1.9.1.min.js" type="text/javascript"></script>
+<script type="text/javascript">
+    var jQNew = $.noConflict(true);
+</script>
+<script src="_static/lib/tpl/starterbootstrap/js/bootstrap.min.js" type="text/javascript"></script>
+<script src="_static/lib/tpl/starterbootstrap/js/sorttable.js" type="text/javascript"></script>
+<script src="_static/lib/tpl/starterbootstrap/js/script.js" type="text/javascript"></script>
+</body>
+</html>
