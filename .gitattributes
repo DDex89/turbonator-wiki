@@ -1,0 +1,3 @@
+# PHP serialized metadata contains byte-length fields; preserve exact bytes.
+wiki/data/meta/**/*.meta -text
+wiki/data/meta/*.meta -text

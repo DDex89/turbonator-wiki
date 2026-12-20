@@ -76,6 +76,7 @@
 </li>
 <li class="level2"><a href="#pcm_connector_60_pins">PCM connector (60 pins)</a></li>
 <li class="level2"><a href="#engine_position_and_event_scheduling">Engine position and event scheduling</a></li>
+<li class="level2"><a href="#cross-project_research">Cross-project research</a></li>
 </ul></li>
 </ul>
 </div></div></div>
@@ -260,7 +261,7 @@ requires for the protected registers. It then checks whether RAM survived:
 </li>
 </ul>
 <p>
-The <code>Trap_*</code> stubs record a cause in <code>BYTE00</code> and use a separate recovery path: warm retention requires the existing <code>$AAA5</code> marker, without recomputing the sum. The main loop writes this marker; key-off publishes the actual sum (maximum <code>$7F80</code>). A normal RESET with the marker selects cold defaults. COP and clock monitor have separate reset vectors into Trap. The trap's <code>TSX; LDD $08,X</code> does not read the complete saved PC from a standard interrupt frame. See <a href="https://github.com/DDex89/neon-fcc-firmware/blob/f4a3976f4b8af1babd5b2150606e732004eec4a3/docs/en/reset-retention-audit.md">source audit</a>.
+The <code>Trap_*</code> stubs record a cause in <code>BYTE00</code> and use a separate recovery path: warm retention requires the existing <code>$AAA5</code> marker, without recomputing the sum. The main loop writes this marker; key-off publishes the actual sum (maximum <code>$7F80</code>). A normal RESET with the marker selects cold defaults. COP and clock monitor have separate reset vectors into Trap. The trap's <code>TSX; LDD $08,X</code> does not read the complete saved PC from a standard interrupt frame. See <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/f4a3976f4b8af1babd5b2150606e732004eec4a3/docs/en/reset-retention-audit.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/f4a3976f4b8af1babd5b2150606e732004eec4a3/docs/en/reset-retention-audit.md">source audit</a>.
 </p>
 <div class="table sectionedit8"><table class="inline">
 <thead>
@@ -969,6 +970,12 @@ the slot width. Checking it means probing the CPU pins, which requires opening t
 (the board is potted in soft compound), so it has not been done yet.
 </p>
 </div>
+<h2 class="sectionedit27" id="cross-project_research">Cross-project research</h2>
+<div class="level2">
+<p>
+See <a class="wikilink1" data-wiki-id="ecu_research_register" href="ecu_research_register.html" title="ecu_research_register">ECU research register</a> for architecture-specific reports, versioned evidence and remaining verification gates.
+</p>
+</div>
 
 </div>
 <div class="archive-note" style="margin-top:2em;padding:.6em 1em;border-top:1px solid #ddd;color:#777;font-size:90%">
@@ -1010,7 +1017,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_overview.txt</bdi> · Last modified: <time datetime="2026-11-23T18:27:54+0000">2026/11/23 18:27</time> (external edit)</li>
+<li><bdi>fcc_overview.txt</bdi> · Last modified: <time datetime="2026-12-20T06:29:51+0000">2026/12/20 06:29</time> (external edit)</li>
 </ul>
 </footer>
 </div>

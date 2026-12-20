@@ -352,7 +352,21 @@ def main():
     tmp = tempfile.mkdtemp(prefix="dwexport_")
     work = os.path.join(tmp, "wiki")
     print("copying wiki ...")
-    shutil.copytree(wiki, work, ignore=shutil.ignore_patterns("cache", "index", "log", "tmp", "locks", "attic", "media_attic", ".git"))
+    # Runtime directories live under data/ only. On Windows fnmatch is
+    # case-insensitive: a global "cache" pattern also drops inc/Cache,
+    # including the core CacheRenderer class.
+    runtime_dirs = {"cache", "index", "log", "tmp", "locks", "attic", "media_attic"}
+    data_dir = os.path.normcase(os.path.abspath(os.path.join(wiki, "data")))
+
+    def ignore_runtime(directory, names):
+        ignored = {name for name in names if name == ".git"}
+        if os.path.normcase(os.path.abspath(directory)) == data_dir:
+            ignored.update(name for name in names if name.lower() in runtime_dirs)
+        return ignored
+
+    shutil.copytree(wiki, work, ignore=ignore_runtime)
+    if not os.path.isfile(os.path.join(work, "inc", "Cache", "CacheRenderer.php")):
+        raise RuntimeError("DokuWiki core CacheRenderer missing from export copy")
     for d in ("cache", "index", "log", "tmp", "locks", "attic", "media_attic"):
         os.makedirs(os.path.join(work, "data", d), exist_ok=True)
     with open(os.path.join(work, "conf", "local.php"), "a", encoding="utf-8") as f:
