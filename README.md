@@ -6,6 +6,8 @@ The project retains the original community's technical information and adds new 
 
 **Language:** English documentation first; a Russian overview is available [below](#на-русском).
 
+Links marked "private … repository" lead to DDex89 repositories that are not public (ECU-Test-Bench, recore-sbec3, dinofuel); only the owner and the research groups can open them.
+
 ## What is included
 
 | Path | Purpose |
@@ -98,4 +100,4 @@ This is an **archival community project**. Original material remains attributed 
 
 ## ECU research consolidation
 
-[Central research register](https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md) and [DokuWiki source index](wiki/data/pages/ecu_research_register.txt). Architecture-specific source evidence; static export not regenerated in this documentation-only batch.
+[Central research register](https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md) (private bench repository) and [DokuWiki source index](wiki/data/pages/ecu_research_register.txt). Architecture-specific source evidence; static export not regenerated in this documentation-only batch.

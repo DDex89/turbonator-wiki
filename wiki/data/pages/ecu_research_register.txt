@@ -1,11 +1,11 @@
 ====== ECU research register ======
 
-The [[https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md|central ECU research register]] records pinned sources, firmware/ROM identities, research results, test limitations and open cross-references.
+The [[https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md|central ECU research register]] (private bench repository) records pinned sources, firmware/ROM identities, research results, test limitations and open cross-references.
 
   * [[fcc_overview|FCC / 68HC11]]: [[https://github.com/DDex89/neon-fcc-firmware/blob/main/RESEARCH_REFERENCES.md|FCC research references]] — stock B4CC and other FCC families, separate Enhanced experiments, actual binary SIL evidence.
   * [[sbec3_overview|SBEC3 / CPU16]]: [[https://github.com/DDex89/neon-sbec3-firmware/blob/main/RESEARCH_REFERENCES.md|stock SBEC3 research references]] — per-ROM stock algorithms, calibration, IRQ, EEPROM and diagnostic research.
-  * [[https://github.com/DDex89/recore-sbec3/blob/dinofuel-128k/RESEARCH_REFERENCES.md|ReCore]] — CPU16 stock cross-checks and distinct experimental fuel/spark patches.
-  * [[https://github.com/DDex89/dinofuel/blob/master/RESEARCH_REFERENCES.md|DinoFuel]] — original 05293190AC 16-bit interpolation; the 128 KB V2 work belongs to ReCore.
+  * [[https://github.com/DDex89/recore-sbec3/blob/dinofuel-128k/RESEARCH_REFERENCES.md|ReCore]] (private ReCore repository) — CPU16 stock cross-checks and distinct experimental fuel/spark patches.
+  * [[https://github.com/DDex89/dinofuel/blob/master/RESEARCH_REFERENCES.md|DinoFuel]] (private DinoFuel repository) — original 05293190AC 16-bit interpolation; the 128 KB V2 work belongs to ReCore.
 
 The architectures and ROM variants are not interchangeable. Source analysis, isolated execution, continuous models and hardware measurements have distinct evidence levels. Neither 8000 RPM active fueling nor physical timing is qualified by this index. This is a navigation page, not a firmware approval. Original evidence stays in its owning repository. Static HTML and search-index regeneration/publication are pending.
 
@@ -13,6 +13,6 @@ The architectures and ROM variants are not interchangeable. Source analysis, iso
 
   * CPU16: [[https://github.com/DDex89/neon-sbec3-firmware/blob/eb61f01ad9940363209287a5e5b55b5aa6c2e169/docs/en/spark-race-gates.md|stock spark race gate review (SPARK-RACE-GATES-01)]] — mutually exclusive byte-ramp/word-read modes, EventSpark calibration gates; source-only, other writers and timing remain open.
 
-  * FCC: [[https://github.com/DDex89/ECU-Test-Bench/tree/a0102e674fdf681b0662fbc7aec584b0ba02263e/validation/nominal_2026-12-06/fcc_adc_reference_suite|offline ADC calibration reference suite]] (FCC-stock/S01/ADC-CONSUMER-REFERENCE-SUITE-20261206) — pinned ordinary mathematical regression, two B4CC calibrations and 17 AIS maps; Node CLI reproduction and native/hardware validation pending. Evidence remains in ECU-Test-Bench. Static HTML publication not regenerated.
+  * FCC: [[https://github.com/DDex89/ECU-Test-Bench/tree/a0102e674fdf681b0662fbc7aec584b0ba02263e/validation/nominal_2026-12-06/fcc_adc_reference_suite|offline ADC calibration reference suite]] (private bench repository) (FCC-stock/S01/ADC-CONSUMER-REFERENCE-SUITE-20261206) — pinned ordinary mathematical regression, two B4CC calibrations and 17 AIS maps; Node CLI reproduction and native/hardware validation pending. Evidence remains in ECU-Test-Bench. Static HTML publication not regenerated.
 
-  * FCC reference suite: [[https://github.com/DDex89/ECU-Test-Bench/blob/69e2a0555c77af91349e7c114b89d8a9e92f67b1/validation/nominal_2026-12-06/fcc_adc_reference_suite/verify_evidence.cjs|offline evidence integrity verifier]] — 15/15 metadata checks PASS, five negative metadata cases rejected. No new mathematical/native coverage; Node CLI still pending.
+  * FCC reference suite: [[https://github.com/DDex89/ECU-Test-Bench/blob/69e2a0555c77af91349e7c114b89d8a9e92f67b1/validation/nominal_2026-12-06/fcc_adc_reference_suite/verify_evidence.cjs|offline evidence integrity verifier]] (private bench repository) — 15/15 metadata checks PASS, five negative metadata cases rejected. No new mathematical/native coverage; Node CLI still pending.

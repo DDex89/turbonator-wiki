@@ -56,7 +56,7 @@ bits the code tests, no two elements may share bytes, and the unit formulas must
 values (rpm, deg C, kPa, volts, degrees) for the values stored in the image. It needs the image
 files, which are not in the repository, so it runs locally.
 
-The exact-ROM audit found zero XDF errors across all eleven definitions and five non-monotonic-axis warnings in stock data. ''ExpectedMapThrottleScale'' has x values [10, 61, 77, 0, 0] in ''04887050'', ''04887051'', ''05293013AC'' and ''05293014AC''. The stock ''Lookup2D'' returned zero for every unsigned-byte input on those four images. ''05293148AA'' accounts for the fifth warning with ''LimpRpmThrottle'' [0, 10, 26, 13]. TunerPro GUI behavior and the purpose of the original calibration were outside the test. See [[https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/tunerpro.md#exact-rom-validation-follow-up|exact-ROM XDF validation]].
+The exact-ROM audit found zero XDF errors across all eleven definitions and five non-monotonic-axis warnings in stock data. ''ExpectedMapThrottleScale'' has x values [10, 61, 77, 0, 0] in ''04887050'', ''04887051'', ''05293013AC'' and ''05293014AC''. The stock ''Lookup2D'' returned zero for every unsigned-byte input on those four images. ''05293148AA'' accounts for the fifth warning with ''LimpRpmThrottle'' [0, 10, 26, 13]. TunerPro GUI behavior and the purpose of the original calibration were outside the test. See [[https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/tunerpro.md#exact-rom-validation-follow-up|exact-ROM XDF validation]] (private ReCore repository).
 
 ''tools/edittest.py'' (run in CI, no image needed) edits a copy of the source: a cell of
 ''PartThrottleFuelMain'', the constant ''RevLimit'' and bit 5 of ''Options0337''. It rebuilds, checks that
@@ -150,7 +150,7 @@ One image per family has its source in ''src/'' and is checked by the build:
 | F | 05293190AC | reference, 1999 Mitsubishi Eclipse, manual |
 | G | 05032017AA | copyright 1998 |
 
-Application references and limits are listed in the [[https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/emissions-calibrations.md|stock emissions calibration audit]].
+Application references and limits are listed in the [[https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/emissions-calibrations.md|stock emissions calibration audit]] (private ReCore repository).
 
 Each has its catalogue in docs/catalogue/. The second image of a family differs
 from the first only in calibration bytes (no code byte differs); ''tools/caldiff.py'' lists those

@@ -281,7 +281,7 @@ The 2GNT rev-limit row starts at $19DB, which holds $FF and is unused by <code>F
 <code>05293148AA</code> use $161F/$1621 for cut and $161E/$1620 for resume. Fuel cut starts strictly above
 the selected cut byte and ends strictly below the selected resume byte. Addresses and values for
 all eleven checked images are listed in the
-<a class="urlextern" href="https://github.com/DDex89/recore-sbec3/blob/0f63e0e0bdbf4c6cb2e68635c89485242852b4ff/docs/en/calibration.md#rev-limiter-thresholds-by-rom" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/blob/0f63e0e0bdbf4c6cb2e68635c89485242852b4ff/docs/en/calibration.md#rev-limiter-thresholds-by-rom">per-ROM rev-limiter matrix</a>.
+<a class="urlextern" href="https://github.com/DDex89/recore-sbec3/blob/0f63e0e0bdbf4c6cb2e68635c89485242852b4ff/docs/en/calibration.md#rev-limiter-thresholds-by-rom" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/blob/0f63e0e0bdbf4c6cb2e68635c89485242852b4ff/docs/en/calibration.md#rev-limiter-thresholds-by-rom">per-ROM rev-limiter matrix</a> (private ReCore repository).
 The 2GNT page calls the fuel tables “msec”; the code shows that they are corrections applied to a
 pulse width computed from MAP (next section).
 </p>
@@ -483,7 +483,7 @@ On the two stock 128 KB images, <code>KnockNoiseCalc</code> reads the following 
 </tr>
 </table></div>
 <p>
-See <a class="urlextern" href="https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/stock-128k-symbol-review.md#canonical-knock-lookup-and-ram-names-2026-11-26" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/stock-128k-symbol-review.md#canonical-knock-lookup-and-ram-names-2026-11-26">the A/B knock symbol review</a>.
+See <a class="urlextern" href="https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/stock-128k-symbol-review.md#canonical-knock-lookup-and-ram-names-2026-11-26" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/blob/4b5e6527dbdee8ca729f9009fa4eb16021d9ef56/docs/en/stock-128k-symbol-review.md#canonical-knock-lookup-and-ram-names-2026-11-26">the A/B knock symbol review</a> (private ReCore repository).
 </p>
 <p>
 Several of these readings rest on how the code uses a variable rather than on a document: the
@@ -893,7 +893,7 @@ which monitor.
 On the 256 KB reference <code>05293190AC</code>, <code>FaultStatusMap</code> starts at $758C. <code>ObdFaultReport</code> searches 22 ten-byte rows within that table, starting at $75FA. <code>FaultTwoTripRows</code> is the count byte ($16) at $7746. The prior-failure bytes are <code>ObdPriorFailSwitch</code>, <code>ObdPriorFailO2</code> and <code>ObdPriorFailMisc</code> (Z+$009D–$009F, historically <code>MonFlags09D</code>–<code>MonFlags09F</code>). The matching result bytes are <code>SwitchMonFlags</code>, <code>O2MonFlags</code> and <code>ObdResultMisc</code> (Z+$0658–$065A, with <code>MonFlags65A</code> the old name for the last byte). A first failure sets the prior flag. A repeat with the result bit set can report the fault, and a pass clears both bits. In modeled warm resets of the audited 256 KB images, prior-failure bytes survived and current-result bytes cleared. Modeled cold resets cleared both groups. Physical standby retention, key timing and the remaining caller conditions are open.
 </p>
 <p>
-On stock <code>04887050</code> and <code>05293013AC</code>, the main loop selects <code>FaultPendingAge</code> at <code>MainLoopCounter</code> = $80, once per regular 256-pass rollover. The routine ages the two pending faults and the separate pass-recovery state. The time in seconds depends on ECU main-loop execution. The $75FA qualification table and its symbols above apply to <code>05293190AC</code>. See <a class="urlextern" href="https://github.com/DDex89/recore-sbec3/blob/3c9ec577b16936cca95509c808453c6deba3827e/docs/en/fault-obd-qualification.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/blob/3c9ec577b16936cca95509c808453c6deba3827e/docs/en/fault-obd-qualification.md">Fault qualification and periodic pending-counter service</a>.
+On stock <code>04887050</code> and <code>05293013AC</code>, the main loop selects <code>FaultPendingAge</code> at <code>MainLoopCounter</code> = $80, once per regular 256-pass rollover. The routine ages the two pending faults and the separate pass-recovery state. The time in seconds depends on ECU main-loop execution. The $75FA qualification table and its symbols above apply to <code>05293190AC</code>. See <a class="urlextern" href="https://github.com/DDex89/recore-sbec3/blob/3c9ec577b16936cca95509c808453c6deba3827e/docs/en/fault-obd-qualification.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/blob/3c9ec577b16936cca95509c808453c6deba3827e/docs/en/fault-obd-qualification.md">Fault qualification and periodic pending-counter service</a> (private ReCore repository).
 </p>
 <p>
 <code>BitCollectMaps</code> ($713B, 29 maps of 32 bytes) supplies <code>CollectBits</code> with eight RAM offset, mask and output-bit entries per map. It builds bytes for switch inputs and for status sent by SCI and bus messages.
