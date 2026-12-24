@@ -181,7 +181,7 @@ With the A/C clutch on, ''DecideToUseDecelFuelCut'' restarts the idle filter in 
 
 24 December 2026. **Checked in the simulator only, not on a controller and not in a car.** No image is published; everybody builds from his own original.
 
-This build adds no function and changes no calibration value. It removes errors of the program that were [[fcc_findings#what_was_found_in_the_original_firmware|found]] and proven during the analysis. It exists for all 17 images on the four code bases and is meant as the starting point for everything that follows. The MAP sensor stays the original one.
+This build adds no function and changes no calibration value, except the switch of code 53 in two images (number 7). It removes errors of the program that were [[fcc_findings#what_was_found_in_the_original_firmware|found]] and proven during the analysis. It exists for all 17 images on the four code bases and is meant as the starting point for everything that follows. The MAP sensor stays the original one.
 
 ==== What is repaired ====
 
