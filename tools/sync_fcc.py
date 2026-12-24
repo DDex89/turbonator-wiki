@@ -39,8 +39,8 @@ PAGES = {
         "What the firmware actually computes, table by table. The tables themselves: [[fcc_calibration|calibration]].",
         ["docs/en/engine_control.md"]),
     "fcc_findings": (4, "'95 Neon FCC: errors and surprises of the original firmware",
-        "What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller.",
-        ["docs/en/stock_findings.md", "docs/en/emulation_results.md"]),
+        "What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Second part: a build with the errors corrected.",
+        ["docs/en/stock_findings.md", "enhanced/oem-bugfix/README.md", "docs/en/emulation_results.md"]),
 }
 IMAGES = {"crank_cam_scope_owner.jpg": "fcc_crank_cam_scope_owner.jpg", "crank_cam_reference_capture.jpg": "fcc_crank_cam_reference_capture.jpg",
           "crank_cam_sequence_chart.jpg": "fcc_crank_cam_sequence_chart.jpg"}

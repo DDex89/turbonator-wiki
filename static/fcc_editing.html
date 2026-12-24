@@ -283,7 +283,7 @@ This is the starting point for changing the firmware: where new code, tables and
 <td class="col0"> $DA0C-$DFFF </td><td class="col1"> 1,524 bytes </td><td class="col2"> $FF between the end of the fault descriptor table area and the tables at $E000 </td><td class="col3"> B559: $DA12-$DFFF (1,518). No code reference points into it; <code>ldx #$DDD0</code> in the cruise code is a constant (a divisor), not an address. Counted by the checksum. [code] </td>
 </tr>
 <tr class="row3">
-<td class="col0"> $FDDA-$FFA2 </td><td class="col1"> 457 bytes </td><td class="col2"> $FF after <code>VarRevLimit_Return</code>, before the copyright text </td><td class="col3"> The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. [code] </td>
+<td class="col0"> $FDDA-$FFA2 </td><td class="col1"> 457 bytes </td><td class="col2"> $FF after <code>VarRevLimit_Return</code>, before the copyright text </td><td class="col3"> The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. The <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#oem_bugfixthe_original_with_its_proven_errors_corrected" title="fcc_findings">OEM Bugfix</a> uses $FDDA-$FDEB, Enhanced C4 other parts of the range. [code] </td>
 </tr>
 <tr class="row4">
 <td class="col0"> $FFC0-$FFD5 </td><td class="col1"> 22 bytes </td><td class="col2"> $FF between the copyright text and the vectors </td><td class="col3"> [code] </td>
@@ -330,10 +330,10 @@ Bytes used by the code: $B600-$B611 (<code>EEPROM1</code>-<code>EEPROM3</code>, 
 <h3 class="sectionedit19" id="processor_time">Processor time</h3>
 <div class="level3">
 <p>
-There is hardly any. The main loop is planned for 10.75 ms per pass and needs 11.5 ms already at idle in B4CC, 14 ms in B559 and B4F3; at 6000 rpm the interrupts take 77 % of the time and a pass lasts 35 to 47 ms. [simulator, table in <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#processor_load" title="fcc_findings">stock_findings.md]</a> New work in the main loop therefore delays spark and fuel corrections, new work in the crank interrupt or in the 1.9 ms tick makes lost crank edges more likely.
+There is hardly any. The main loop is planned for 10.75 ms per pass and needs 11.6 ms already at idle in B4CC, 14 ms in B559 and B4F3; at 6000 rpm the interrupts take 76 to 79 % of the time and a pass lasts 34 to 47 ms. [simulator, table in <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#processor_load" title="fcc_findings">stock_findings.md]</a> New work in the main loop therefore delays spark and fuel corrections, new work in the crank interrupt or in the 1.9 ms tick makes lost crank edges more likely.
 </p>
 <p>
-<code>LoopTimeWorst</code> (RAM $0454) keeps the longest pass since the start in units of 256 timer ticks (0.512 ms); $15 is a full slot. Reading that byte over the DRB link (<code>$15 $04 $54</code>) is the way to measure it on a real controller; the simulator gives $1B at idle, $27 after 3000 and $57 after 6000 rpm for 5007033.
+<code>LoopTimeWorst</code> (RAM $0454) keeps the longest pass since the start in units of 256 timer ticks (0.512 ms); $15 is a full slot. Reading that byte over the DRB link (<code>$15 $04 $54</code>) is the way to measure it on a real controller; the simulator gives $1A at idle, $26 after 3000 and $56 after 6000 rpm for 5007033.
 </p>
 <p>
 Time can be gained from the code that is called but does nothing useful in a given car (automatic transmission, cruise control, factory break-in, secondary air), from the 1.9 ms tick and from the table lookups.
@@ -380,7 +380,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_editing.txt</bdi> · Last modified: <time datetime="2026-12-24T09:30:39+0000">2026/12/24 09:30</time> by <bdi>127.0.0.1</bdi></li>
+<li><bdi>fcc_editing.txt</bdi> · Last modified: <time datetime="2026-12-24T16:42:22+0000">2026/12/24 16:42</time> by <bdi>127.0.0.1</bdi></li>
 </ul>
 </footer>
 </div>

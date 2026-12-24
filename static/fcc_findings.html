@@ -77,8 +77,19 @@
 <li class="level3"><a href="#cold_deceleration_in_5269718">13. Cold deceleration in 5269718</a></li>
 <li class="level3"><a href="#freeze_frame_without_a_fault">14. Freeze frame without a fault</a></li>
 <li class="level3"><a href="#fuel_level_and_monitors">15. Fuel level and monitors</a></li>
+<li class="level3"><a href="#service_03_and_the_i_o_device">16. Service $03 and the I/O device</a></li>
 <li class="level3"><a href="#behaviour_that_looks_like_an_error_but_is_not">Behaviour that looks like an error but is not</a></li>
+<li class="level3"><a href="#checked_no_effect_found">Checked, no effect found</a></li>
 <li class="level3"><a href="#one_path_without_a_confirmed_effect">One path without a confirmed effect</a></li>
+</ul>
+</li>
+<li class="level2"><a href="#oem_bugfixthe_original_with_its_proven_errors_corrected">OEM Bugfix: the original with its proven errors corrected</a>
+<ul class="">
+<li class="level3"><a href="#what_is_repaired">What is repaired</a></li>
+<li class="level3"><a href="#build">Build</a></li>
+<li class="level3"><a href="#how_it_was_checked">How it was checked</a></li>
+<li class="level3"><a href="#what_is_left_out_and_why">What is left out, and why</a></li>
+<li class="level3"><a href="#limits">Limits</a></li>
 </ul>
 </li>
 <li class="level2"><a href="#results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</a>
@@ -100,13 +111,15 @@
 <div class="level1">
 <hr/>
 <p>
-What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller.
+What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Second part: a build with the errors corrected.
 </p>
 <p>
 This page is built from the documentation of <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware">neon-fcc-firmware</a>, whose source assembles back into the original ROM images byte for byte. <strong>[code]</strong> read in the program, <strong>[sim]</strong> seen in the simulator, <strong>[inferred]</strong> likely; nothing here has been confirmed on a real controller unless it says so.
 </p>
 <ul>
 <li class="level1"><div class="li"> <a class="wikilink1" href="#what_was_found_in_the_original_firmware" title="fcc_findings ↵">What was found in the original firmware</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#oem_bugfixthe_original_with_its_proven_errors_corrected" title="fcc_findings ↵">OEM Bugfix: the original with its proven errors corrected</a></div>
 </li>
 <li class="level1"><div class="li"> <a class="wikilink1" href="#results_of_the_original_firmware_in_the_simulator" title="fcc_findings ↵">Results of the original firmware in the simulator</a></div>
 </li>
@@ -115,7 +128,7 @@ This page is built from the documentation of <a class="urlextern" href="https://
 <h2 class="sectionedit2" id="what_was_found_in_the_original_firmware">What was found in the original firmware</h2>
 <div class="level2">
 <p>
-Errors, leftovers and surprising behaviour of the original images. <code>src/</code> stays the exact copy of the original, so nothing here is corrected there; corrections belong to <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md">FCC Enhanced</a>.
+Errors, leftovers and surprising behaviour of the original images. <code>src/</code> stays the exact copy of the original, so nothing here is corrected there; corrections belong to <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md">FCC Enhanced</a>. Findings 4, 6, 7, 10, 14 and 16 are repaired in the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#oem_bugfixthe_original_with_its_proven_errors_corrected" title="fcc_findings">OEM Bugfix</a> build.
 </p>
 <p>
 Evidence: <strong>[code]</strong> read in the program, <strong>[sim]</strong> seen in the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md">simulator</a>, <strong>[proven]</strong> the exact command sequence was executed on both sides, <strong>[car]</strong> seen on hardware. Nothing on this page is [car] yet. Everything marked [sim] can be repeated with <code>python3 emulator/probe_findings.py &lt;name&gt; --parts all</code>; the name is given in the text.
@@ -136,19 +149,19 @@ Evidence: <strong>[code]</strong> read in the program, <strong>[sim]</strong> se
 <td class="col0"> 2 </td><td class="col1"> The processor is full: at 6000 rpm the main loop runs 3 to 4 times slower than intended </td><td class="col2"> all </td><td class="col3"> Slow corrections come late, all times counted in passes stretch </td><td class="col4"> high for every extension </td>
 </tr>
 <tr class="row3">
-<td class="col0"> 3 </td><td class="col1"> A crank edge can be lost above 5,800 rpm </td><td class="col2"> all </td><td class="col3"> One spark and two injections missing, sometimes code 11 / P1391 </td><td class="col4"> high </td>
+<td class="col0"> 3 </td><td class="col1"> A crank edge can be lost above 5,600 rpm, rarely </td><td class="col2"> all </td><td class="col3"> One spark and two injections missing; code 11 / P1391 only at a few speeds held for long </td><td class="col4"> comes with the repair of 2 </td>
 </tr>
 <tr class="row4">
-<td class="col0"> 4 </td><td class="col1"> Two lost updates between main program and interrupts </td><td class="col2"> all </td><td class="col3"> A step of knock retard, a delay after the start </td><td class="col4"> medium, repairs exist in C4 </td>
+<td class="col0"> 4 </td><td class="col1"> Two lost updates between main program and interrupts </td><td class="col2"> all </td><td class="col3"> A step of knock retard, a delay after the start </td><td class="col4"> repaired </td>
 </tr>
 <tr class="row5">
 <td class="col0"> 5 </td><td class="col1"> One tooth of the crank wheel is 1.1° off, and the firmware knows it </td><td class="col2"> all </td><td class="col3"> None in the car; matters for every simulator of the crank signal </td><td class="col4"> for the bench </td>
 </tr>
 <tr class="row6">
-<td class="col0"> 6 </td><td class="col1"> Scan tool command <code>$14 $4B</code> crashes the program </td><td class="col2"> all </td><td class="col3"> Restart of the controller within milliseconds </td><td class="col4"> low, simple </td>
+<td class="col0"> 6 </td><td class="col1"> Scan tool command <code>$14 $4B</code> crashes the program </td><td class="col2"> all </td><td class="col3"> Restart of the controller within milliseconds </td><td class="col4"> repaired </td>
 </tr>
 <tr class="row7">
-<td class="col0"> 7 </td><td class="col1"> A wrong bit in CCD message <code>$A4</code> </td><td class="col2"> all </td><td class="col3"> Depends on a fuel memory cell </td><td class="col4"> low </td>
+<td class="col0"> 7 </td><td class="col1"> A wrong bit in CCD message <code>$A4</code> </td><td class="col2"> all </td><td class="col3"> Depends on a fuel memory cell </td><td class="col4"> repaired </td>
 </tr>
 <tr class="row8">
 <td class="col0"> 8 </td><td class="col1"> A start within 0.7 s after the battery was connected stalls </td><td class="col2"> all </td><td class="col3"> Engine dies once </td><td class="col4"> low </td>
@@ -157,7 +170,7 @@ Evidence: <strong>[code]</strong> read in the program, <strong>[sim]</strong> se
 <td class="col0"> 9 </td><td class="col1"> Development mode left on </td><td class="col2"> 5007033 </td><td class="col3"> Spark and injection can be overridden over the diagnostic link </td><td class="col4"> decide </td>
 </tr>
 <tr class="row10">
-<td class="col0"> 10 </td><td class="col1"> Checksum error is not reported </td><td class="col2"> 5269718, 5007033 </td><td class="col3"> A damaged ROM goes unnoticed </td><td class="col4"> decide </td>
+<td class="col0"> 10 </td><td class="col1"> Checksum error is not reported </td><td class="col2"> 5269718, 5007033 </td><td class="col3"> A damaged ROM goes unnoticed </td><td class="col4"> repaired </td>
 </tr>
 <tr class="row11">
 <td class="col0"> 11 </td><td class="col1"> The option bit “EGR” is never read </td><td class="col2"> all </td><td class="col3"> EGR also runs in the images that are not marked for it: spark +4 to +8°, fuel -3 to -11 % </td><td class="col4"> know it </td>
@@ -169,10 +182,13 @@ Evidence: <strong>[code]</strong> read in the program, <strong>[sim]</strong> se
 <td class="col0"> 13 </td><td class="col1"> Cold deceleration almost without fuel </td><td class="col2"> 5269718 </td><td class="col3"> Below -7 °C the injection stops for up to 0.8 s when the throttle closes </td><td class="col4"> low, one byte </td>
 </tr>
 <tr class="row14">
-<td class="col0"> 14 </td><td class="col1"> The freeze frame of an unconfirmed fault is never erased </td><td class="col2"> B559, B4F3, B4C2 </td><td class="col3"> The scan tool shows a freeze frame although no fault is stored </td><td class="col4"> low, simple </td>
+<td class="col0"> 14 </td><td class="col1"> The freeze frame of an unconfirmed fault is never erased </td><td class="col2"> B559, B4F3, B4C2 </td><td class="col3"> The scan tool shows a freeze frame although no fault is stored </td><td class="col4"> repaired </td>
 </tr>
 <tr class="row15">
 <td class="col0"> 15 </td><td class="col1"> A nearly empty tank switches off all OBD-II monitors </td><td class="col2"> B559, B4F3, B4C2 </td><td class="col3"> Intended by OBD-II; matters for test benches and engine swaps without the sensor </td><td class="col4"> know it </td>
+</tr>
+<tr class="row16">
+<td class="col0"> 16 </td><td class="col1"> OBD-II request for stored codes (service <code>$03</code>) spoils a register of the 1.9 ms tick </td><td class="col2"> all </td><td class="col3"> For one tick per answer the I/O device is not served </td><td class="col4"> repaired </td>
 </tr>
 </table></div>
 </div>
@@ -200,29 +216,29 @@ The main loop is meant to run every 10.75 ms. The interrupt handlers for cranksh
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> 900 </td><td class="col1"> 32 % </td><td class="col2"> 11.5 ms </td><td class="col3"> 16 ms </td>
+<td class="col0"> 900 </td><td class="col1"> 32 % </td><td class="col2"> 11.6 ms </td><td class="col3"> 15 ms </td>
 </tr>
 <tr class="row2">
-<td class="col0"> 2000 </td><td class="col1"> 41 % </td><td class="col2"> 13.7 ms </td><td class="col3"> 16 ms </td>
+<td class="col0"> 2000 </td><td class="col1"> 41 % </td><td class="col2"> 13.7 ms </td><td class="col3"> 17 ms </td>
 </tr>
 <tr class="row3">
-<td class="col0"> 3000 </td><td class="col1"> 51 % </td><td class="col2"> 16.3 ms </td><td class="col3"> 20 ms </td>
+<td class="col0"> 3000 </td><td class="col1"> 51 % </td><td class="col2"> 16.4 ms </td><td class="col3"> 20 ms </td>
 </tr>
 <tr class="row4">
-<td class="col0"> 4000 </td><td class="col1"> 59 % </td><td class="col2"> 19.0 ms </td><td class="col3"> 25 ms </td>
+<td class="col0"> 4000 </td><td class="col1"> 59 % </td><td class="col2"> 19.1 ms </td><td class="col3"> 23 ms </td>
 </tr>
 <tr class="row5">
-<td class="col0"> 5000 </td><td class="col1"> 69 % </td><td class="col2"> 25.0 ms </td><td class="col3"> 30 ms </td>
+<td class="col0"> 5000 </td><td class="col1"> 69 % </td><td class="col2"> 25.2 ms </td><td class="col3"> 33 ms </td>
 </tr>
 <tr class="row6">
-<td class="col0"> 6000 </td><td class="col1"> 77 % </td><td class="col2"> 34.6 ms </td><td class="col3"> 44 ms </td>
+<td class="col0"> 6000 </td><td class="col1"> 78 % </td><td class="col2"> 35.4 ms </td><td class="col3"> 45 ms </td>
 </tr>
 <tr class="row7">
-<td class="col0"> 7000 </td><td class="col1"> 86 % </td><td class="col2"> 55.2 ms </td><td class="col3"> 68 ms </td>
+<td class="col0"> 7000 </td><td class="col1"> 86 % </td><td class="col2"> 55.6 ms </td><td class="col3"> 68 ms </td>
 </tr>
 </table></div>
 <p>
-The factory images with running OBD-II monitors (B559, B4F3, B4C2) need 14 ms already at idle, 44 ms at 6000 rpm and 70 ms at 7000 rpm. While the fuel is cut at the rev limit single passes last up to 0.2 s. The watchdog survives this because above 5504 rpm it is also served in the crank interrupt. [code, sim]
+The factory images with running OBD-II monitors (B559, B4F3, B4C2) need 14 ms already at idle, 42 to 47 ms at 6000 rpm and 65 to 140 ms at 7000 rpm. While the fuel is cut at the rev limit single passes last up to 0.2 s. The watchdog survives this because above 5504 rpm it is also served in the crank interrupt. [code, sim]
 </p>
 <p>
 What follows from it:
@@ -236,28 +252,30 @@ What follows from it:
 </li>
 </ul>
 <p>
-The number can be checked on a real controller without opening it: DRB command <code>$15 $04 $54</code> returns the longest pass since the start in units of 0.512 ms. The simulation of 5007033 gives 27 at idle, 39 after 3000 rpm and 87 after 6000 rpm; one slot is 21. This is the best single test of how well the simulator matches the hardware.
+The number can be checked on a real controller without opening it: DRB command <code>$15 $04 $54</code> returns the longest pass since the start in units of 0.512 ms. The simulation of 5007033 gives 26 at idle, 38 after 3000 rpm and 86 after 6000 rpm; one slot is 21. This is the best single test of how well the simulator matches the hardware.
 </p>
 </div>
 <h3 class="sectionedit8" id="lost_crank_edges_at_high_speed">3. Lost crank edges at high speed</h3>
 <div class="level3">
 <p>
-At 6000 rpm the teeth of a group are 0.55 ms apart. The handler of the first tooth takes up to 0.7 ms. If in addition the 1.9 ms tick falls between, it is served first, because <code>HPRIO</code> is set to <code>$2B</code> (OC1 before IC1), and takes another 0.45 ms. Then the next edge arrives before the last one was read and is lost. [code, sim]
+At 6000 rpm the teeth of a group are 0.55 ms apart. The handler of the first tooth takes up to 0.7 ms. If the 1.9 ms tick has just begun when that tooth comes, its handler starts up to 0.45 ms late; the third edge then arrives before the second was read, and one is lost. [code, sim]
 </p>
 <p>
-At constant speed the 17 images lose up to 2 edges per second at certain speeds between 5,800 and 7,100 rpm (mostly near 6,400-6,500 and 6,700-6,900), at others none, depending on how tick and teeth meet. [sim, <code>edges</code>] The firmware notices it, drops synchronisation and finds it again within the same revolution: one spark and two injections are missing each time. Repeated losses store code 11 / P1391 (intermittent loss of camshaft or crankshaft signal); this happens in the simulator in 1 of 17 full-throttle runs and in 4 of 17 runs with a slow sweep.
+It is rare. At constant speeds from 5200 to 7200 rpm in steps of 100 one of the 17 images loses edges, 5269718 at 6800 rpm, about one per second. [sim, <code>edges</code>] A finer search (steps of 20 rpm, 15, 40 and 100 % throttle, 4 s each, five images) gives: 5007033 at 2 of 243 points, 5269718 at none; 4874159, 5269712 and 5269646 only at 15 % throttle in two narrow bands, 5620-5640 and 7000-7140 rpm, there up to 12 per second. The firmware notices the loss, drops synchronisation and finds it again within the same revolution: one spark and two injections are missing each time. Only in the upper band did repeated losses store a code (P1391, P1294). During a pull at full throttle to the rev limit 4 of the 17 images lose one or two edges, without a code (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#images" title="fcc_findings">results</a>).
 </p>
 <p>
-The lengths of the handlers come from the instruction count and are reliable; the answer time of the companion chip, which is served in the tick, is assumed. A P1391 without a fault in the wiring after driving at high speed would fit.
+The lengths of the handlers come from the instruction count and are reliable; the answer time of the companion chip, which is served in the tick, is assumed.
 </p>
 <p>
-Repair for Enhanced: IC1 before OC1 (<code>HPRIO</code> <code>$28</code>), or a shorter tick.
+The order of service is right already: cam sensor first, then crank, then tick. The program wants to change it on every pass of the main loop (<code>HPRIO</code> = <code>$2B</code>, tick first), but the HC11 takes a write to these bits only while interrupts are masked, and here they are not. So the value <code>$22</code> from the reset routine stays. Only shorter handlers would help.
 </p>
+<blockquote><div class="no">
+Until 24 December 2026 this page said that edges are lost at many speeds because the tick is served first, and proposed another <code>HPRIO</code> value as a repair. That was an error of the simulator, which accepted the write. It is corrected, and &gt; the numbers above are new.</div></blockquote>
 </div>
 <h3 class="sectionedit9" id="races_between_main_program_and_interrupts">4. Races between main program and interrupts</h3>
 <div class="level3">
 <p>
-66 candidates were examined, two variables can matter: <code>KnockRetardSum_AllCyls</code> loses a step of retard, <code>Timer_CountdownFromStartRunForAisFeedback</code> loses the delay before idle control. [proven] Details in <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/isr_races.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/isr_races.md">isr_races.md</a>. The first has no effect in 5269718 and 5007033 as long as finding 1 stands.
+66 candidates were examined, two variables can matter: <code>KnockRetardSum_AllCyls</code> loses a step of retard, <code>Timer_CountdownFromStartRunForAisFeedback</code> loses the delay before idle control. [proven] Details in <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/isr_races.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/isr_races.md">isr_races.md</a>. In the repaired version every possible moment for the interrupt was tried, none gives a wrong result. The first has no effect in 5269718 and 5007033 as long as finding 1 stands.
 </p>
 </div>
 <h3 class="sectionedit10" id="the_uneven_tooth">5. The uneven tooth</h3>
@@ -281,7 +299,7 @@ The simulator confirms it: with ideal teeth the calculated speed jumps by 1.9 % 
 <h3 class="sectionedit12" id="message_a4_on_the_ccd_bus">7. Message $A4 on the CCD bus</h3>
 <div class="level3">
 <p>
-<code>CCD_SwitchState</code> sets bit 7 of the second byte from bit 5 of <code>$0011</code>. This address was a flag byte in an older program and is an adaptive fuel cell here, so the bit is random. Who reads it is not known. [code]
+<code>CCD_SwitchState</code> sets bit 7 of the second byte from bit 5 of <code>$0011</code>. This address was a flag byte in an older program and is an adaptive fuel cell here, so the bit is random. [code; sim, <code>test_oem_bugfix.py --only ccd</code>] What it once meant is not known. The next controller, SBEC3, sends the same message; there the other bits of the byte mean the same, and bit 7 is marked unused and always 0. [code of 05269833]
 </p>
 </div>
 <h3 class="sectionedit13" id="first_start_after_the_battery_was_disconnected">8. First start after the battery was disconnected</h3>
@@ -312,7 +330,7 @@ With empty RAM the controller first drives the idle valve fully closed, 223 step
 <h3 class="sectionedit15" id="checksum">10. Checksum</h3>
 <div class="level3">
 <p>
-5269718 and 5007033 calculate the ROM checksum at every start, but the fault descriptor is disabled. The other images store code 53. [code]
+Every image adds up its ROM after each key-off, before the controller switches itself off. A wrong sum stores code 53 / P0605, which is seen at the next start. In 5269718 and 5007033 the fault descriptor is disabled, the sum is calculated and nothing happens. [code; sim, <code>test_oem_bugfix.py --only checksum</code>] So with the other 15 images an edited calibration without a corrected checksum shows up as code 53, with these two it does not.
 </p>
 </div>
 <h3 class="sectionedit16" id="egr">11. EGR</h3>
@@ -354,9 +372,18 @@ The analog input that earlier versions of this documentation called “ASD outpu
 A bench or a car without the sensor should hold the input between 0 and 2.5 V (5013113: about 3.4 V). An open input was not tested, its level depends on the circuit in front of the processor.
 </p>
 </div>
-<h3 class="sectionedit21" id="behaviour_that_looks_like_an_error_but_is_not">Behaviour that looks like an error but is not</h3>
+<h3 class="sectionedit21" id="service_03_and_the_i_o_device">16. Service $03 and the I/O device</h3>
 <div class="level3">
-<div class="table sectionedit22"><table class="inline">
+<p>
+The answer to the OBD-II request for stored codes is built inside the 1.9 ms tick (<code>Isr_TOC1_Periodic</code>). When at least one code is stored, the routine uses register Y as a pointer to the fault descriptors and returns with it (<code>$D9E5</code> in 5007033). The rest of the tick expects <code>$0400</code>, the address of the I/O device. So once per answer the inputs are read from ROM and the outputs, idle valve steps among them, go nowhere. The next tick, 1.9 ms later, is normal. [code; sim, <code>test_oem_bugfix.py --only iso</code>]
+</p>
+<p>
+No lasting effect was seen. It is an error all the same: what the tick reads there depends on the calibration.
+</p>
+</div>
+<h3 class="sectionedit22" id="behaviour_that_looks_like_an_error_but_is_not">Behaviour that looks like an error but is not</h3>
+<div class="level3">
+<div class="table sectionedit23"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Observation </th><th class="col1"> Explanation </th>
@@ -375,102 +402,288 @@ A bench or a car without the sensor should hold the input between 0 and 2.5 V (5
 <td class="col0"> Cold engine idles 20 to 40 rpm off the target for minutes, automatic images most </td><td class="col1"> Dead band of the idle control, set by the calibration; up to 88 rpm in 4874159. The fine correction starts only at 66 °C coolant, in 5013113 never (<a class="wikilink1" data-wiki-id="fcc_tuning_notes" href="fcc_tuning_notes.html#how_exactly_the_idle_speed_is_held" title="fcc_tuning_notes">details</a>). [code, sim] </td>
 </tr>
 <tr class="row5">
-<td class="col0"> Service 4 of J1979 gives no answer with the engine running </td><td class="col1"> Clearing faults is refused above 0 rpm. [code, sim] </td>
+<td class="col0"> After a reset while driving (supply voltage gone for a moment) the factory images give no fuel until the pedal is released or the engine has slowed down, 12 to 22 s at constant pedal </td><td class="col1"> The learned closed-throttle value is lost, and the start value <code>MTHRMX</code> is 1.8 V. A pedal below that counts as closed, so the overrun cut works. Releasing the pedal for a second ends it. 5269718 and 5007033 (1.04 V) and 5013113 go on at once. [code, sim] </td>
 </tr>
 <tr class="row6">
-<td class="col0"> 12° at the timing light although the map says otherwise </td><td class="col1"> Basic timing mode, DRB <code>$21 $01</code>. It stays until <code>$21 $00</code> </td>
+<td class="col0"> Service 4 of J1979 gives no answer with the engine running </td><td class="col1"> Clearing faults is refused above 0 rpm. [code, sim] </td>
 </tr>
 <tr class="row7">
+<td class="col0"> 12° at the timing light although the map says otherwise </td><td class="col1"> Basic timing mode, DRB <code>$21 $01</code>. It stays until <code>$21 $00</code> </td>
+</tr>
+<tr class="row8">
 <td class="col0"> 5013113 shows a wrong vehicle speed in another car </td><td class="col1"> It counts two edges per pulse of the speed sensor (CONFIG2 bit 5), for a sensor with 4 pulses per turn; other cars have 8. Its A/C request is active high, the cruise buttons have other voltages. [code, sim] </td>
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit23" id="one_path_without_a_confirmed_effect">One path without a confirmed effect</h3>
+<h3 class="sectionedit24" id="checked_no_effect_found">Checked, no effect found</h3>
+<div class="level3">
+<div class="table sectionedit25"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Place </th><th class="col1"> Result </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> MAP check at <code>$5F99</code> sometimes reads the A/D value of the knock channel </td><td class="col1"> 47 wrong readings in 20 minutes at idle with a dead knock sensor, never enough in a row for a code. [sim] </td>
+</tr>
+<tr class="row2">
+<td class="col0"> End of the A/C temperature table read from the wrong address </td><td class="col1"> Matters only after a trap and below 0 °C. [code] </td>
+</tr>
+<tr class="row3">
+<td class="col0"> Paging of the code list for the scan tool </td><td class="col1"> Correct with four stored codes. [sim] </td>
+</tr>
+<tr class="row4">
+<td class="col0"> <code>$014E</code> written by main program and interrupt </td><td class="col1"> No effect while the engine turns. [code] </td>
+</tr>
+</table></div>
+</div>
+<h3 class="sectionedit26" id="one_path_without_a_confirmed_effect">One path without a confirmed effect</h3>
 <div class="level3">
 <p>
 With the A/C clutch on, <code>DecideToUseDecelFuelCut</code> restarts the idle filter in every pass as long as the engine speed is more than <code>DCLRPH</code> above the target (960 rpm in 4874159, 1,408 to 1,984 rpm in the others). So idle control does nothing in that range. If the idle valve were stuck wide open there, the speed would stay high until the A/C switches off. In the final engine model the speed always falls below the limit by itself, so this is only noted. [code; sim, <code>hang</code>]
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit24" id="results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</h2>
+<h2 class="sectionedit27" id="oem_bugfixthe_original_with_its_proven_errors_corrected">OEM Bugfix: the original with its proven errors corrected</h2>
+<div class="level2">
+<p>
+24 December 2026. <strong>Checked in the simulator only, not on a controller and not in a car.</strong> No image is published; everybody builds from his own original.
+</p>
+<p>
+This build adds no function and changes no calibration value. It removes errors of the program that were <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#what_was_found_in_the_original_firmware" title="fcc_findings">found</a> and proven during the analysis. It exists for all 17 images on the four code bases and is meant as the starting point for everything that follows. The MAP sensor stays the original one.
+</p>
+</div>
+<h3 class="sectionedit28" id="what_is_repaired">What is repaired</h3>
+<div class="level3">
+<div class="table sectionedit29"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> # </th><th class="col1"> Error of the original </th><th class="col2"> Repair </th><th class="col3"> Finding </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 1 </td><td class="col1"> Scan tool command <code>$14 $4B</code> restarts the controller while the engine runs </td><td class="col2"> One number too many was accepted. Now the command ends like <code>$4C</code> and higher </td><td class="col3"> <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#scan_tool_command_14_4b" title="fcc_findings">6</a> </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 2 </td><td class="col1"> One bit of the CCD message <code>$A4</code> follows a fuel trim cell </td><td class="col2"> The bit is always 0, as in the later SBEC3 </td><td class="col3"> <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#message_a4_on_the_ccd_bus" title="fcc_findings">7</a> </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 3 </td><td class="col1"> After the OBD-II request for stored codes one 1.9 ms tick reads and writes ROM instead of the I/O device </td><td class="col2"> The register is restored </td><td class="col3"> <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#service_03_and_the_i_o_device" title="fcc_findings">16</a> </td>
+</tr>
+<tr class="row4">
+<td class="col0"> 4 </td><td class="col1"> A step of knock retard is lost when the crank interrupt adds it at the wrong moment </td><td class="col2"> Decrement in one instruction, interrupts masked </td><td class="col3"> <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#races_between_main_program_and_interrupts" title="fcc_findings">4</a> </td>
+</tr>
+<tr class="row5">
+<td class="col0"> 5 </td><td class="col1"> The delay before idle control after a start is lost in the same way </td><td class="col2"> Same decisions, one piece without interrupts </td><td class="col3"> <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#races_between_main_program_and_interrupts" title="fcc_findings">4</a> </td>
+</tr>
+<tr class="row6">
+<td class="col0"> 6 </td><td class="col1"> The freeze frame of an unconfirmed fault is never erased (all but 5007033 and 5269718, where the monitors do not run) </td><td class="col2"> Compares the fault number instead of an address byte </td><td class="col3"> <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#freeze_frame_without_a_fault" title="fcc_findings">14</a> </td>
+</tr>
+<tr class="row7">
+<td class="col0"> 7 </td><td class="col1"> 5007033 and 5269718 say nothing about a wrong ROM checksum </td><td class="col2"> Code 53 / P0605 switched on, as in the other 15 images </td><td class="col3"> <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#checksum" title="fcc_findings">10</a> </td>
+</tr>
+</table></div>
+<p>
+<strong>About number 7:</strong> from now on these two images also store code 53 when a calibration was edited and the checksum was not corrected. <code>tools/fixcal.py</code> corrects it.
+</p>
+</div>
+<h3 class="sectionedit30" id="build">Build</h3>
+<div class="level3">
+<pre class="code">python3 tools/build.py                                                   # originals, or put them into roms/
+python3 enhanced/oem-bugfix/build_oem_bugfix.py 5007033 5269718          # without a number: all 17
+python3 enhanced/oem-bugfix/build_oem_bugfix.py --image 5007033=my.bin   # an edited calibration on the original program</pre>
+<p>
+Result: <code>build/oem-bugfix/&lt;number&gt;-OEM-BUGFIX.bin</code> and <code>report.json</code> with every changed place, old and new bytes. The builder refuses an image whose bytes at these places are not those of the original. The TunerPro definition of the original fits, no calibration item moves. The part number stays; the hashes are in <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/build_hashes.json" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/build_hashes.json">build_hashes.json</a>.
+</p>
+<p>
+75 bytes differ from the original in 5007033 and 5269718, 80 in the others:
+</p>
+<div class="table sectionedit31"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Place </th><th class="col1"> B4CC </th><th class="col2"> B559 </th><th class="col3"> B4F3 </th><th class="col4"> B4C2 </th><th class="col5"> Bytes </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> End of service <code>$03</code> </td><td class="col1"> <code>$20A1</code> </td><td class="col2"> <code>$20A1</code> </td><td class="col3"> <code>$20A1</code> </td><td class="col4"> <code>$209A</code> </td><td class="col5"> 3 </td>
+</tr>
+<tr class="row2">
+<td class="col0"> CCD <code>$A4</code> </td><td class="col1"> <code>$48B6</code> </td><td class="col2"> <code>$48B6</code> </td><td class="col3"> <code>$48B6</code> </td><td class="col4"> <code>$4885</code> </td><td class="col5"> 6 </td>
+</tr>
+<tr class="row3">
+<td class="col0"> Limit of command <code>$14</code> </td><td class="col1"> <code>$5139</code> </td><td class="col2"> <code>$5139</code> </td><td class="col3"> <code>$5139</code> </td><td class="col4"> <code>$5108</code> </td><td class="col5"> 2 </td>
+</tr>
+<tr class="row4">
+<td class="col0"> Knock retard </td><td class="col1"> <code>$AD20</code> </td><td class="col2"> <code>$AD91</code> </td><td class="col3"> <code>$AD47</code> </td><td class="col4"> <code>$AD16</code> </td><td class="col5"> 7 </td>
+</tr>
+<tr class="row5">
+<td class="col0"> Delay before idle control </td><td class="col1"> <code>$B14A</code> </td><td class="col2"> <code>$B1BB</code> </td><td class="col3"> <code>$B171</code> </td><td class="col4"> <code>$B140</code> </td><td class="col5"> 41 </td>
+</tr>
+<tr class="row6">
+<td class="col0"> Freeze frame </td><td class="col1"> - </td><td class="col2"> <code>$EC04</code> </td><td class="col3"> <code>$EC04</code> </td><td class="col4"> <code>$EC04</code> </td><td class="col5"> 10 </td>
+</tr>
+<tr class="row7">
+<td class="col0"> Descriptor of code 53 </td><td class="col1"> <code>$D4F6</code> </td><td class="col2"> - </td><td class="col3"> - </td><td class="col4"> - </td><td class="col5"> 1 </td>
+</tr>
+<tr class="row8">
+<td class="col0"> New code in free ROM </td><td class="col1"> <code>$FDDA</code>-<code>$FDEB</code> </td><td class="col2"> same </td><td class="col3"> same </td><td class="col4"> same </td><td class="col5"> 18 </td>
+</tr>
+<tr class="row9">
+<td class="col0"> Checksum </td><td class="col1"> <code>$FF50</code> </td><td class="col2"> same </td><td class="col3"> same </td><td class="col4"> same </td><td class="col5"> 1 </td>
+</tr>
+</table></div>
+<p>
+All repairs together need no RAM. Interrupts are masked for at most 52 cycles (26 us), far less than any interrupt handler takes.
+</p>
+</div>
+<h3 class="sectionedit32" id="how_it_was_checked">How it was checked</h3>
+<div class="level3">
+<pre class="code">python3 emulator/test_oem_bugfix.py                                                        # every repair, original against repaired
+python3 emulator/test_stock.py --image 5007033=build/oem-bugfix/5007033-OEM-BUGFIX.bin     # everything else still works
+python3 emulator/test_enhanced.py --part 5007033 build/oem-bugfix/5007033-OEM-BUGFIX.bin   # drives like the original</pre>
+<div class="table sectionedit33"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Check </th><th class="col1"> Result </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> Every repair: the original shows the error, the repaired image does not </td><td class="col1"> 160 checks on 17 images, none failed. The freeze frame was tested on the 12 images in which all monitors run </td>
+</tr>
+<tr class="row2">
+<td class="col0"> The two races: the crank interrupt inserted before every single instruction, with 960 and 768 starting states </td><td class="col1"> original: 97 % (knock retard) and 35 to 41 % (delay) of the results wrong; repaired: none </td>
+</tr>
+<tr class="row3">
+<td class="col0"> The two rewritten pieces without an interrupt, 800,000 random states </td><td class="col1"> same RAM as the original in every one </td>
+</tr>
+<tr class="row4">
+<td class="col0"> The checks of the original on the repaired images </td><td class="col1"> 791 checks on 17 images, none failed </td>
+</tr>
+<tr class="row5">
+<td class="col0"> Spark, fuel, air pressure, starts, sensor faults compared with the original, five images </td><td class="col1"> all passed. Largest differences at 35 points up to 6500 rpm: spark 1.3 degrees, fuel 2.3 %. The original against itself, started a few milliseconds later, differs by the same amount at these points </td>
+</tr>
+<tr class="row6">
+<td class="col0"> Interrupt load and main loop time </td><td class="col1"> as the original: interrupts within 0.4 points; at full throttle in 5007033 the mean pass differs by at most 0.3 ms up to 6500 rpm </td>
+</tr>
+</table></div>
+<p>
+<code>test_oem_bugfix.py</code> counts a repair as shown only if the original shows the error in the same scenario, so a scenario that proves nothing is noticed.
+</p>
+</div>
+<h3 class="sectionedit34" id="what_is_left_out_and_why">What is left out, and why</h3>
+<div class="level3">
+<div class="table sectionedit35"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Finding </th><th class="col1"> Reason </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 1 knock control switched off, 9 development mode, 12 rev limit, 13 cold deceleration </td><td class="col1"> Values of the calibration. There are <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#edited_calibrations_r_d" title="fcc_editing">edited calibrations</a> for that, they can be combined with this build (5007033-egr-knock with the repairs: 46 of 46 checks) </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 2 processor load, 3 lost crank edges </td><td class="col1"> Need shorter handlers, step 3 of the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan">plan</a> </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 8 first start after connecting the battery </td><td class="col1"> Behaviour, not an error in the code. Turning the key on two seconds before the starter avoids it </td>
+</tr>
+<tr class="row4">
+<td class="col0"> 11 EGR bit, 15 empty tank </td><td class="col1"> The first is a decision of the calibration, the second is intended </td>
+</tr>
+<tr class="row5">
+<td class="col0"> Other races of the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/isr_races.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/isr_races.md">list</a> </td><td class="col1"> No effect on driving, or they repair themselves </td>
+</tr>
+</table></div>
+<p>
+Finding 3 was on the list for this build. It fell out because its cause was an error of the simulator, see the note <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#lost_crank_edges_at_high_speed" title="fcc_findings">there</a>.
+</p>
+</div>
+<h3 class="sectionedit36" id="limits">Limits</h3>
+<div class="level3">
+<p>
+The simulator executes the real instructions of the image with correct timing, but engine, companion chip and I/O device are models. Before an engine runs on it: bench, then a comparison with the original chip in the same car.
+</p>
+<hr/>
+</div>
+<h2 class="sectionedit37" id="results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</h2>
 <div class="level2">
 <p>
 Generated by <code>python3 emulator/test_stock.py --docs</code>; do not edit by hand. How the simulator works, what it assumes and how to run it: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md">emulator/README.md</a>. What was found in the firmware itself: <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#what_was_found_in_the_original_firmware" title="fcc_findings">findings</a>.
 </p>
 </div>
-<h3 class="sectionedit25" id="summary1">Summary</h3>
+<h3 class="sectionedit38" id="summary1">Summary</h3>
 <div class="level3">
 <p>
-791 checks on 17 images, 0 failed. The runs of 5007033 executed 12083 of the 16458 reachable instructions (73 %).
+791 checks on 17 images, 0 failed. The runs of 5007033 executed 12051 of the 16458 reachable instructions (73 %).
 </p>
 </div>
-<h3 class="sectionedit26" id="images">Images</h3>
+<h3 class="sectionedit39" id="images">Images</h3>
 <div class="level3">
 <p>
 Idle: measured / target speed. Dead band: error at which the control makes no whole valve step (P/N, calculated from the tables of the image). Limit: highest speed at full throttle / <code>REVLMT6</code>. Lost edges: how often a crank edge arrived before the previous one was served during a pull to the limit, and the lowest speed at which it happened.
 </p>
-<div class="table sectionedit27"><table class="inline">
+<div class="table sectionedit40"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Image </th><th class="col1"> Base </th><th class="col2"> Idle, rpm </th><th class="col3"> Dead band, rpm </th><th class="col4"> Trim, % </th><th class="col5"> Closed loop after a start at -20 / 0 / 20 °C, s </th><th class="col6"> Limit, rpm </th><th class="col7"> Lost edges </th><th class="col8"> Faults after the pull </th><th class="col9"> Longest loop pass: idle / drive / limit, ms </th><th class="col10"> Interrupts masked up to, us </th><th class="col11"> Lowest stack </th>
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> 5269718 </td><td class="col1"> B4CC </td><td class="col2"> 836 / 840 </td><td class="col3"> -8 / +8 </td><td class="col4"> +1.0 </td><td class="col5"> 161 / 46 / 26 </td><td class="col6"> 7677 / 7680 </td><td class="col7"> 33 (6499) </td><td class="col8"> 11/P1391 </td><td class="col9"> 14 / 33 / 192 </td><td class="col10"> 1844 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 5269718 </td><td class="col1"> B4CC </td><td class="col2"> 841 / 840 </td><td class="col3"> -8 / +8 </td><td class="col4"> +0.9 </td><td class="col5"> 161 / 46 / 30 </td><td class="col6"> 7679 / 7680 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 14 / 34 / 179 </td><td class="col10"> 1844 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row2">
-<td class="col0"> 5007033 </td><td class="col1"> B4CC </td><td class="col2"> 838 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +4.4 </td><td class="col5"> 230 / 76 / 26 </td><td class="col6"> 7174 / 7168 </td><td class="col7"> 22 (6402) </td><td class="col8"> 11/P1391 </td><td class="col9"> 14 / 37 / 143 </td><td class="col10"> 1806 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 5007033 </td><td class="col1"> B4CC </td><td class="col2"> 840 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +4.0 </td><td class="col5"> 230 / 76 / 26 </td><td class="col6"> 7178 / 7168 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 14 / 33 / 144 </td><td class="col10"> 1814 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row3">
-<td class="col0"> 4874154 </td><td class="col1"> B559 </td><td class="col2"> 843 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +9.9 </td><td class="col5"> 237 / 80 / 29 </td><td class="col6"> 6756 / 6752 </td><td class="col7"> 8 (6394) </td><td class="col8"> - </td><td class="col9"> 18 / 44 / 144 </td><td class="col10"> 1870 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 4874154 </td><td class="col1"> B559 </td><td class="col2"> 844 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +9.9 </td><td class="col5"> 237 / 80 / 29 </td><td class="col6"> 6759 / 6752 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 43 / 145 </td><td class="col10"> 1798 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row4">
-<td class="col0"> 4874155 </td><td class="col1"> B559 </td><td class="col2"> 843 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +9.9 </td><td class="col5"> 237 / 80 / 29 </td><td class="col6"> 6756 / 6752 </td><td class="col7"> 8 (6394) </td><td class="col8"> - </td><td class="col9"> 18 / 44 / 144 </td><td class="col10"> 1870 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 4874155 </td><td class="col1"> B559 </td><td class="col2"> 844 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +9.9 </td><td class="col5"> 237 / 80 / 29 </td><td class="col6"> 6759 / 6752 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 43 / 145 </td><td class="col10"> 1798 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row5">
-<td class="col0"> 4874156 </td><td class="col1"> B559 </td><td class="col2"> 842 / 840 </td><td class="col3"> -40 / +40 </td><td class="col4"> +8.4 </td><td class="col5"> 242 / 83 / 37 </td><td class="col6"> 6723 / 6720 </td><td class="col7"> 6 (6313) </td><td class="col8"> - </td><td class="col9"> 18 / 43 / 76 </td><td class="col10"> 1763 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 4874156 </td><td class="col1"> B559 </td><td class="col2"> 843 / 840 </td><td class="col3"> -40 / +40 </td><td class="col4"> +8.3 </td><td class="col5"> 242 / 84 / 37 </td><td class="col6"> 6721 / 6720 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 42 / 145 </td><td class="col10"> 1744 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row6">
-<td class="col0"> 4874157 </td><td class="col1"> B559 </td><td class="col2"> 843 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +9.9 </td><td class="col5"> 237 / 80 / 29 </td><td class="col6"> 6754 / 6752 </td><td class="col7"> 7 (6008) </td><td class="col8"> - </td><td class="col9"> 18 / 47 / 145 </td><td class="col10"> 1801 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 4874157 </td><td class="col1"> B559 </td><td class="col2"> 844 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +9.9 </td><td class="col5"> 237 / 80 / 29 </td><td class="col6"> 6754 / 6752 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 44 / 145 </td><td class="col10"> 1801 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row7">
-<td class="col0"> 4874158 </td><td class="col1"> B559 </td><td class="col2"> 842 / 840 </td><td class="col3"> -40 / +40 </td><td class="col4"> +8.4 </td><td class="col5"> 242 / 83 / 37 </td><td class="col6"> 6723 / 6720 </td><td class="col7"> 6 (6313) </td><td class="col8"> - </td><td class="col9"> 18 / 43 / 76 </td><td class="col10"> 1763 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 4874158 </td><td class="col1"> B559 </td><td class="col2"> 843 / 840 </td><td class="col3"> -40 / +40 </td><td class="col4"> +8.3 </td><td class="col5"> 242 / 84 / 37 </td><td class="col6"> 6721 / 6720 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 42 / 145 </td><td class="col10"> 1744 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row8">
-<td class="col0"> 4874159 </td><td class="col1"> B559 </td><td class="col2"> 845 / 840 </td><td class="col3"> -24 / +88 </td><td class="col4"> +7.8 </td><td class="col5"> - / 136 / 30 </td><td class="col6"> 6721 / 6720 </td><td class="col7"> 2 (6460) </td><td class="col8"> - </td><td class="col9"> 18 / 41 / 76 </td><td class="col10"> 1744 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 4874159 </td><td class="col1"> B559 </td><td class="col2"> 845 / 840 </td><td class="col3"> -24 / +88 </td><td class="col4"> +8.1 </td><td class="col5"> 298 / 136 / 30 </td><td class="col6"> 6721 / 6720 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 39 / 76 </td><td class="col10"> 1748 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row9">
-<td class="col0"> 4874160 </td><td class="col1"> B559 </td><td class="col2"> 845 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +9.2 </td><td class="col5"> 232 / 76 / 28 </td><td class="col6"> 6756 / 6752 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 16 / 39 / 143 </td><td class="col10"> 1806 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 4874160 </td><td class="col1"> B559 </td><td class="col2"> 843 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +8.4 </td><td class="col5"> 232 / 76 / 28 </td><td class="col6"> 6752 / 6752 </td><td class="col7"> 1 (6732) </td><td class="col8"> - </td><td class="col9"> 16 / 39 / 143 </td><td class="col10"> 1801 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row10">
-<td class="col0"> 4874161 </td><td class="col1"> B559 </td><td class="col2"> 845 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +9.2 </td><td class="col5"> 232 / 76 / 28 </td><td class="col6"> 6757 / 6752 </td><td class="col7"> 4 (6348) </td><td class="col8"> - </td><td class="col9"> 16 / 38 / 143 </td><td class="col10"> 1800 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 4874161 </td><td class="col1"> B559 </td><td class="col2"> 843 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +8.4 </td><td class="col5"> 232 / 76 / 28 </td><td class="col6"> 6752 / 6752 </td><td class="col7"> 1 (6745) </td><td class="col8"> - </td><td class="col9"> 16 / 40 / 77 </td><td class="col10"> 1801 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row11">
-<td class="col0"> 4874162 </td><td class="col1"> B559 </td><td class="col2"> 845 / 840 </td><td class="col3"> -40 / +24 </td><td class="col4"> +5.8 </td><td class="col5"> 162 / 48 / 31 </td><td class="col6"> 7200 / 7200 </td><td class="col7"> 24 (6114) </td><td class="col8"> - </td><td class="col9"> 18 / 51 / 151 </td><td class="col10"> 1800 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 4874162 </td><td class="col1"> B559 </td><td class="col2"> 843 / 840 </td><td class="col3"> -40 / +24 </td><td class="col4"> +5.7 </td><td class="col5"> 163 / 48 / 31 </td><td class="col6"> 7197 / 7200 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 51 / 154 </td><td class="col10"> 1800 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row12">
-<td class="col0"> 4874165 </td><td class="col1"> B559 </td><td class="col2"> 836 / 840 </td><td class="col3"> -40 / +40 </td><td class="col4"> +7.6 </td><td class="col5"> 166 / 56 / 36 </td><td class="col6"> 6721 / 6720 </td><td class="col7"> 6 (5909) </td><td class="col8"> - </td><td class="col9"> 18 / 47 / 145 </td><td class="col10"> 1866 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 4874165 </td><td class="col1"> B559 </td><td class="col2"> 844 / 840 </td><td class="col3"> -40 / +40 </td><td class="col4"> +7.2 </td><td class="col5"> 166 / 56 / 36 </td><td class="col6"> 6723 / 6720 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 48 / 145 </td><td class="col10"> 1854 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row13">
-<td class="col0"> 5013113 </td><td class="col1"> B559 </td><td class="col2"> 873 / 848 </td><td class="col3"> -40 / +40 </td><td class="col4"> +5.6 </td><td class="col5"> 174 / 48 / 30 </td><td class="col6"> 7201 / 7200 </td><td class="col7"> 10 (5989) </td><td class="col8"> - </td><td class="col9"> 18 / 41 / 167 </td><td class="col10"> 1852 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 5013113 </td><td class="col1"> B559 </td><td class="col2"> 876 / 848 </td><td class="col3"> -40 / +40 </td><td class="col4"> +5.3 </td><td class="col5"> 174 / 48 / 30 </td><td class="col6"> 7205 / 7200 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 41 / 167 </td><td class="col10"> 1854 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row14">
-<td class="col0"> 5269709 </td><td class="col1"> B4F3 </td><td class="col2"> 844 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +8.8 </td><td class="col5"> 237 / 82 / 29 </td><td class="col6"> 6753 / 6752 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 47 / 146 </td><td class="col10"> 1804 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 5269709 </td><td class="col1"> B4F3 </td><td class="col2"> 844 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +8.4 </td><td class="col5"> 237 / 82 / 29 </td><td class="col6"> 6758 / 6752 </td><td class="col7"> 2 (6739) </td><td class="col8"> - </td><td class="col9"> 18 / 43 / 144 </td><td class="col10"> 1802 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row15">
-<td class="col0"> 5269712 </td><td class="col1"> B4F3 </td><td class="col2"> 842 / 840 </td><td class="col3"> -40 / +40 </td><td class="col4"> +7.8 </td><td class="col5"> 241 / 82 / 37 </td><td class="col6"> 6713 / 6720 </td><td class="col7"> 9 (6218) </td><td class="col8"> - </td><td class="col9"> 18 / 42 / 76 </td><td class="col10"> 1746 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 5269712 </td><td class="col1"> B4F3 </td><td class="col2"> 844 / 840 </td><td class="col3"> -40 / +40 </td><td class="col4"> +8.7 </td><td class="col5"> 241 / 82 / 37 </td><td class="col6"> 6723 / 6720 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 18 / 42 / 144 </td><td class="col10"> 1744 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row16">
-<td class="col0"> 5269738 </td><td class="col1"> B4F3 </td><td class="col2"> 845 / 840 </td><td class="col3"> -40 / +40 </td><td class="col4"> +7.2 </td><td class="col5"> 239 / 79 / 30 </td><td class="col6"> 6718 / 6720 </td><td class="col7"> 7 (5994) </td><td class="col8"> - </td><td class="col9"> 15 / 41 / 67 </td><td class="col10"> 1744 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 5269738 </td><td class="col1"> B4F3 </td><td class="col2"> 843 / 840 </td><td class="col3"> -40 / +40 </td><td class="col4"> +7.7 </td><td class="col5"> 238 / 78 / 30 </td><td class="col6"> 6726 / 6720 </td><td class="col7"> 0 (-) </td><td class="col8"> - </td><td class="col9"> 15 / 37 / 71 </td><td class="col10"> 1744 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 <tr class="row17">
-<td class="col0"> 5269646 </td><td class="col1"> B4C2 </td><td class="col2"> 845 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +9.2 </td><td class="col5"> 241 / 81 / 30 </td><td class="col6"> 6758 / 6752 </td><td class="col7"> 2 (6074) </td><td class="col8"> - </td><td class="col9"> 18 / 45 / 146 </td><td class="col10"> 1802 </td><td class="col11"> <code>$04D2</code> </td>
+<td class="col0"> 5269646 </td><td class="col1"> B4C2 </td><td class="col2"> 847 / 840 </td><td class="col3"> -8 / +24 </td><td class="col4"> +9.8 </td><td class="col5"> 241 / 81 / 30 </td><td class="col6"> 6761 / 6752 </td><td class="col7"> 1 (6703) </td><td class="col8"> - </td><td class="col9"> 18 / 46 / 146 </td><td class="col10"> 1800 </td><td class="col11"> <code>$04D2</code> </td>
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit28" id="checks">Checks</h3>
+<h3 class="sectionedit41" id="checks">Checks</h3>
 <div class="level3">
-<div class="table sectionedit29"><table class="inline">
+<div class="table sectionedit42"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Images </th><th class="col2"> Passed </th><th class="col3"> Measured on 5007033 </th>
@@ -480,10 +693,10 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 <td class="col0"> starts within 1.5 s of cranking </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 1210 rpm at 4.5 s </td>
 </tr>
 <tr class="row2">
-<td class="col0"> idle speed inside the dead band of the control, plus 8 rpm </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 838 / 840 rpm, dead band -8..+24 </td>
+<td class="col0"> idle speed inside the dead band of the control, plus 8 rpm </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 840 / 840 rpm, dead band -8..+24 </td>
 </tr>
 <tr class="row3">
-<td class="col0"> runs in closed loop, trim inside its limits </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> status 2, trim +4.4 % </td>
+<td class="col0"> runs in closed loop, trim inside its limits </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> status 2, trim +4.0 % </td>
 </tr>
 <tr class="row4">
 <td class="col0"> no fault stored </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> none </td>
@@ -492,19 +705,19 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 <td class="col0"> median difference between commanded and measured spark angle below 1 degree </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0.30° </td>
 </tr>
 <tr class="row6">
-<td class="col0"> one injection per cylinder and cycle, none doubled </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> [1387, 1386, 1387, 1386] </td>
+<td class="col0"> one injection per cylinder and cycle, none doubled </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> [1387, 1387, 1387, 1387] </td>
 </tr>
 <tr class="row7">
 <td class="col0"> no illegal instruction, no COP reset, no write outside RAM </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0 / 0 / 0 </td>
 </tr>
 <tr class="row8">
-<td class="col0"> start at -20 °C, after 5 minutes idle speed inside the same band, no fault </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> running at 3.3 s, closed loop at 230 s, 956 / 952 rpm </td>
+<td class="col0"> start at -20 °C, after 5 minutes idle speed inside the same band, no fault </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> running at 3.3 s, closed loop at 230 s, 958 / 952 rpm </td>
 </tr>
 <tr class="row9">
-<td class="col0"> start at 0 °C, after 5 minutes idle speed inside the same band, no fault </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> running at 3.3 s, closed loop at 76 s, 911 / 896 rpm </td>
+<td class="col0"> start at 0 °C, after 5 minutes idle speed inside the same band, no fault </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> running at 3.3 s, closed loop at 76 s, 909 / 896 rpm </td>
 </tr>
 <tr class="row10">
-<td class="col0"> start at 20 °C, after 5 minutes idle speed inside the same band, no fault </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> running at 3.3 s, closed loop at 26 s, 853 / 840 rpm </td>
+<td class="col0"> start at 20 °C, after 5 minutes idle speed inside the same band, no fault </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> running at 3.3 s, closed loop at 26 s, 856 / 840 rpm </td>
 </tr>
 <tr class="row11">
 <td class="col0"> full-throttle enrichment, open loop by load </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> lambda 0.65, status 4 </td>
@@ -516,7 +729,7 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 <td class="col0"> median difference between commanded and measured spark angle below 1.5 degrees </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0.50° </td>
 </tr>
 <tr class="row14">
-<td class="col0"> measured vehicle speed: median error below 1 km/h, largest below 5 % </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0.4 / 1.7 km/h </td>
+<td class="col0"> measured vehicle speed: median error below 1 km/h, largest below 5 % </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0.4 / 1.6 km/h </td>
 </tr>
 <tr class="row15">
 <td class="col0"> idles again after the drive, no fault </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 838 rpm, no faults </td>
@@ -525,7 +738,7 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 <td class="col0"> no illegal instruction, no COP reset, no write outside RAM </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0 / 0 / 0 </td>
 </tr>
 <tr class="row17">
-<td class="col0"> engine speed is held at the rev limit REVLMT6 </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 7174 rpm, REVLMT6 = 7168 </td>
+<td class="col0"> engine speed is held at the rev limit REVLMT6 </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 7178 rpm, REVLMT6 = 7168 </td>
 </tr>
 <tr class="row18">
 <td class="col0"> no illegal instruction, no COP reset, no write outside RAM </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0 / 0 / 0 </td>
@@ -534,7 +747,7 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 <td class="col0"> injection stops within one second after key-off </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0 injections </td>
 </tr>
 <tr class="row20">
-<td class="col0"> marker $AAA5 while running, sum of the retained RAM after key-off </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> $AAA5, $0C81 </td>
+<td class="col0"> marker $AAA5 while running, sum of the retained RAM after key-off </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> $AAA5, $0C7F </td>
 </tr>
 <tr class="row21">
 <td class="col0"> warm start keeps the learned throttle zero, power loss clears it </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 37 → 39 → 53 </td>
@@ -546,10 +759,10 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 <td class="col0"> electrical faults store exactly their own code and the engine keeps running </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 13 of 13 </td>
 </tr>
 <tr class="row24">
-<td class="col0"> starts without a camshaft signal and stores P0340 </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 952 rpm, 54/P0340 </td>
+<td class="col0"> starts without a camshaft signal and stores P0340 </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 953 rpm, 54/P0340 </td>
 </tr>
 <tr class="row25">
-<td class="col0"> commands $10, $15, $16, $22 answer as documented </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 10 1F FE 2D / 16 80 05 00 70 33 3E / 15 B8 05 33 / 22 01 1F C9 </td>
+<td class="col0"> commands $10, $15, $16, $22 answer as documented </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 10 1F FE 2D / 16 80 05 00 70 33 3E / 15 B8 05 33 / 22 01 1F CF </td>
 </tr>
 <tr class="row26">
 <td class="col0"> basic timing mode sets the calibrated fixed angle </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 12.0°, calibration 12.0° </td>
@@ -561,7 +774,7 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 <td class="col0"> ISO 9141-2 start-up at 5 baud, address $33 </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 550808CC </td>
 </tr>
 <tr class="row29">
-<td class="col0"> services 1, 2 and 3 answer with a valid checksum </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 1023 rpm; 48 6B 40 43 01 18 00 00 00 00 4F </td>
+<td class="col0"> services 1, 2 and 3 answer with a valid checksum </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 1024 rpm; 48 6B 40 43 01 18 00 00 00 00 4F </td>
 </tr>
 <tr class="row30">
 <td class="col0"> the fault is in service 3 and in the freeze frame </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 48 6B 40 42 02 00 01 18 50 </td>
@@ -570,16 +783,16 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 <td class="col0"> service 4 clears the fault when the engine is stopped </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 48 6B 40 44 37 / </td>
 </tr>
 <tr class="row32">
-<td class="col0"> cruise control holds the set speed within 5 km/h, also on a 2 % grade </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> set 105 km/h, held 102.7..106.4 </td>
+<td class="col0"> cruise control holds the set speed within 5 km/h, also on a 2 % grade </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> set 105 km/h, held 102.7..106.5 </td>
 </tr>
 <tr class="row33">
-<td class="col0"> accelerate button raises the set speed, the brake switches the control off </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 105 → 108 km/h, outputs $E9 </td>
+<td class="col0"> accelerate button raises the set speed, the brake switches the control off </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 105 → 109 km/h, outputs $E9 </td>
 </tr>
 <tr class="row34">
 <td class="col0"> no illegal instruction, no COP reset, no write outside RAM </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0 / 0 / 0 </td>
 </tr>
 <tr class="row35">
-<td class="col0"> A/C clutch engages after the request, engine speed does not drop below 600 rpm </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> after 0.6 s, lowest 943 rpm </td>
+<td class="col0"> A/C clutch engages after the request, engine speed does not drop below 600 rpm </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> after 0.6 s, lowest 934 rpm </td>
 </tr>
 <tr class="row36">
 <td class="col0"> radiator fan runs with hot coolant </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> relay A on 100 % of the time </td>
@@ -597,10 +810,10 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 <td class="col0"> all actuator tests run </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 64 answered </td>
 </tr>
 <tr class="row41">
-<td class="col0"> recovers from a dead companion chip link </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 953 rpm </td>
+<td class="col0"> recovers from a dead companion chip link </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 968 rpm </td>
 </tr>
 <tr class="row42">
-<td class="col0"> with the theft alarm enabled the fuel is blocked without its CCD message and allowed with it </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0 / 952 rpm </td>
+<td class="col0"> with the theft alarm enabled the fuel is blocked without its CCD message and allowed with it </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> 0 / 947 rpm </td>
 </tr>
 <tr class="row43">
 <td class="col0"> a new controller arms itself at the 19th start with a message, not before </td><td class="col1"> 17 </td><td class="col2"> 17 </td><td class="col3"> EEPROM $B612 = $4B, $4E </td>
@@ -618,7 +831,7 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 <td class="col0"> healthy car, two trips: O2 response, catalyst, both heater monitors (5269646: purge too) finish as passed, no code </td><td class="col1"> 12 </td><td class="col2"> 12 </td><td class="col3"> 4 of 4, no code </td>
 </tr>
 <tr class="row48">
-<td class="col0"> the EGR monitor tells flow from no flow (three starts with flow, one may fail; two without) </td><td class="col1"> 12 </td><td class="col2"> 12 </td><td class="col3"> status with flow $02 $02 $12, without $12 $12 </td>
+<td class="col0"> the EGR monitor tells flow from no flow (three starts with flow, one may fail; two without) </td><td class="col1"> 12 </td><td class="col2"> 12 </td><td class="col3"> status with flow $02 $02 $02, without $12 $12 </td>
 </tr>
 <tr class="row49">
 <td class="col0"> no EGR flow, dead catalyst, dead heaters, slow sensor, lean and rich mixture each give exactly their own code and the lamp, not on the first trip </td><td class="col1"> 4 </td><td class="col2"> 4 </td><td class="col3"> 7 of 7 </td>
@@ -634,9 +847,9 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit30" id="electrical_faults">Electrical faults</h3>
+<h3 class="sectionedit43" id="electrical_faults">Electrical faults</h3>
 <div class="level3">
-<div class="table sectionedit31"><table class="inline">
+<div class="table sectionedit44"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Fault </th><th class="col1"> Code: flash / OBD-II </th>
@@ -683,7 +896,7 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit32" id="routines_that_the_runs_did_not_reach">Routines that the runs did not reach</h3>
+<h3 class="sectionedit45" id="routines_that_the_runs_did_not_reach">Routines that the runs did not reach</h3>
 <div class="level3">
 <p>
 The call graph reaches them, but no scenario executed them:
@@ -733,7 +946,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-24T09:16:04+0000">2026/12/24 09:16</time> by <bdi>127.0.0.1</bdi></li>
+<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-24T16:42:22+0000">2026/12/24 16:42</time> by <bdi>127.0.0.1</bdi></li>
 </ul>
 </footer>
 </div>
