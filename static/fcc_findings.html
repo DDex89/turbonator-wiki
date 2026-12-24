@@ -105,6 +105,16 @@
 <li class="level3"><a href="#limits1">Limits</a></li>
 </ul>
 </li>
+<li class="level2"><a href="#test_with_a_real_controller">Test with a real controller</a>
+<ul class="">
+<li class="level3"><a href="#what_is_at_stake">What is at stake</a></li>
+<li class="level3"><a href="#level_aon_the_table">Level A: on the table</a></li>
+<li class="level3"><a href="#level_bcrank_and_cam_generator">Level B: crank and cam generator</a></li>
+<li class="level3"><a href="#level_csensors_and_loads">Level C: sensors and loads</a></li>
+<li class="level3"><a href="#expected_values">Expected values</a></li>
+<li class="level3"><a href="#order_of_the_images">Order of the images</a></li>
+</ul>
+</li>
 <li class="level2"><a href="#results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</a>
 <ul class="">
 <li class="level3"><a href="#summary1">Summary</a></li>
@@ -135,6 +145,8 @@ This page is built from the documentation of <a class="urlextern" href="https://
 <li class="level1"><div class="li"> <a class="wikilink1" href="#oem_bugfixthe_original_with_its_proven_errors_corrected" title="fcc_findings ↵">OEM Bugfix: the original with its proven errors corrected</a></div>
 </li>
 <li class="level1"><div class="li"> <a class="wikilink1" href="#oem_fastsame_results_more_processor_time" title="fcc_findings ↵">OEM Fast: same results, more processor time</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#test_with_a_real_controller" title="fcc_findings ↵">Test with a real controller</a></div>
 </li>
 <li class="level1"><div class="li"> <a class="wikilink1" href="#results_of_the_original_firmware_in_the_simulator" title="fcc_findings ↵">Results of the original firmware in the simulator</a></div>
 </li>
@@ -857,24 +869,329 @@ The simulator executes the real instructions of the image with correct timing, b
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit53" id="results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</h2>
+<h2 class="sectionedit53" id="test_with_a_real_controller">Test with a real controller</h2>
+<div class="level2">
+<p>
+Everything in this project was checked in the simulator only. This page is step 4 of the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan">plan</a>: what to measure on a real FCC, with which equipment, and which number the simulator expects. The expected values are calculated by <code>emulator/bench_expect.py</code> under exactly these conditions, for all 17 images and for original, OEM Bugfix and OEM Fast (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/bench_expected.json" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/bench_expected.json">bench_expected.json</a>).
+</p>
+<p>
+<strong>No engine is needed, and the first level needs no bench.</strong>
+</p>
+<div class="table sectionedit54"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Level </th><th class="col1"> Equipment </th><th class="col2"> Settles </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> <strong>A, table</strong> </td><td class="col1"> 13.5 V supply, ChryslerScanner, two LEDs </td><td class="col2"> Order of the interrupts, length of the main loop slot, relay outputs, what open inputs read </td>
+</tr>
+<tr class="row2">
+<td class="col0"> <strong>B, generator</strong> </td><td class="col1"> A and a crank and cam generator, for example an ESP32 with two transistors </td><td class="col2"> Polarity of crank and cam, processor load at 900, 3000 and 6000 rpm </td>
+</tr>
+<tr class="row3">
+<td class="col0"> <strong>C, bench</strong> </td><td class="col1"> B and voltages for MAP, TPS, coolant and intake air, loads on coils and injectors, a scope </td><td class="col2"> Pulse width, spark angle, dwell, speed limiter </td>
+</tr>
+</table></div>
+</div>
+<h3 class="sectionedit55" id="what_is_at_stake">What is at stake</h3>
+<div class="level3">
+<div class="table sectionedit56"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Assumption of the simulator </th><th class="col1"> Seen in </th><th class="col2"> If the controller shows something else </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> The crank interrupt is served before the 1.9 ms tick, because the HC11 ignores the write of <code>$2B</code> to <code>HPRIO</code> </td><td class="col1"> A2 </td><td class="col2"> <code>$xB</code> instead of <code>$x2</code>: the tick comes first, crank edges are lost much more often than <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#lost_crank_edges_at_high_speed" title="fcc_findings">finding 3</a> says, and the numbers there and in OEM Fast must be measured again </td>
+</tr>
+<tr class="row2">
+<td class="col0"> CPU at 2 <abbr title="Megahertz">MHz</abbr>, main loop slot of 10.75 ms </td><td class="col1"> A4 </td><td class="col2"> All times in the documentation shift by the same factor </td>
+</tr>
+<tr class="row3">
+<td class="col0"> Bits 2 and 4 of the output driver are the ASD relay and the fuel pump relay </td><td class="col1"> A5 </td><td class="col2"> The <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#input_output_map" title="fcc_overview">pin table</a> is wrong there </td>
+</tr>
+<tr class="row4">
+<td class="col0"> Crank low and cam high inside the controller where the sensor line is high and low </td><td class="col1"> B1 </td><td class="col2"> No speed is shown: invert the crank, then the cam, and note which combination runs </td>
+</tr>
+<tr class="row5">
+<td class="col0"> Time of the interrupts and of the main loop </td><td class="col1"> B2, B3 </td><td class="col2"> A longer mean pass means less reserve than calculated. <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#what_was_found_in_the_original_firmware" title="fcc_findings">Finding 2</a> and the gain of OEM Fast change by this factor </td>
+</tr>
+<tr class="row6">
+<td class="col0"> One pulse width count is 4 us, one spark count 0.5° </td><td class="col1"> C1-C6 </td><td class="col2"> The units of the tables change, not the program </td>
+</tr>
+</table></div>
+<p>
+The answer time of the companion chip, a guess in the simulator, does not show from outside: with 5 to 300 us per byte the mean pass at 6000 rpm stays between 31 and 35 ms (<code>bench_expect.py 5007033 --link</code>). That takes a probe on the SPI lines.
+</p>
+</div>
+<h3 class="sectionedit57" id="level_aon_the_table">Level A: on the table</h3>
+<div class="level3">
+</div>
+<h4 id="wiring">Wiring</h4>
+<div class="level4">
+<div class="table sectionedit58"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> FCC pin </th><th class="col1"> To </th><th class="col2 leftalign"> </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 11 (B+), 54 (ignition) </td><td class="col1"> + 13.5 V, pin 54 through a switch </td><td class="col2"> current limit 1 A </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 2, 22, 52 (ground) </td><td class="col1"> supply minus, and pins 4 and 5 of the scanner </td><td class="col2 leftalign"> </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 30 (SCI transmit) </td><td class="col1"> pin 7 of the OBD connector of the scanner </td><td class="col2 leftalign"> </td>
+</tr>
+<tr class="row4">
+<td class="col0"> 9 (SCI receive) </td><td class="col1"> pin 6 of the OBD connector of the scanner </td><td class="col2"> configuration A of the scanner; in configuration B it is pin 12 </td>
+</tr>
+<tr class="row5">
+<td class="col0"> 18 (ASD relay), 38 (fuel pump relay) </td><td class="col1"> an LED with 1 kOhm to + 13.5 V each </td><td class="col2"> the outputs switch to ground </td>
+</tr>
+</table></div>
+<p>
+Pins 43 (5 V), 44 (8 V) and 51 (sensor ground) are outputs of the controller: feed nothing in there. All other pins stay open. The controller then stores codes for the missing sensors, which harms nothing.
+</p>
+</div>
+<h4 id="steps">Steps</h4>
+<div class="level4">
+<ol>
+<li class="level1"><div class="li"> Close the program of the scanner. Key off for ten seconds, then key on.</div>
+</li>
+<li class="level1"><div class="li"> Watch the two LEDs: both go on with the key and off again after about a second (A5). A phone video is exact enough.</div>
+</li>
+<li class="level1"><div class="li"> A minute after key-on: <code>python3 tools/fcc_peek.py table --port COM5 --set-sci A</code>. It reads the part number (A1), <code>HPRIO</code> (A2), the longest pass (A3), counts the main loop passes for a minute (A4), and reads the codes (A6), and prints the values next to those of the simulator.</div>
+</li>
+<li class="level1"><div class="li"> With a multimeter against pin 51: the voltage at the open pins 6, 8, 10, 25, 26, 28 and 29 (A7). The simulator does not know them. They show which inputs have a pull-up inside, among them those of crank and cam, which level B needs. The RAM does not help here, because the program replaces implausible sensor values by its own.</div>
+</li>
+</ol>
+<p>
+<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/fcc_peek.py" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/fcc_peek.py">fcc_peek.py</a> only reads: DRB commands <code>$10</code>, <code>$15</code> and <code>$16</code>, no write, no actuator test. <code>python3 tools/fcc_peek.py selftest</code> runs it without hardware against the simulated controller; it has not yet been used with a real one. By hand the same works in any program that sends raw bytes: <code>$15 $10 $3C</code> returns <code>HPRIO</code>, <code>$15 $04 $54</code> the longest pass.
+</p>
+<p>
+<strong>A3 is only a rough sign of the load.</strong> With a standing engine the pass waits for its slot, and an image that is fast enough shows <code>$15</code> whatever the load is: 5007033, 5269718 and the OEM Fast builds. Most other originals overrun the slot now and then even with a standing engine and show <code>$16</code> to <code>$19</code>. A real measure of the load comes only when the crank turns (level B).
+</p>
+</div>
+<h4 id="reading_the_chip_without_opening_the_controller">Reading the chip without opening the controller</h4>
+<div class="level4">
+<p>
+<code>python3 tools/fcc_peek.py dump --port COM5 --out chip.bin</code> reads the whole program over the same two wires, about 50 ms per byte, so 50 minutes; after an interruption the same command continues. The command <code>$15</code> exists in all four known code bases. Whether the older 5293121 (B588) has it is unknown, but it is worth the try when one turns up: no chip has to be removed.
+</p>
+</div>
+<h3 class="sectionedit59" id="level_bcrank_and_cam_generator">Level B: crank and cam generator</h3>
+<div class="level3">
+<p>
+Two transistors to ground, one on pin 25 (crank) and one on pin 26 (cam), as an open collector sensor. If the line does not rise to about 5 V when the transistor is off, add 4.7 kOhm to pin 43.
+</p>
+<p>
+The signal must have the geometry of the Neon: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.csv" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.csv">neon95.csv</a> (levels at the connector over 720 degrees), as code for a microcontroller <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.h" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.h">neon95.h</a>. A resolution of 10 us is enough: the simulator runs the same with it at 900, 3000 and 6000 rpm.
+</p>
+<blockquote><div class="no">
+<strong>The pattern “LAB” that ECU-Test-Bench generates today does not work with an FCC.</strong> In the simulator the controller shows 337 rpm at 900, stores P0340 and gives sparks at wrong angles, and the coils stay switched on for 26 ms instead of 3.4. It lacks the 60 degree pulse before every second &gt; group and the two cam windows. Connect no coils with it. The header above is a drop-in replacement for <code>engine::sample</code>; the geometry is that of the research profile <code>NEON_420A_CANDIDATE_01</code> there, on which the SBEC3 decoder locks as well.</div></blockquote>
+<ol>
+<li class="level1"><div class="li"> Key on, five seconds later 250 rpm, after two more seconds the speed of the scenario.</div>
+</li>
+<li class="level1"><div class="li"> After one minute: <code>python3 tools/fcc_peek.py check B1 --port COM5</code>, the same with B2 (3000) and B3 (6000). Key off for ten seconds between them, because the longest pass is only cleared by that.</div>
+</li>
+<li class="level1"><div class="li"> B4: stop the generator at 900 rpm and measure how long the two LEDs stay on.</div>
+</li>
+<li class="level1"><div class="li"> B5: disconnect the cam before starting. The original runs with the crank alone and stores P0340.</div>
+</li>
+</ol>
+<p>
+The <strong>mean</strong> pass is the number that counts, the longest one depends on chance. The speed reads up to 2 % high with this signal. That is no error: the constants of the firmware expect one edge per turn 1.13 degrees early, the generator gives exact ones.
+</p>
+</div>
+<h3 class="sectionedit60" id="level_csensors_and_loads">Level C: sensors and loads</h3>
+<div class="level3">
+<p>
+As level B, and in addition 1.50 to 4.50 V at MAP (pin 29) and 0.75 to 4.20 V at TPS (pin 10) as listed, 2.5 V at the intake air sensor (pin 6), 0.45 V at the upstream O2 sensor (pin 8), a resistor at the coolant sensor (pin 28) that makes the controller read 85 °C (<code>CoolantTemp</code>, RAM <code>$0090</code> = 213), + 13.5 V at pin 42 through the ASD relay.
+</p>
+<p>
+Read two minutes after the speed is reached: <code>check C1</code> to <code>check C6</code>. The enrichment after the start still fades during this time, so the moment matters for the pulse width. For C7 raise the speed slowly from 6400 rpm at full throttle until the injection stops.
+</p>
+<p>
+What only a scope shows: the angle of the spark against the crank. The original does not hit its own calculated angle exactly, see <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#behaviour_that_looks_like_an_error_but_is_not" title="fcc_findings">the note in the findings</a>; scatter of a few degrees at high speed belongs to it.
+</p>
+</div>
+<h3 class="sectionedit61" id="expected_values">Expected values</h3>
+<div class="level3">
+<p>
+Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from the pass counter <code>$00B2</code>. How much one run differs from the next in the simulator: mean pass 5 %, pulse width 5 %, spark 1.5°, near idle 2.5°. OEM Bugfix gives the values of the original in level C.
+</p>
+</div>
+<h4 id="section5007033">5007033</h4>
+<div class="level4">
+<div class="table sectionedit62"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0 leftalign"> </th><th class="col1"> Original </th><th class="col2"> OEM Bugfix </th><th class="col3"> OEM Fast </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> A2 <code>$15 $10 $3C</code> </td><td class="col1"> <code>$22</code> </td><td class="col2"> <code>$22</code> </td><td class="col3"> <code>$22</code> </td>
+</tr>
+<tr class="row2">
+<td class="col0"> A3 longest pass, key on for a minute </td><td class="col1"> <code>$15</code> </td><td class="col2"> <code>$15</code> </td><td class="col3"> <code>$15</code> </td>
+</tr>
+<tr class="row3">
+<td class="col0"> A4 mean pass, ms </td><td class="col1"> 10.75 </td><td class="col2"> 10.75 </td><td class="col3"> 10.75 </td>
+</tr>
+<tr class="row4">
+<td class="col0"> A5 relays on after key-on, s: coolant input open / 85 °C </td><td class="col1"> 0.98 / 0.48 </td><td class="col2"> 0.98 / 0.48 </td><td class="col3"> 0.98 / 0.48 </td>
+</tr>
+<tr class="row5">
+<td class="col0"> B1 900 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$17</code> / 10.8 </td><td class="col2"> <code>$17</code> / 10.8 </td><td class="col3"> <code>$15</code> / 10.8 </td>
+</tr>
+<tr class="row6">
+<td class="col0"> B2 3000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$25</code> / 15.1 </td><td class="col2"> <code>$24</code> / 15.1 </td><td class="col3"> <code>$1F</code> / 12.0 </td>
+</tr>
+<tr class="row7">
+<td class="col0"> B3 6000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$49</code> / 31.5 </td><td class="col2"> <code>$4C</code> / 31.5 </td><td class="col3"> <code>$2F</code> / 18.9 </td>
+</tr>
+<tr class="row8">
+<td class="col0"> B4 relays off after the crank stops, s </td><td class="col1"> 0.61 </td><td class="col2"> 0.61 </td><td class="col3"> 0.61 </td>
+</tr>
+</table></div>
+<div class="table sectionedit63"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0 leftalign"> </th><th class="col1"> rpm, MAP V, TPS V </th><th class="col2"> Longest / mean pass, ms: original </th><th class="col3"> OEM Fast </th><th class="col4"> Pulse width, ms: original </th><th class="col5"> OEM Fast </th><th class="col6"> Spark, degrees: original </th><th class="col7"> OEM Fast </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> C1 </td><td class="col1"> 900; 1.5; 0.75 </td><td class="col2"> <code>$1B</code> / 10.9 </td><td class="col3"> <code>$17</code> / 10.8 </td><td class="col4"> 3.21 </td><td class="col5"> 3.21 </td><td class="col6"> 1.8 </td><td class="col7"> 1.3 </td>
+</tr>
+<tr class="row2">
+<td class="col0"> C2 </td><td class="col1"> 2000; 2.0; 1.1 </td><td class="col2"> <code>$1D</code> / 12.0 </td><td class="col3"> <code>$1B</code> / 10.9 </td><td class="col4"> 4.54 </td><td class="col5"> 4.64 </td><td class="col6"> 16.7 </td><td class="col7"> 16.7 </td>
+</tr>
+<tr class="row3">
+<td class="col0"> C3 </td><td class="col1"> 3000; 2.5; 1.5 </td><td class="col2"> <code>$27</code> / 15.8 </td><td class="col3"> <code>$21</code> / 12.4 </td><td class="col4"> 6.69 </td><td class="col5"> 7.01 </td><td class="col6"> 34.5 </td><td class="col7"> 34.5 </td>
+</tr>
+<tr class="row4">
+<td class="col0"> C4 </td><td class="col1"> 3000; 4.5; 4.2 </td><td class="col2"> <code>$27</code> / 16.5 </td><td class="col3"> <code>$21</code> / 12.7 </td><td class="col4"> 13.82 </td><td class="col5"> 13.74 </td><td class="col6"> 25.0 </td><td class="col7"> 25.0 </td>
+</tr>
+<tr class="row5">
+<td class="col0"> C5 </td><td class="col1"> 4500; 4.5; 4.2 </td><td class="col2"> <code>$34</code> / 22.0 </td><td class="col3"> <code>$26</code> / 15.3 </td><td class="col4"> 14.08 </td><td class="col5"> 13.77 </td><td class="col6"> 27.0 </td><td class="col7"> 27.0 </td>
+</tr>
+<tr class="row6">
+<td class="col0"> C6 </td><td class="col1"> 6000; 4.5; 4.2 </td><td class="col2"> <code>$57</code> / 34.8 </td><td class="col3"> <code>$31</code> / 19.8 </td><td class="col4"> 15.28 </td><td class="col5"> 14.97 </td><td class="col6"> 27.0 </td><td class="col7"> 27.0 </td>
+</tr>
+</table></div>
+<ul>
+<li class="level1"><div class="li"> C7, injection at the speed limiter, within 40 rpm. Original: stops at 7120, returns at 7140. OEM Fast: stops at 7200, returns at 7180.</div>
+</li>
+<li class="level1"><div class="li"> Coil dwell in C1 / C3 / C6: 3.42 / 3.54 / 3.96 ms (original).</div>
+</li>
+<li class="level1"><div class="li"> Codes after a minute of level A: 22/P0118, 23/P0113, 44/P0000; depending on what the open MAP and TPS inputs read: 24/P0122, 24/P0123.</div>
+</li>
+</ul>
+</div>
+<h4 id="section4874159">4874159</h4>
+<div class="level4">
+<div class="table sectionedit64"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0 leftalign"> </th><th class="col1"> Original </th><th class="col2"> OEM Bugfix </th><th class="col3"> OEM Fast </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> A2 <code>$15 $10 $3C</code> </td><td class="col1"> <code>$22</code> </td><td class="col2"> <code>$22</code> </td><td class="col3"> <code>$22</code> </td>
+</tr>
+<tr class="row2">
+<td class="col0"> A3 longest pass, key on for a minute </td><td class="col1"> <code>$16</code>-<code>$17</code> </td><td class="col2"> <code>$16</code>-<code>$18</code> </td><td class="col3"> <code>$15</code> </td>
+</tr>
+<tr class="row3">
+<td class="col0"> A4 mean pass, ms </td><td class="col1"> 10.75 </td><td class="col2"> 10.75 </td><td class="col3"> 10.75 </td>
+</tr>
+<tr class="row4">
+<td class="col0"> A5 relays on after key-on, s: coolant input open / 85 °C </td><td class="col1"> 0.98 / 0.48 </td><td class="col2"> 0.98 / 0.48 </td><td class="col3"> 0.98 / 0.48 </td>
+</tr>
+<tr class="row5">
+<td class="col0"> B1 900 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$18</code> / 10.9 </td><td class="col2"> <code>$18</code> / 10.8 </td><td class="col3"> <code>$16</code> / 10.8 </td>
+</tr>
+<tr class="row6">
+<td class="col0"> B2 3000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$24</code> / 15.8 </td><td class="col2"> <code>$25</code> / 15.8 </td><td class="col3"> <code>$1F</code> / 13.1 </td>
+</tr>
+<tr class="row7">
+<td class="col0"> B3 6000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$45</code> / 31.4 </td><td class="col2"> <code>$49</code> / 31.4 </td><td class="col3"> <code>$30</code> / 21.0 </td>
+</tr>
+<tr class="row8">
+<td class="col0"> B4 relays off after the crank stops, s </td><td class="col1"> 0.62 </td><td class="col2"> 0.62 </td><td class="col3"> 0.61 </td>
+</tr>
+</table></div>
+<div class="table sectionedit65"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0 leftalign"> </th><th class="col1"> rpm, MAP V, TPS V </th><th class="col2"> Longest / mean pass, ms: original </th><th class="col3"> OEM Fast </th><th class="col4"> Pulse width, ms: original </th><th class="col5"> OEM Fast </th><th class="col6"> Spark, degrees: original </th><th class="col7"> OEM Fast </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> C1 </td><td class="col1"> 900; 1.5; 0.75 </td><td class="col2"> <code>$23</code> / 13.8 </td><td class="col3"> <code>$1F</code> / 12.5 </td><td class="col4"> 3.22 </td><td class="col5"> 3.22 </td><td class="col6"> 4.5 </td><td class="col7"> 6.5 </td>
+</tr>
+<tr class="row2">
+<td class="col0"> C2 </td><td class="col1"> 2000; 2.0; 1.1 </td><td class="col2"> <code>$2E</code> / 18.4 </td><td class="col3"> <code>$29</code> / 16.6 </td><td class="col4"> 4.17 </td><td class="col5"> 4.17 </td><td class="col6"> 21.7 </td><td class="col7"> 21.7 </td>
+</tr>
+<tr class="row3">
+<td class="col0"> C3 </td><td class="col1"> 3000; 2.5; 1.5 </td><td class="col2"> <code>$36</code> / 21.7 </td><td class="col3"> <code>$2F</code> / 18.9 </td><td class="col4"> 6.43 </td><td class="col5"> 6.42 </td><td class="col6"> 30.8 </td><td class="col7"> 31.8 </td>
+</tr>
+<tr class="row4">
+<td class="col0"> C4 </td><td class="col1"> 3000; 4.5; 4.2 </td><td class="col2"> <code>$35</code> / 21.4 </td><td class="col3"> <code>$2A</code> / 18.0 </td><td class="col4"> 13.74 </td><td class="col5"> 13.27 </td><td class="col6"> 24.7 </td><td class="col7"> 24.7 </td>
+</tr>
+<tr class="row5">
+<td class="col0"> C5 </td><td class="col1"> 4500; 4.5; 4.2 </td><td class="col2"> <code>$40</code> / 27.8 </td><td class="col3"> <code>$31</code> / 21.3 </td><td class="col4"> 13.96 </td><td class="col5"> 13.72 </td><td class="col6"> 20.0 </td><td class="col7"> 20.0 </td>
+</tr>
+<tr class="row6">
+<td class="col0"> C6 </td><td class="col1"> 6000; 4.5; 4.2 </td><td class="col2"> <code>$61</code> / 42.6 </td><td class="col3"> <code>$3F</code> / 26.5 </td><td class="col4"> 15.41 </td><td class="col5"> 15.31 </td><td class="col6"> 25.0 </td><td class="col7"> 25.0 </td>
+</tr>
+</table></div>
+<ul>
+<li class="level1"><div class="li"> C7, injection at the speed limiter, within 40 rpm. Original: stops at 6600, returns at 6040. OEM Fast: stops at 6580, returns at 6060.</div>
+</li>
+<li class="level1"><div class="li"> Coil dwell in C1 / C3 / C6: 3.54 / 3.49 / 3.89 ms (original).</div>
+</li>
+<li class="level1"><div class="li"> Codes after a minute of level A: 22/P0118, 23/P0113, 44/P0000; depending on what the open MAP and TPS inputs read: 24/P0122, 24/P0123.</div>
+</li>
+</ul>
+</div>
+<h3 class="sectionedit66" id="order_of_the_images">Order of the images</h3>
+<div class="level3">
+<ol>
+<li class="level1"><div class="li"> The original chip through all levels. Only when it agrees with the simulator does the comparison of the builds mean something.</div>
+</li>
+<li class="level1"><div class="li"> OEM Bugfix: same values as the original.</div>
+</li>
+<li class="level1"><div class="li"> OEM Fast: same values, mean pass shorter as listed.</div>
+</li>
+<li class="level1"><div class="li"> Enhanced C4 only after that.</div>
+</li>
+</ol>
+<p>
+Before an engine runs on a changed image: level C passed, and the original chip at hand.
+</p>
+<hr/>
+</div>
+<h2 class="sectionedit67" id="results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</h2>
 <div class="level2">
 <p>
 Generated by <code>python3 emulator/test_stock.py --docs</code>; do not edit by hand. How the simulator works, what it assumes and how to run it: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md">emulator/README.md</a>. What was found in the firmware itself: <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#what_was_found_in_the_original_firmware" title="fcc_findings">findings</a>.
 </p>
 </div>
-<h3 class="sectionedit54" id="summary1">Summary</h3>
+<h3 class="sectionedit68" id="summary1">Summary</h3>
 <div class="level3">
 <p>
 791 checks on 17 images, 0 failed. The runs of 5007033 executed 12051 of the 16458 reachable instructions (73 %).
 </p>
 </div>
-<h3 class="sectionedit55" id="images">Images</h3>
+<h3 class="sectionedit69" id="images">Images</h3>
 <div class="level3">
 <p>
 Idle: measured / target speed. Dead band: error at which the control makes no whole valve step (P/N, calculated from the tables of the image). Limit: highest speed at full throttle / <code>REVLMT6</code>. Lost edges: how often a crank edge arrived before the previous one was served during a pull to the limit, and the lowest speed at which it happened.
 </p>
-<div class="table sectionedit56"><table class="inline">
+<div class="table sectionedit70"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Image </th><th class="col1"> Base </th><th class="col2"> Idle, rpm </th><th class="col3"> Dead band, rpm </th><th class="col4"> Trim, % </th><th class="col5"> Closed loop after a start at -20 / 0 / 20 °C, s </th><th class="col6"> Limit, rpm </th><th class="col7"> Lost edges </th><th class="col8"> Faults after the pull </th><th class="col9"> Longest loop pass: idle / drive / limit, ms </th><th class="col10"> Interrupts masked up to, us </th><th class="col11"> Lowest stack </th>
@@ -933,9 +1250,9 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit57" id="checks">Checks</h3>
+<h3 class="sectionedit71" id="checks">Checks</h3>
 <div class="level3">
-<div class="table sectionedit58"><table class="inline">
+<div class="table sectionedit72"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Images </th><th class="col2"> Passed </th><th class="col3"> Measured on 5007033 </th>
@@ -1099,9 +1416,9 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit59" id="electrical_faults">Electrical faults</h3>
+<h3 class="sectionedit73" id="electrical_faults">Electrical faults</h3>
 <div class="level3">
-<div class="table sectionedit60"><table class="inline">
+<div class="table sectionedit74"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Fault </th><th class="col1"> Code: flash / OBD-II </th>
@@ -1148,7 +1465,7 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit61" id="routines_that_the_runs_did_not_reach">Routines that the runs did not reach</h3>
+<h3 class="sectionedit75" id="routines_that_the_runs_did_not_reach">Routines that the runs did not reach</h3>
 <div class="level3">
 <p>
 The call graph reaches them, but no scenario executed them:
@@ -1198,7 +1515,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-24T20:26:50+0000">2026/12/24 20:26</time> by <bdi>127.0.0.1</bdi></li>
+<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-24T22:05:08+0000">2026/12/24 22:05</time> by <bdi>127.0.0.1</bdi></li>
 </ul>
 </footer>
 </div>

@@ -154,7 +154,7 @@ The rates match the known Chrysler SCI and ISO 9141-2 rates, which also confirms
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> <code>$10</code> </td><td class="col1"> <code>OutputErrorCodes</code> </td><td class="col2"> Sends the stored fault list (<code>$001B</code>-<code>$0022</code>, flash codes), then <code>$FE</code> and the sum </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$10</code> </td><td class="col1"> <code>OutputErrorCodes</code> </td><td class="col2"> Sends the stored fault list (<code>$001B</code>-<code>$0022</code>): the <a class="wikilink1" data-wiki-id="fcc_fault_codes" href="fcc_fault_codes.html#fault_codes" title="fcc_fault_codes">descriptor numbers</a>, not the flash codes, for example <code>$3A</code> for code 22 / P0118. Then <code>$FE</code> and the sum </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row2">
 <td class="col0"> <code>$11</code> </td><td class="col1"> <code>OutputErrorBits</code> </td><td class="col2"> Sends the two faults that are maturing (<code>FaultMaturingSlot0</code>, <code>FaultMaturingSlot1</code>) </td><td class="col3"> [code] </td>
@@ -860,7 +860,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_sci.txt</bdi> · Last modified: <time datetime="2026-12-24T09:16:04+0000">2026/12/24 09:16</time> (external edit)</li>
+<li><bdi>fcc_sci.txt</bdi> · Last modified: <time datetime="2026-12-24T22:04:52+0000">2026/12/24 22:04</time> (external edit)</li>
 </ul>
 </footer>
 </div>
