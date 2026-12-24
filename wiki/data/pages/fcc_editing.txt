@@ -105,10 +105,11 @@ This is the starting point for changing the firmware: where new code, tables and
 ^ Region ^ Size ^ Contents now ^ Notes ^
 | $B4CD-$B5FF | 307 bytes | $FF after the last routine of code part 1 (''%%RescaleEngineRPM_MM%%'') | B4F3: $B4F4-$B5FF (268), B4C2: $B4C3-$B5FF (317), B559: $B55A-$B5FF (166). Counted by the checksum. [code] |
 | $DA0C-$DFFF | 1,524 bytes | $FF between the end of the fault descriptor table area and the tables at $E000 | B559: $DA12-$DFFF (1,518). No code reference points into it; ''ldx #$DDD0'' in the cruise code is a constant (a divisor), not an address. Counted by the checksum. [code] |
-| $FDDA-$FFA2 | 457 bytes | $FF after ''%%VarRevLimit_Return%%'', before the copyright text | The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. The [[fcc_findings#oem_bugfixthe_original_with_its_proven_errors_corrected|OEM Bugfix]] uses $FDDA-$FDEB, Enhanced C4 other parts of the range. [code] |
+| $FDDA-$FFA2 | 457 bytes | $FF after ''%%VarRevLimit_Return%%'', before the copyright text | The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. The [[fcc_findings#oem_bugfixthe_original_with_its_proven_errors_corrected|OEM Bugfix]] uses $FDDA-$FDEB, [[fcc_findings#oem_fastsame_results_more_processor_time|OEM Fast]] $FDEC-$FEF4, Enhanced C4 other parts of the range. [code] |
 | $FFC0-$FFD5 | 22 bytes | $FF between the copyright text and the vectors | [code] |
+| Never called, B4CC only | 8.5 KB in 18 pieces | Code of the OBD-II monitors and the variable rev limit, which 5007033 and 5269718 contain but never call | Largest pieces: $9881-$9FDA (1,882 bytes), $2F58-$32E0 (905), $A337-$A676 (832), $ED24-$EFA9 (646), $A0DB-$A335 (603), $428A-$449E (533), $6180-$634E (463), $6A22-$6BC2 (417), $FC3B-$FDD9 (415). In B559, B4F3 and B4C2 this code runs. Enhanced C4 uses $9881-$9989 for faster arithmetic. [code] |
 
-Together about 2.3 KB. Code part 2 and the calibration area are reached with 16-bit addresses like everything else, so a new routine can live in any of them; the 68HC11 has no banking here.
+Together about 2.3 KB without the last line. Code part 2 and the calibration area are reached with 16-bit addresses like everything else, so a new routine can live in any of them; the 68HC11 has no banking here.
 
 Earlier versions of these annotations decoded $FEFD-$FFA2 as code because the table at $8D04 was taken for code pointers. It holds the injector clear masks FE FD FB F7 FE FD (''InjCylinderClearMasks''), so that area is plain filler. [code]
 
@@ -133,4 +134,4 @@ There is hardly any. The main loop is planned for 10.75 ms per pass and needs 11
 
 ''LoopTimeWorst'' (RAM $0454) keeps the longest pass since the start in units of 256 timer ticks (0.512 ms); $15 is a full slot. Reading that byte over the DRB link (''$15 $04 $54'') is the way to measure it on a real controller; the simulator gives $1A at idle, $26 after 3000 and $56 after 6000 rpm for 5007033.
 
-Time can be gained from the code that is called but does nothing useful in a given car (automatic transmission, cruise control, factory break-in, secondary air), from the 1.9 ms tick and from the table lookups.
+The build [[fcc_findings#oem_fastsame_results_more_processor_time|OEM Fast]] gains time without changing a result: table lookups, scaling and the filters of the crank interrupt are written more tightly. At 6000 rpm that leaves 34 instead of 22 % of the time for the main loop, a pass takes 20 instead of 35 ms. More could be gained from code that is called but does nothing useful in a given car (automatic transmission, cruise control, factory break-in, secondary air) and from the waiting loops of the 1.9 ms tick.

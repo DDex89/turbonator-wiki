@@ -4,12 +4,13 @@
 ====== '95 Neon FCC: errors and surprises of the original firmware ======
 ----
 
-What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Second part: a build with the errors corrected.
+What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Then two builds: one with the errors corrected, one that also computes faster.
 
 This page is built from the documentation of [[https://github.com/DDex89/neon-fcc-firmware|neon-fcc-firmware]], whose source assembles back into the original ROM images byte for byte. **[code]** read in the program, **[sim]** seen in the simulator, **[inferred]** likely; nothing here has been confirmed on a real controller unless it says so.
 
   * [[#what_was_found_in_the_original_firmware|What was found in the original firmware]]
   * [[#oem_bugfixthe_original_with_its_proven_errors_corrected|OEM Bugfix: the original with its proven errors corrected]]
+  * [[#oem_fastsame_results_more_processor_time|OEM Fast: same results, more processor time]]
   * [[#results_of_the_original_firmware_in_the_simulator|Results of the original firmware in the simulator]]
 
 ===== What was found in the original firmware =====
@@ -22,7 +23,7 @@ Evidence: **[code]** read in the program, **[sim]** seen in the [[https://github
 
 ^ # ^ Finding ^ Images ^ Effect ^ Priority for Enhanced ^
 | 1 | Knock retard is switched off by the calibration | 5269718, 5007033 | No protection against knock | high, one byte |
-| 2 | The processor is full: at 6000 rpm the main loop runs 3 to 4 times slower than intended | all | Slow corrections come late, all times counted in passes stretch | high for every extension |
+| 2 | The processor is full: at 6000 rpm the main loop runs 3 to 4 times slower than intended | all | Slow corrections come late, all times counted in passes stretch | reduced in [[fcc_findings#oem_fastsame_results_more_processor_time|OEM Fast]] |
 | 3 | A crank edge can be lost above 5,600 rpm, rarely | all | One spark and two injections missing; code 11 / P1391 only at a few speeds held for long | comes with the repair of 2 |
 | 4 | Two lost updates between main program and interrupts | all | A step of knock retard, a delay after the start | repaired |
 | 5 | One tooth of the crank wheel is 1.1° off, and the firmware knows it | all | None in the car; matters for every simulator of the crank signal | for the bench |
@@ -37,6 +38,7 @@ Evidence: **[code]** read in the program, **[sim]** seen in the [[https://github
 | 14 | The freeze frame of an unconfirmed fault is never erased | B559, B4F3, B4C2 | The scan tool shows a freeze frame although no fault is stored | repaired |
 | 15 | A nearly empty tank switches off all OBD-II monitors | B559, B4F3, B4C2 | Intended by OBD-II; matters for test benches and engine swaps without the sensor | know it |
 | 16 | OBD-II request for stored codes (service ''$03'') spoils a register of the 1.9 ms tick | all | For one tick per answer the I/O device is not served | repaired |
+| 17 | Retard against driveline shock takes the map value of the lower gear row instead of the interpolated one | effect in 11 images | Slightly more retard between two gear ratios when the throttle is opened suddenly | low, one byte |
 
 ==== 1. No knock control in the two racing images ====
 
@@ -65,7 +67,7 @@ What follows from it:
 
   * Spark advance, fuel factors and throttle enrichment are calculated in the main loop. At 6000 rpm they are 35 to 70 ms old, 2 to 3 engine cycles. MAP and pulse width are calculated per cylinder event and are not affected.
   * All times given as "x 11 ms" or "x 2.75 s" hold for a pass of 10.75 ms. On the real clock they are longer, at 6000 rpm more than three times.
-  * There is **no spare time for additions** at high speed. Every extension has to save time elsewhere first.
+  * There is **no spare time for additions** at high speed. Every extension has to save time elsewhere first. That was done: the [[fcc_findings#oem_fastsame_results_more_processor_time|OEM Fast]] build calculates the same values with less work, 66 % and 20 ms at 6000 rpm.
 
 The number can be checked on a real controller without opening it: DRB command ''$15 $04 $54'' returns the longest pass since the start in units of 0.512 ms. The simulation of 5007033 gives 26 at idle, 38 after 3000 rpm and 86 after 6000 rpm; one slot is 21. This is the best single test of how well the simulator matches the hardware.
 
@@ -73,11 +75,11 @@ The number can be checked on a real controller without opening it: DRB command '
 
 At 6000 rpm the teeth of a group are 0.55 ms apart. The handler of the first tooth takes up to 0.7 ms. If the 1.9 ms tick has just begun when that tooth comes, its handler starts up to 0.45 ms late; the third edge then arrives before the second was read, and one is lost. [code, sim]
 
-It is rare. At constant speeds from 5200 to 7200 rpm in steps of 100 one of the 17 images loses edges, 5269718 at 6800 rpm, about one per second. [sim, ''edges''] A finer search (steps of 20 rpm, 15, 40 and 100 % throttle, 4 s each, five images) gives: 5007033 at 2 of 243 points, 5269718 at none; 4874159, 5269712 and 5269646 only at 15 % throttle in two narrow bands, 5620-5640 and 7000-7140 rpm, there up to 12 per second. The firmware notices the loss, drops synchronisation and finds it again within the same revolution: one spark and two injections are missing each time. Only in the upper band did repeated losses store a code (P1391, P1294). During a pull at full throttle to the rev limit 4 of the 17 images lose one or two edges, without a code ([[fcc_findings#images|results]]).
+It is rare. At constant speeds from 5200 to 7200 rpm in steps of 100 one of the 17 images loses edges, 5269718 at 6800 rpm, about one per second. [sim, ''edges''] A finer search (steps of 20 rpm, 15, 40 and 100 % throttle, 4 s each, five images, ''%%edges_fine%%'') gives: 5007033 at 2 of 243 points, 5269718 at none; 4874159, 5269712 and 5269646 only at 15 % throttle in two narrow bands, 5620-5640 and 7000-7140 rpm, there up to 12 per second. The firmware notices the loss, drops synchronisation and finds it again within the same revolution: one spark and two injections are missing each time. Only in the upper band did repeated losses store a code (P1391). During a pull at full throttle to the rev limit 4 of the 17 images lose one or two edges, without a code ([[fcc_findings#images|results]]).
 
 The lengths of the handlers come from the instruction count and are reliable; the answer time of the companion chip, which is served in the tick, is assumed.
 
-The order of service is right already: cam sensor first, then crank, then tick. The program wants to change it on every pass of the main loop (''HPRIO'' = ''$2B'', tick first), but the HC11 takes a write to these bits only while interrupts are masked, and here they are not. So the value ''$22'' from the reset routine stays. Only shorter handlers would help.
+The order of service is right already: cam sensor first, then crank, then tick. The program wants to change it on every pass of the main loop (''HPRIO'' = ''$2B'', tick first), but the HC11 takes a write to these bits only while interrupts are masked, and here they are not. So the value ''$22'' from the reset routine stays. Only shorter handlers help: with those of [[fcc_findings#oem_fastsame_results_more_processor_time|OEM Fast]] edges are lost at 2 instead of 17 of the 1,215 points, one each.
 
 > Until 24 December 2026 this page said that edges are lost at many speeds because the tick is served first, and proposed another ''HPRIO'' value as a repair. That was an error of the simulator, which accepted the write. It is corrected, and > the numbers above are new.
 
@@ -151,6 +153,12 @@ The answer to the OBD-II request for stored codes is built inside the 1.9 ms tic
 
 No lasting effect was seen. It is an error all the same: what the tick reads there depends on the calibration.
 
+==== 17. Map of the retard against driveline shock ====
+
+When the throttle is opened suddenly, ''CalculateRetardFromDeltaRPM'' takes back spark and lets the retard fade over time and gear, map ''$BCBA'': 5 rows for the ratio of speed to rpm, 7 columns for the time. At ''$AB47'' it calls the map routine, which returns the result in A, and then loads the retard itself into A as well. The product is formed with what the routine happened to leave in B, the value of the row below without interpolation between the rows. ''LDAB'' instead of ''LDAA'' at ''$AB4A'' (opcode ''$F6'' instead of ''$B6'') would give the intended product. [code]
+
+So the retard changes in steps from gear row to gear row and is larger in between, at most by the difference of two rows. The map is all zero in 4874156, 4874158, 4874159, 5269712 and 5269738 and has equal rows in 4874165; the other 11 images are affected. It is not repaired in OEM Bugfix, because the values of the map were chosen by driving with this error.
+
 ==== Behaviour that looks like an error but is not ====
 
 ^ Observation ^ Explanation ^
@@ -160,6 +168,7 @@ No lasting effect was seen. It is an error all the same: what the tick reads the
 | Cold engine idles 20 to 40 rpm off the target for minutes, automatic images most | Dead band of the idle control, set by the calibration; up to 88 rpm in 4874159. The fine correction starts only at 66 °C coolant, in 5013113 never ([[fcc_tuning_notes#how_exactly_the_idle_speed_is_held|details]]). [code, sim] |
 | After a reset while driving (supply voltage gone for a moment) the factory images give no fuel until the pedal is released or the engine has slowed down, 12 to 22 s at constant pedal | The learned closed-throttle value is lost, and the start value ''MTHRMX'' is 1.8 V. A pedal below that counts as closed, so the overrun cut works. Releasing the pedal for a second ends it. 5269718 and 5007033 (1.04 V) and 5013113 go on at once. [code, sim] |
 | Service 4 of J1979 gives no answer with the engine running | Clearing faults is refused above 0 rpm. [code, sim] |
+| The spark jumps by a few degrees at high speed although the calculated angle stands still | The spark time is set at the first crank edge and calculated again at the second, in steps of 0.6°; if less than 64 us remain then, the coil is fired at once, too early. Which case occurs depends on how late the interrupt gets there. 5007033 from 1000 to 7000 rpm: median deviation 0.7° at full throttle, 95 % of the sparks within 2.4°, single ones 4.7°. [code; sim, ''spark''] |
 | 12° at the timing light although the map says otherwise | Basic timing mode, DRB ''$21 $01''. It stays until ''$21 $00'' |
 | 5013113 shows a wrong vehicle speed in another car | It counts two edges per pulse of the speed sensor (CONFIG2 bit 5), for a sensor with 4 pulses per turn; other cars have 8. Its A/C request is active high, the cruise buttons have other voltages. [code, sim] |
 
@@ -249,6 +258,112 @@ python3 emulator/test_enhanced.py --part 5007033 build/oem-bugfix/5007033-OEM-BU
 | Other races of the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/isr_races.md|list]] | No effect on driving, or they repair themselves |
 
 Finding 3 was on the list for this build. It fell out because its cause was an error of the simulator, see the note [[fcc_findings#lost_crank_edges_at_high_speed|there]].
+
+==== Limits ====
+
+The simulator executes the real instructions of the image with correct timing, but engine, companion chip and I/O device are models. Before an engine runs on it: bench, then a comparison with the original chip in the same car.
+
+----
+
+===== OEM Fast: same results, more processor time =====
+
+24 December 2026. **Checked in the simulator only, not on a controller and not in a car.** No image is published; everybody builds from his own original.
+
+The original has [[fcc_findings#processor_load|no processor time to spare]]: at 6000 rpm the interrupts take 78 % of it and the main loop, planned for 10.75 ms, needs 35 ms. This build computes the same values with less work. It is step 3 of the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan|plan]] and the base for every extension. It contains the [[fcc_findings#oem_bugfixthe_original_with_its_proven_errors_corrected|OEM Bugfix]] repairs, exists for all 17 images, adds no function and changes no calibration value beyond the switch of code 53 that OEM Bugfix sets.
+
+==== What it gains ====
+
+Share of the time in interrupts, mean pass of the main loop; 30 % throttle: [sim]
+
+^ rpm ^ 5007033 original ^ 5007033 OEM Fast ^ 4874159 original ^ 4874159 OEM Fast ^
+| 900 | 32 %, 11.5 ms | 30 %, 10.8 ms | 31 %, 13.7 ms | 30 %, 12.1 ms |
+| 2000 | 41 %, 13.7 ms | 39 %, 11.6 ms | 39 %, 16.7 ms | 38 %, 14.5 ms |
+| 3000 | 51 %, 16.2 ms | 46 %, 12.8 ms | 51 %, 20.6 ms | 46 %, 16.7 ms |
+| 4000 | 59 %, 19.0 ms | 52 %, 14.2 ms | 58 %, 24.1 ms | 51 %, 18.7 ms |
+| 5000 | 69 %, 24.8 ms | 61 %, 17.2 ms | 70 %, 33.9 ms | 62 %, 23.3 ms |
+| 6000 | 78 %, 35.1 ms | **66 %, 20.1 ms** | 76 %, 42.1 ms | **65 %, 26.1 ms** |
+| 7000 | 86 %, 54.8 ms | 75 %, 26.3 ms | 87 %, 100 ms | 75 %, 35.7 ms |
+
+Spark, fuel factors and throttle enrichment, which the main loop calculates, are therefore at 6000 rpm 15 ms fresher on average. The crank interrupt takes 583 instead of 733 us. DRB command ''$15 $04 $54'' (longest pass, units of 0.512 ms) must give about ''$17'' at idle, ''$20'' after 3000 and ''$31'' after 6000 rpm in 5007033, the original ''$1A'', ''$26'' and ''$56''.
+
+==== What was rewritten ====
+
+^ Place (B4CC) ^ Task ^ Why it was slow ^ Cycles before, after ^
+| ''$FA9D'' | Curves, 45 calls per main loop pass | Counted in the slow register Y and always multiplied twice; most slopes are below 1 and need one multiplication | 86, 67 in driving at 6000 rpm; long curves with 14 points can take longer than before (344 instead of 308), the calibrations have at most 8 |
+| ''$B437'', ''$B3CA'' | Maps, 9 calls per pass and one per cylinder | Three interpolations through a pointer to a routine; now in line, equal neighbours without multiplication | 343, 234 and 544, 390 |
+| ''$FC0E'' | Product of 16-bit fuel factors, 4 per cylinder | General case for every call, although the factor is 1.0 to 1.996 nearly always | 168, 89 on average; 19 for exactly 1.0 |
+| ''$897E''-''$8A94'' | Five filters of throttle, MAP and engine speed in the crank interrupt | Three multiplications and a call each; now two in line | 560, 323 for all five |
+| ''$7F35'' | Which cylinder gets fuel now, at three of four crank edges | A loop shifted a mask in memory | 128, 55 |
+| ''$8B5C'' | Cylinders already past the new injection timing | The same | 94, 55 |
+
+About 650 bytes are rewritten in their old places, 265 bytes of new code stand in free ROM from ''$FDEC''. No RAM is used. The source is [[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/oem-fast/oem_fast.asm|oem_fast.asm]]; ''report.json'' lists every place.
+
+==== Build ====
+
+<code>
+python3 tools/build.py                                               # originals, or put them into roms/
+python3 enhanced/oem-fast/build_oem_fast.py 5007033 5269718          # without a number: all 17
+python3 enhanced/oem-fast/build_oem_fast.py --image 5007033=my.bin   # an edited calibration on the original program
+</code>
+
+Result: ''%%build/oem-fast/<number>-OEM-FAST.bin%%''. The TunerPro definition of the original fits, no calibration item moves. Hashes: [[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/build_hashes.json|build_hashes.json]].
+
+==== How the equality was proven ====
+
+Original and new code run on the same inputs in the 68HC11 core of the simulator, results and stack are compared ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/test_oem_fast.py|test_oem_fast.py]], [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/equal_check.c|equal_check.c]]):
+
+^ Part ^ Inputs per image ^ Differences ^
+| Curves | every x of all 158 curves the program names, and of 40,000 random curves, also disordered ones | 0 of 10.3 million |
+| Maps | every pair of coordinates of all 16 maps, and 3,000 random maps, signed and unsigned | 0 of 25 million |
+| 16-bit scaling | all 16.7 million products with factor 1.0 to 1.996, 20 million others | 0 of 36.8 million |
+| Pieces of the crank interrupt | 2 million random states of RAM and filter factors for each of the five | 0 of 10 million |
+
+Which registers the callers still read after a routine was determined for all calls in all four code bases ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/liveness.py|liveness.py]]); the new code leaves only those different that nobody reads. One path stays open on paper: a leftover of X could reach the echo of the DRB line if fault codes are being flashed and a RAM download runs at the same moment. The original sends a meaningless leftover there as well.
+
+The whole controller:
+
+^ Check ^ Result ^
+| The checks of the original on the 17 images | 791 checks, none failed |
+| The OEM Bugfix repairs in the faster images, five images | all shown again |
+| Spark and fuel at 35 steady points up to 6500 rpm, 250 s after the start, five images | delivered spark within 1.2 degrees on average, fuel within 3.0 %; the largest fuel difference is at 6500 rpm, where the original still enriches after four minutes. After ten minutes 0.577 against 0.577 (5269712), 0.595 against 0.596 (5007033) |
+| Pressure changes, starts, sensor faults, diagnosis compared with the original, five images | all passed |
+
+==== What still changes ====
+
+The results are the same, their timing is not. **Everything that the program counts in passes of the main loop runs faster in real time**, because the passes are shorter: the enrichment after a start fades sooner, idle control and learning step more often, waiting times of diagnosis are shorter. In 5007033 that is 6 % at idle and 43 % at 6000 rpm, in 4874159 12 % and 38 %. All of them come closer to the 10.75 ms per pass for which they are written; none becomes shorter than that. Example: held at full throttle and 6500 rpm 40 s after the start, the mixture is lambda 0.63 instead of 0.59, because the original still enriches; after five minutes both give 0.687. [sim]
+
+**The moment of a single spark moves a little.** The calculated angle is the same, but the original does not hit it exactly: at the second crank edge it [[fcc_findings#behaviour_that_looks_like_an_error_but_is_not|recalculates the spark time]] and fires at once if less than 64 us remain. With shorter interrupts this happens at other speeds. Deviation of the delivered from the calculated angle, 1000 to 7000 rpm: [sim]
+
+^  ^ Original: median, 95 %, maximum ^ OEM Fast ^
+| 5007033, closed throttle | 0.9, 3.0, 4.2 degrees | 0.8, 2.8, 4.0 |
+| 5007033, full throttle | 0.7, 2.4, 4.7 | 0.7, 2.4, 4.5 |
+| 4874159, closed throttle | 0.9, 2.6, 3.2 | 0.8, 2.2, 3.6 |
+| 4874159, full throttle | 0.7, 2.2, 4.4 | 0.6, 2.3, 4.2 |
+
+The calculated angle itself agrees at all 25 speeds in 5007033 and at full throttle in 4874159. With closed throttle at a held speed 4874159 keeps the idle correction of the moment when idle was left: 26.5 to 30 degrees at 2750 rpm, in the original just as in OEM Fast.
+
+The factory calibration was made with the slow program. If something in a real car depends on that slowness, it will show in the first minutes after a start and at idle. That is what to look at first.
+
+==== Enhanced C4 ====
+
+''%%build_fast_experiment.py%%'' puts the same code and the repairs into [[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/engine-test/rev-c4-experiment/README.md|Enhanced C4]] with its atmospheric layer. C4 has used up the free ROM. The new code stands in ''MonitorO2Response'', an OBD-II test that is contained in 5007033 but never called; 1,617 bytes of it remain free, and all code of this kind in the B4CC program together is [[fcc_editing#rom|8.5 KB]].
+
+^ rpm ^ Original ^ C4 before ^ C4 with OEM Fast ^
+| 900 | 32 %, 11.5 ms | 32 %, 12.1 ms | 31 %, 11.1 ms |
+| 3000 | 51 %, 16.2 ms | 52 %, 17.7 ms | 49 %, 14.4 ms |
+| 5000 | 69 %, 24.8 ms | 71 %, 28.2 ms | 64 %, 20.3 ms |
+| 6000 | 78 %, 35.1 ms | 81 %, 44.4 ms | **71 %, 24.7 ms** |
+| 7000 | 86 %, 54.8 ms | 91 %, 143 ms | 80 %, 35.1 ms |
+
+C4 with its 16-bit pressure calculation is now faster than the original at every speed. It passes all 46 checks of the original, all 27 of the direct comparison (measured after the enrichment of the start has faded) and shows every OEM Bugfix repair. It stays an experiment, injection above 111.6 kPa is still blocked.
+
+==== What is left ====
+
+  * The external watchdog is served in the crank interrupt above 5504 rpm with a pulse of 35 us, and the alternator output needs a pulse of 45 us in every second tick. The program waits both out, 1 to 2 % of the time. How long these pulses must be is known only from the hardware, so they stay.
+  * The rest of the main loop is spread over 60 routines without a single expensive one.
+  * Rare lost crank edges ([[fcc_findings#lost_crank_edges_at_high_speed|finding 3]]): much rarer, but not gone. Constant speeds from 5600 to 7200 rpm in steps of 20, at 15, 40 and 100 % throttle, five images, 1,215 points: the original loses edges at 17 of them, up to 46 in 4 s, OEM Fast at 2, one edge each. [sim]
+
+The edges and the accuracy of the spark are measured with ''%%python3 emulator/probe_findings.py edges_fine spark --roms build/oem-fast/%s-OEM-FAST.bin%%''; without ''%%--roms%%'' it measures the original.
 
 ==== Limits ====
 

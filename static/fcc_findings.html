@@ -78,6 +78,7 @@
 <li class="level3"><a href="#freeze_frame_without_a_fault">14. Freeze frame without a fault</a></li>
 <li class="level3"><a href="#fuel_level_and_monitors">15. Fuel level and monitors</a></li>
 <li class="level3"><a href="#service_03_and_the_i_o_device">16. Service $03 and the I/O device</a></li>
+<li class="level3"><a href="#map_of_the_retard_against_driveline_shock">17. Map of the retard against driveline shock</a></li>
 <li class="level3"><a href="#behaviour_that_looks_like_an_error_but_is_not">Behaviour that looks like an error but is not</a></li>
 <li class="level3"><a href="#checked_no_effect_found">Checked, no effect found</a></li>
 <li class="level3"><a href="#one_path_without_a_confirmed_effect">One path without a confirmed effect</a></li>
@@ -90,6 +91,18 @@
 <li class="level3"><a href="#how_it_was_checked">How it was checked</a></li>
 <li class="level3"><a href="#what_is_left_out_and_why">What is left out, and why</a></li>
 <li class="level3"><a href="#limits">Limits</a></li>
+</ul>
+</li>
+<li class="level2"><a href="#oem_fastsame_results_more_processor_time">OEM Fast: same results, more processor time</a>
+<ul class="">
+<li class="level3"><a href="#what_it_gains">What it gains</a></li>
+<li class="level3"><a href="#what_was_rewritten">What was rewritten</a></li>
+<li class="level3"><a href="#build1">Build</a></li>
+<li class="level3"><a href="#how_the_equality_was_proven">How the equality was proven</a></li>
+<li class="level3"><a href="#what_still_changes">What still changes</a></li>
+<li class="level3"><a href="#enhanced_c4">Enhanced C4</a></li>
+<li class="level3"><a href="#what_is_left">What is left</a></li>
+<li class="level3"><a href="#limits1">Limits</a></li>
 </ul>
 </li>
 <li class="level2"><a href="#results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</a>
@@ -111,7 +124,7 @@
 <div class="level1">
 <hr/>
 <p>
-What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Second part: a build with the errors corrected.
+What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Then two builds: one with the errors corrected, one that also computes faster.
 </p>
 <p>
 This page is built from the documentation of <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware">neon-fcc-firmware</a>, whose source assembles back into the original ROM images byte for byte. <strong>[code]</strong> read in the program, <strong>[sim]</strong> seen in the simulator, <strong>[inferred]</strong> likely; nothing here has been confirmed on a real controller unless it says so.
@@ -120,6 +133,8 @@ This page is built from the documentation of <a class="urlextern" href="https://
 <li class="level1"><div class="li"> <a class="wikilink1" href="#what_was_found_in_the_original_firmware" title="fcc_findings ↵">What was found in the original firmware</a></div>
 </li>
 <li class="level1"><div class="li"> <a class="wikilink1" href="#oem_bugfixthe_original_with_its_proven_errors_corrected" title="fcc_findings ↵">OEM Bugfix: the original with its proven errors corrected</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#oem_fastsame_results_more_processor_time" title="fcc_findings ↵">OEM Fast: same results, more processor time</a></div>
 </li>
 <li class="level1"><div class="li"> <a class="wikilink1" href="#results_of_the_original_firmware_in_the_simulator" title="fcc_findings ↵">Results of the original firmware in the simulator</a></div>
 </li>
@@ -146,7 +161,7 @@ Evidence: <strong>[code]</strong> read in the program, <strong>[sim]</strong> se
 <td class="col0"> 1 </td><td class="col1"> Knock retard is switched off by the calibration </td><td class="col2"> 5269718, 5007033 </td><td class="col3"> No protection against knock </td><td class="col4"> high, one byte </td>
 </tr>
 <tr class="row2">
-<td class="col0"> 2 </td><td class="col1"> The processor is full: at 6000 rpm the main loop runs 3 to 4 times slower than intended </td><td class="col2"> all </td><td class="col3"> Slow corrections come late, all times counted in passes stretch </td><td class="col4"> high for every extension </td>
+<td class="col0"> 2 </td><td class="col1"> The processor is full: at 6000 rpm the main loop runs 3 to 4 times slower than intended </td><td class="col2"> all </td><td class="col3"> Slow corrections come late, all times counted in passes stretch </td><td class="col4"> reduced in <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#oem_fastsame_results_more_processor_time" title="fcc_findings">OEM Fast</a> </td>
 </tr>
 <tr class="row3">
 <td class="col0"> 3 </td><td class="col1"> A crank edge can be lost above 5,600 rpm, rarely </td><td class="col2"> all </td><td class="col3"> One spark and two injections missing; code 11 / P1391 only at a few speeds held for long </td><td class="col4"> comes with the repair of 2 </td>
@@ -189,6 +204,9 @@ Evidence: <strong>[code]</strong> read in the program, <strong>[sim]</strong> se
 </tr>
 <tr class="row16">
 <td class="col0"> 16 </td><td class="col1"> OBD-II request for stored codes (service <code>$03</code>) spoils a register of the 1.9 ms tick </td><td class="col2"> all </td><td class="col3"> For one tick per answer the I/O device is not served </td><td class="col4"> repaired </td>
+</tr>
+<tr class="row17">
+<td class="col0"> 17 </td><td class="col1"> Retard against driveline shock takes the map value of the lower gear row instead of the interpolated one </td><td class="col2"> effect in 11 images </td><td class="col3"> Slightly more retard between two gear ratios when the throttle is opened suddenly </td><td class="col4"> low, one byte </td>
 </tr>
 </table></div>
 </div>
@@ -248,7 +266,7 @@ What follows from it:
 </li>
 <li class="level1"><div class="li"> All times given as “x 11 ms” or “x 2.75 s” hold for a pass of 10.75 ms. On the real clock they are longer, at 6000 rpm more than three times.</div>
 </li>
-<li class="level1"><div class="li"> There is <strong>no spare time for additions</strong> at high speed. Every extension has to save time elsewhere first.</div>
+<li class="level1"><div class="li"> There is <strong>no spare time for additions</strong> at high speed. Every extension has to save time elsewhere first. That was done: the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#oem_fastsame_results_more_processor_time" title="fcc_findings">OEM Fast</a> build calculates the same values with less work, 66 % and 20 ms at 6000 rpm.</div>
 </li>
 </ul>
 <p>
@@ -261,13 +279,13 @@ The number can be checked on a real controller without opening it: DRB command <
 At 6000 rpm the teeth of a group are 0.55 ms apart. The handler of the first tooth takes up to 0.7 ms. If the 1.9 ms tick has just begun when that tooth comes, its handler starts up to 0.45 ms late; the third edge then arrives before the second was read, and one is lost. [code, sim]
 </p>
 <p>
-It is rare. At constant speeds from 5200 to 7200 rpm in steps of 100 one of the 17 images loses edges, 5269718 at 6800 rpm, about one per second. [sim, <code>edges</code>] A finer search (steps of 20 rpm, 15, 40 and 100 % throttle, 4 s each, five images) gives: 5007033 at 2 of 243 points, 5269718 at none; 4874159, 5269712 and 5269646 only at 15 % throttle in two narrow bands, 5620-5640 and 7000-7140 rpm, there up to 12 per second. The firmware notices the loss, drops synchronisation and finds it again within the same revolution: one spark and two injections are missing each time. Only in the upper band did repeated losses store a code (P1391, P1294). During a pull at full throttle to the rev limit 4 of the 17 images lose one or two edges, without a code (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#images" title="fcc_findings">results</a>).
+It is rare. At constant speeds from 5200 to 7200 rpm in steps of 100 one of the 17 images loses edges, 5269718 at 6800 rpm, about one per second. [sim, <code>edges</code>] A finer search (steps of 20 rpm, 15, 40 and 100 % throttle, 4 s each, five images, <code>edges_fine</code>) gives: 5007033 at 2 of 243 points, 5269718 at none; 4874159, 5269712 and 5269646 only at 15 % throttle in two narrow bands, 5620-5640 and 7000-7140 rpm, there up to 12 per second. The firmware notices the loss, drops synchronisation and finds it again within the same revolution: one spark and two injections are missing each time. Only in the upper band did repeated losses store a code (P1391). During a pull at full throttle to the rev limit 4 of the 17 images lose one or two edges, without a code (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#images" title="fcc_findings">results</a>).
 </p>
 <p>
 The lengths of the handlers come from the instruction count and are reliable; the answer time of the companion chip, which is served in the tick, is assumed.
 </p>
 <p>
-The order of service is right already: cam sensor first, then crank, then tick. The program wants to change it on every pass of the main loop (<code>HPRIO</code> = <code>$2B</code>, tick first), but the HC11 takes a write to these bits only while interrupts are masked, and here they are not. So the value <code>$22</code> from the reset routine stays. Only shorter handlers would help.
+The order of service is right already: cam sensor first, then crank, then tick. The program wants to change it on every pass of the main loop (<code>HPRIO</code> = <code>$2B</code>, tick first), but the HC11 takes a write to these bits only while interrupts are masked, and here they are not. So the value <code>$22</code> from the reset routine stays. Only shorter handlers help: with those of <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#oem_fastsame_results_more_processor_time" title="fcc_findings">OEM Fast</a> edges are lost at 2 instead of 17 of the 1,215 points, one each.
 </p>
 <blockquote><div class="no">
 Until 24 December 2026 this page said that edges are lost at many speeds because the tick is served first, and proposed another <code>HPRIO</code> value as a repair. That was an error of the simulator, which accepted the write. It is corrected, and &gt; the numbers above are new.</div></blockquote>
@@ -381,9 +399,18 @@ The answer to the OBD-II request for stored codes is built inside the 1.9 ms tic
 No lasting effect was seen. It is an error all the same: what the tick reads there depends on the calibration.
 </p>
 </div>
-<h3 class="sectionedit22" id="behaviour_that_looks_like_an_error_but_is_not">Behaviour that looks like an error but is not</h3>
+<h3 class="sectionedit22" id="map_of_the_retard_against_driveline_shock">17. Map of the retard against driveline shock</h3>
 <div class="level3">
-<div class="table sectionedit23"><table class="inline">
+<p>
+When the throttle is opened suddenly, <code>CalculateRetardFromDeltaRPM</code> takes back spark and lets the retard fade over time and gear, map <code>$BCBA</code>: 5 rows for the ratio of speed to rpm, 7 columns for the time. At <code>$AB47</code> it calls the map routine, which returns the result in A, and then loads the retard itself into A as well. The product is formed with what the routine happened to leave in B, the value of the row below without interpolation between the rows. <code>LDAB</code> instead of <code>LDAA</code> at <code>$AB4A</code> (opcode <code>$F6</code> instead of <code>$B6</code>) would give the intended product. [code]
+</p>
+<p>
+So the retard changes in steps from gear row to gear row and is larger in between, at most by the difference of two rows. The map is all zero in 4874156, 4874158, 4874159, 5269712 and 5269738 and has equal rows in 4874165; the other 11 images are affected. It is not repaired in OEM Bugfix, because the values of the map were chosen by driving with this error.
+</p>
+</div>
+<h3 class="sectionedit23" id="behaviour_that_looks_like_an_error_but_is_not">Behaviour that looks like an error but is not</h3>
+<div class="level3">
+<div class="table sectionedit24"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Observation </th><th class="col1"> Explanation </th>
@@ -408,16 +435,19 @@ No lasting effect was seen. It is an error all the same: what the tick reads the
 <td class="col0"> Service 4 of J1979 gives no answer with the engine running </td><td class="col1"> Clearing faults is refused above 0 rpm. [code, sim] </td>
 </tr>
 <tr class="row7">
-<td class="col0"> 12° at the timing light although the map says otherwise </td><td class="col1"> Basic timing mode, DRB <code>$21 $01</code>. It stays until <code>$21 $00</code> </td>
+<td class="col0"> The spark jumps by a few degrees at high speed although the calculated angle stands still </td><td class="col1"> The spark time is set at the first crank edge and calculated again at the second, in steps of 0.6°; if less than 64 us remain then, the coil is fired at once, too early. Which case occurs depends on how late the interrupt gets there. 5007033 from 1000 to 7000 rpm: median deviation 0.7° at full throttle, 95 % of the sparks within 2.4°, single ones 4.7°. [code; sim, <code>spark</code>] </td>
 </tr>
 <tr class="row8">
+<td class="col0"> 12° at the timing light although the map says otherwise </td><td class="col1"> Basic timing mode, DRB <code>$21 $01</code>. It stays until <code>$21 $00</code> </td>
+</tr>
+<tr class="row9">
 <td class="col0"> 5013113 shows a wrong vehicle speed in another car </td><td class="col1"> It counts two edges per pulse of the speed sensor (CONFIG2 bit 5), for a sensor with 4 pulses per turn; other cars have 8. Its A/C request is active high, the cruise buttons have other voltages. [code, sim] </td>
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit24" id="checked_no_effect_found">Checked, no effect found</h3>
+<h3 class="sectionedit25" id="checked_no_effect_found">Checked, no effect found</h3>
 <div class="level3">
-<div class="table sectionedit25"><table class="inline">
+<div class="table sectionedit26"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Place </th><th class="col1"> Result </th>
@@ -437,14 +467,14 @@ No lasting effect was seen. It is an error all the same: what the tick reads the
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit26" id="one_path_without_a_confirmed_effect">One path without a confirmed effect</h3>
+<h3 class="sectionedit27" id="one_path_without_a_confirmed_effect">One path without a confirmed effect</h3>
 <div class="level3">
 <p>
 With the A/C clutch on, <code>DecideToUseDecelFuelCut</code> restarts the idle filter in every pass as long as the engine speed is more than <code>DCLRPH</code> above the target (960 rpm in 4874159, 1,408 to 1,984 rpm in the others). So idle control does nothing in that range. If the idle valve were stuck wide open there, the speed would stay high until the A/C switches off. In the final engine model the speed always falls below the limit by itself, so this is only noted. [code; sim, <code>hang</code>]
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit27" id="oem_bugfixthe_original_with_its_proven_errors_corrected">OEM Bugfix: the original with its proven errors corrected</h2>
+<h2 class="sectionedit28" id="oem_bugfixthe_original_with_its_proven_errors_corrected">OEM Bugfix: the original with its proven errors corrected</h2>
 <div class="level2">
 <p>
 24 December 2026. <strong>Checked in the simulator only, not on a controller and not in a car.</strong> No image is published; everybody builds from his own original.
@@ -453,9 +483,9 @@ With the A/C clutch on, <code>DecideToUseDecelFuelCut</code> restarts the idle f
 This build adds no function and changes no calibration value, except the switch of code 53 in two images (number 7). It removes errors of the program that were <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#what_was_found_in_the_original_firmware" title="fcc_findings">found</a> and proven during the analysis. It exists for all 17 images on the four code bases and is meant as the starting point for everything that follows. The MAP sensor stays the original one.
 </p>
 </div>
-<h3 class="sectionedit28" id="what_is_repaired">What is repaired</h3>
+<h3 class="sectionedit29" id="what_is_repaired">What is repaired</h3>
 <div class="level3">
-<div class="table sectionedit29"><table class="inline">
+<div class="table sectionedit30"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> # </th><th class="col1"> Error of the original </th><th class="col2"> Repair </th><th class="col3"> Finding </th>
@@ -487,7 +517,7 @@ This build adds no function and changes no calibration value, except the switch 
 <strong>About number 7:</strong> from now on these two images also store code 53 when a calibration was edited and the checksum was not corrected. <code>tools/fixcal.py</code> corrects it.
 </p>
 </div>
-<h3 class="sectionedit30" id="build">Build</h3>
+<h3 class="sectionedit31" id="build">Build</h3>
 <div class="level3">
 <pre class="code">python3 tools/build.py                                                   # originals, or put them into roms/
 python3 enhanced/oem-bugfix/build_oem_bugfix.py 5007033 5269718          # without a number: all 17
@@ -498,7 +528,7 @@ Result: <code>build/oem-bugfix/&lt;number&gt;-OEM-BUGFIX.bin</code> and <code>re
 <p>
 75 bytes differ from the original in 5007033 and 5269718, 80 in the others:
 </p>
-<div class="table sectionedit31"><table class="inline">
+<div class="table sectionedit32"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Place </th><th class="col1"> B4CC </th><th class="col2"> B559 </th><th class="col3"> B4F3 </th><th class="col4"> B4C2 </th><th class="col5"> Bytes </th>
@@ -536,12 +566,12 @@ Result: <code>build/oem-bugfix/&lt;number&gt;-OEM-BUGFIX.bin</code> and <code>re
 All repairs together need no RAM. Interrupts are masked for at most 52 cycles (26 us), far less than any interrupt handler takes.
 </p>
 </div>
-<h3 class="sectionedit32" id="how_it_was_checked">How it was checked</h3>
+<h3 class="sectionedit33" id="how_it_was_checked">How it was checked</h3>
 <div class="level3">
 <pre class="code">python3 emulator/test_oem_bugfix.py                                                        # every repair, original against repaired
 python3 emulator/test_stock.py --image 5007033=build/oem-bugfix/5007033-OEM-BUGFIX.bin     # everything else still works
 python3 emulator/test_enhanced.py --part 5007033 build/oem-bugfix/5007033-OEM-BUGFIX.bin   # drives like the original</pre>
-<div class="table sectionedit33"><table class="inline">
+<div class="table sectionedit34"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Result </th>
@@ -570,9 +600,9 @@ python3 emulator/test_enhanced.py --part 5007033 build/oem-bugfix/5007033-OEM-BU
 <code>test_oem_bugfix.py</code> counts a repair as shown only if the original shows the error in the same scenario, so a scenario that proves nothing is noticed.
 </p>
 </div>
-<h3 class="sectionedit34" id="what_is_left_out_and_why">What is left out, and why</h3>
+<h3 class="sectionedit35" id="what_is_left_out_and_why">What is left out, and why</h3>
 <div class="level3">
-<div class="table sectionedit35"><table class="inline">
+<div class="table sectionedit36"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Finding </th><th class="col1"> Reason </th>
@@ -598,31 +628,253 @@ python3 emulator/test_enhanced.py --part 5007033 build/oem-bugfix/5007033-OEM-BU
 Finding 3 was on the list for this build. It fell out because its cause was an error of the simulator, see the note <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#lost_crank_edges_at_high_speed" title="fcc_findings">there</a>.
 </p>
 </div>
-<h3 class="sectionedit36" id="limits">Limits</h3>
+<h3 class="sectionedit37" id="limits">Limits</h3>
 <div class="level3">
 <p>
 The simulator executes the real instructions of the image with correct timing, but engine, companion chip and I/O device are models. Before an engine runs on it: bench, then a comparison with the original chip in the same car.
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit37" id="results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</h2>
+<h2 class="sectionedit38" id="oem_fastsame_results_more_processor_time">OEM Fast: same results, more processor time</h2>
+<div class="level2">
+<p>
+24 December 2026. <strong>Checked in the simulator only, not on a controller and not in a car.</strong> No image is published; everybody builds from his own original.
+</p>
+<p>
+The original has <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#processor_load" title="fcc_findings">no processor time to spare</a>: at 6000 rpm the interrupts take 78 % of it and the main loop, planned for 10.75 ms, needs 35 ms. This build computes the same values with less work. It is step 3 of the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan">plan</a> and the base for every extension. It contains the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#oem_bugfixthe_original_with_its_proven_errors_corrected" title="fcc_findings">OEM Bugfix</a> repairs, exists for all 17 images, adds no function and changes no calibration value beyond the switch of code 53 that OEM Bugfix sets.
+</p>
+</div>
+<h3 class="sectionedit39" id="what_it_gains">What it gains</h3>
+<div class="level3">
+<p>
+Share of the time in interrupts, mean pass of the main loop; 30 % throttle: [sim]
+</p>
+<div class="table sectionedit40"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> rpm </th><th class="col1"> 5007033 original </th><th class="col2"> 5007033 OEM Fast </th><th class="col3"> 4874159 original </th><th class="col4"> 4874159 OEM Fast </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 900 </td><td class="col1"> 32 %, 11.5 ms </td><td class="col2"> 30 %, 10.8 ms </td><td class="col3"> 31 %, 13.7 ms </td><td class="col4"> 30 %, 12.1 ms </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 2000 </td><td class="col1"> 41 %, 13.7 ms </td><td class="col2"> 39 %, 11.6 ms </td><td class="col3"> 39 %, 16.7 ms </td><td class="col4"> 38 %, 14.5 ms </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 3000 </td><td class="col1"> 51 %, 16.2 ms </td><td class="col2"> 46 %, 12.8 ms </td><td class="col3"> 51 %, 20.6 ms </td><td class="col4"> 46 %, 16.7 ms </td>
+</tr>
+<tr class="row4">
+<td class="col0"> 4000 </td><td class="col1"> 59 %, 19.0 ms </td><td class="col2"> 52 %, 14.2 ms </td><td class="col3"> 58 %, 24.1 ms </td><td class="col4"> 51 %, 18.7 ms </td>
+</tr>
+<tr class="row5">
+<td class="col0"> 5000 </td><td class="col1"> 69 %, 24.8 ms </td><td class="col2"> 61 %, 17.2 ms </td><td class="col3"> 70 %, 33.9 ms </td><td class="col4"> 62 %, 23.3 ms </td>
+</tr>
+<tr class="row6">
+<td class="col0"> 6000 </td><td class="col1"> 78 %, 35.1 ms </td><td class="col2"> <strong>66 %, 20.1 ms</strong> </td><td class="col3"> 76 %, 42.1 ms </td><td class="col4"> <strong>65 %, 26.1 ms</strong> </td>
+</tr>
+<tr class="row7">
+<td class="col0"> 7000 </td><td class="col1"> 86 %, 54.8 ms </td><td class="col2"> 75 %, 26.3 ms </td><td class="col3"> 87 %, 100 ms </td><td class="col4"> 75 %, 35.7 ms </td>
+</tr>
+</table></div>
+<p>
+Spark, fuel factors and throttle enrichment, which the main loop calculates, are therefore at 6000 rpm 15 ms fresher on average. The crank interrupt takes 583 instead of 733 us. DRB command <code>$15 $04 $54</code> (longest pass, units of 0.512 ms) must give about <code>$17</code> at idle, <code>$20</code> after 3000 and <code>$31</code> after 6000 rpm in 5007033, the original <code>$1A</code>, <code>$26</code> and <code>$56</code>.
+</p>
+</div>
+<h3 class="sectionedit41" id="what_was_rewritten">What was rewritten</h3>
+<div class="level3">
+<div class="table sectionedit42"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Place (B4CC) </th><th class="col1"> Task </th><th class="col2"> Why it was slow </th><th class="col3"> Cycles before, after </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> <code>$FA9D</code> </td><td class="col1"> Curves, 45 calls per main loop pass </td><td class="col2"> Counted in the slow register Y and always multiplied twice; most slopes are below 1 and need one multiplication </td><td class="col3"> 86, 67 in driving at 6000 rpm; long curves with 14 points can take longer than before (344 instead of 308), the calibrations have at most 8 </td>
+</tr>
+<tr class="row2">
+<td class="col0"> <code>$B437</code>, <code>$B3CA</code> </td><td class="col1"> Maps, 9 calls per pass and one per cylinder </td><td class="col2"> Three interpolations through a pointer to a routine; now in line, equal neighbours without multiplication </td><td class="col3"> 343, 234 and 544, 390 </td>
+</tr>
+<tr class="row3">
+<td class="col0"> <code>$FC0E</code> </td><td class="col1"> Product of 16-bit fuel factors, 4 per cylinder </td><td class="col2"> General case for every call, although the factor is 1.0 to 1.996 nearly always </td><td class="col3"> 168, 89 on average; 19 for exactly 1.0 </td>
+</tr>
+<tr class="row4">
+<td class="col0"> <code>$897E</code>-<code>$8A94</code> </td><td class="col1"> Five filters of throttle, MAP and engine speed in the crank interrupt </td><td class="col2"> Three multiplications and a call each; now two in line </td><td class="col3"> 560, 323 for all five </td>
+</tr>
+<tr class="row5">
+<td class="col0"> <code>$7F35</code> </td><td class="col1"> Which cylinder gets fuel now, at three of four crank edges </td><td class="col2"> A loop shifted a mask in memory </td><td class="col3"> 128, 55 </td>
+</tr>
+<tr class="row6">
+<td class="col0"> <code>$8B5C</code> </td><td class="col1"> Cylinders already past the new injection timing </td><td class="col2"> The same </td><td class="col3"> 94, 55 </td>
+</tr>
+</table></div>
+<p>
+About 650 bytes are rewritten in their old places, 265 bytes of new code stand in free ROM from <code>$FDEC</code>. No RAM is used. The source is <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/oem-fast/oem_fast.asm" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/oem-fast/oem_fast.asm">oem_fast.asm</a>; <code>report.json</code> lists every place.
+</p>
+</div>
+<h3 class="sectionedit43" id="build1">Build</h3>
+<div class="level3">
+<pre class="code">python3 tools/build.py                                               # originals, or put them into roms/
+python3 enhanced/oem-fast/build_oem_fast.py 5007033 5269718          # without a number: all 17
+python3 enhanced/oem-fast/build_oem_fast.py --image 5007033=my.bin   # an edited calibration on the original program</pre>
+<p>
+Result: <code>build/oem-fast/&lt;number&gt;-OEM-FAST.bin</code>. The TunerPro definition of the original fits, no calibration item moves. Hashes: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/build_hashes.json" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/build_hashes.json">build_hashes.json</a>.
+</p>
+</div>
+<h3 class="sectionedit44" id="how_the_equality_was_proven">How the equality was proven</h3>
+<div class="level3">
+<p>
+Original and new code run on the same inputs in the 68HC11 core of the simulator, results and stack are compared (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/test_oem_fast.py" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/test_oem_fast.py">test_oem_fast.py</a>, <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/equal_check.c" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/equal_check.c">equal_check.c</a>):
+</p>
+<div class="table sectionedit45"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Part </th><th class="col1"> Inputs per image </th><th class="col2"> Differences </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> Curves </td><td class="col1"> every x of all 158 curves the program names, and of 40,000 random curves, also disordered ones </td><td class="col2"> 0 of 10.3 million </td>
+</tr>
+<tr class="row2">
+<td class="col0"> Maps </td><td class="col1"> every pair of coordinates of all 16 maps, and 3,000 random maps, signed and unsigned </td><td class="col2"> 0 of 25 million </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 16-bit scaling </td><td class="col1"> all 16.7 million products with factor 1.0 to 1.996, 20 million others </td><td class="col2"> 0 of 36.8 million </td>
+</tr>
+<tr class="row4">
+<td class="col0"> Pieces of the crank interrupt </td><td class="col1"> 2 million random states of RAM and filter factors for each of the five </td><td class="col2"> 0 of 10 million </td>
+</tr>
+</table></div>
+<p>
+Which registers the callers still read after a routine was determined for all calls in all four code bases (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/liveness.py" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/liveness.py">liveness.py</a>); the new code leaves only those different that nobody reads. One path stays open on paper: a leftover of X could reach the echo of the DRB line if fault codes are being flashed and a RAM download runs at the same moment. The original sends a meaningless leftover there as well.
+</p>
+<p>
+The whole controller:
+</p>
+<div class="table sectionedit46"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Check </th><th class="col1"> Result </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> The checks of the original on the 17 images </td><td class="col1"> 791 checks, none failed </td>
+</tr>
+<tr class="row2">
+<td class="col0"> The OEM Bugfix repairs in the faster images, five images </td><td class="col1"> all shown again </td>
+</tr>
+<tr class="row3">
+<td class="col0"> Spark and fuel at 35 steady points up to 6500 rpm, 250 s after the start, five images </td><td class="col1"> delivered spark within 1.2 degrees on average, fuel within 3.0 %; the largest fuel difference is at 6500 rpm, where the original still enriches after four minutes. After ten minutes 0.577 against 0.577 (5269712), 0.595 against 0.596 (5007033) </td>
+</tr>
+<tr class="row4">
+<td class="col0"> Pressure changes, starts, sensor faults, diagnosis compared with the original, five images </td><td class="col1"> all passed </td>
+</tr>
+</table></div>
+</div>
+<h3 class="sectionedit47" id="what_still_changes">What still changes</h3>
+<div class="level3">
+<p>
+The results are the same, their timing is not. <strong>Everything that the program counts in passes of the main loop runs faster in real time</strong>, because the passes are shorter: the enrichment after a start fades sooner, idle control and learning step more often, waiting times of diagnosis are shorter. In 5007033 that is 6 % at idle and 43 % at 6000 rpm, in 4874159 12 % and 38 %. All of them come closer to the 10.75 ms per pass for which they are written; none becomes shorter than that. Example: held at full throttle and 6500 rpm 40 s after the start, the mixture is lambda 0.63 instead of 0.59, because the original still enriches; after five minutes both give 0.687. [sim]
+</p>
+<p>
+<strong>The moment of a single spark moves a little.</strong> The calculated angle is the same, but the original does not hit it exactly: at the second crank edge it <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#behaviour_that_looks_like_an_error_but_is_not" title="fcc_findings">recalculates the spark time</a> and fires at once if less than 64 us remain. With shorter interrupts this happens at other speeds. Deviation of the delivered from the calculated angle, 1000 to 7000 rpm: [sim]
+</p>
+<div class="table sectionedit48"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0 leftalign"> </th><th class="col1"> Original: median, 95 %, maximum </th><th class="col2"> OEM Fast </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 5007033, closed throttle </td><td class="col1"> 0.9, 3.0, 4.2 degrees </td><td class="col2"> 0.8, 2.8, 4.0 </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 5007033, full throttle </td><td class="col1"> 0.7, 2.4, 4.7 </td><td class="col2"> 0.7, 2.4, 4.5 </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 4874159, closed throttle </td><td class="col1"> 0.9, 2.6, 3.2 </td><td class="col2"> 0.8, 2.2, 3.6 </td>
+</tr>
+<tr class="row4">
+<td class="col0"> 4874159, full throttle </td><td class="col1"> 0.7, 2.2, 4.4 </td><td class="col2"> 0.6, 2.3, 4.2 </td>
+</tr>
+</table></div>
+<p>
+The calculated angle itself agrees at all 25 speeds in 5007033 and at full throttle in 4874159. With closed throttle at a held speed 4874159 keeps the idle correction of the moment when idle was left: 26.5 to 30 degrees at 2750 rpm, in the original just as in OEM Fast.
+</p>
+<p>
+The factory calibration was made with the slow program. If something in a real car depends on that slowness, it will show in the first minutes after a start and at idle. That is what to look at first.
+</p>
+</div>
+<h3 class="sectionedit49" id="enhanced_c4">Enhanced C4</h3>
+<div class="level3">
+<p>
+<code>build_fast_experiment.py</code> puts the same code and the repairs into <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/engine-test/rev-c4-experiment/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/engine-test/rev-c4-experiment/README.md">Enhanced C4</a> with its atmospheric layer. C4 has used up the free ROM. The new code stands in <code>MonitorO2Response</code>, an OBD-II test that is contained in 5007033 but never called; 1,617 bytes of it remain free, and all code of this kind in the B4CC program together is <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#rom" title="fcc_editing">8.5 KB</a>.
+</p>
+<div class="table sectionedit50"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> rpm </th><th class="col1"> Original </th><th class="col2"> C4 before </th><th class="col3"> C4 with OEM Fast </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 900 </td><td class="col1"> 32 %, 11.5 ms </td><td class="col2"> 32 %, 12.1 ms </td><td class="col3"> 31 %, 11.1 ms </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 3000 </td><td class="col1"> 51 %, 16.2 ms </td><td class="col2"> 52 %, 17.7 ms </td><td class="col3"> 49 %, 14.4 ms </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 5000 </td><td class="col1"> 69 %, 24.8 ms </td><td class="col2"> 71 %, 28.2 ms </td><td class="col3"> 64 %, 20.3 ms </td>
+</tr>
+<tr class="row4">
+<td class="col0"> 6000 </td><td class="col1"> 78 %, 35.1 ms </td><td class="col2"> 81 %, 44.4 ms </td><td class="col3"> <strong>71 %, 24.7 ms</strong> </td>
+</tr>
+<tr class="row5">
+<td class="col0"> 7000 </td><td class="col1"> 86 %, 54.8 ms </td><td class="col2"> 91 %, 143 ms </td><td class="col3"> 80 %, 35.1 ms </td>
+</tr>
+</table></div>
+<p>
+C4 with its 16-bit pressure calculation is now faster than the original at every speed. It passes all 46 checks of the original, all 27 of the direct comparison (measured after the enrichment of the start has faded) and shows every OEM Bugfix repair. It stays an experiment, injection above 111.6 kPa is still blocked.
+</p>
+</div>
+<h3 class="sectionedit51" id="what_is_left">What is left</h3>
+<div class="level3">
+<ul>
+<li class="level1"><div class="li"> The external watchdog is served in the crank interrupt above 5504 rpm with a pulse of 35 us, and the alternator output needs a pulse of 45 us in every second tick. The program waits both out, 1 to 2 % of the time. How long these pulses must be is known only from the hardware, so they stay.</div>
+</li>
+<li class="level1"><div class="li"> The rest of the main loop is spread over 60 routines without a single expensive one.</div>
+</li>
+<li class="level1"><div class="li"> Rare lost crank edges (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#lost_crank_edges_at_high_speed" title="fcc_findings">finding 3</a>): much rarer, but not gone. Constant speeds from 5600 to 7200 rpm in steps of 20, at 15, 40 and 100 % throttle, five images, 1,215 points: the original loses edges at 17 of them, up to 46 in 4 s, OEM Fast at 2, one edge each. [sim]</div>
+</li>
+</ul>
+<p>
+The edges and the accuracy of the spark are measured with <code>python3 emulator/probe_findings.py edges_fine spark --roms build/oem-fast/%s-OEM-FAST.bin</code>; without <code>--roms</code> it measures the original.
+</p>
+</div>
+<h3 class="sectionedit52" id="limits1">Limits</h3>
+<div class="level3">
+<p>
+The simulator executes the real instructions of the image with correct timing, but engine, companion chip and I/O device are models. Before an engine runs on it: bench, then a comparison with the original chip in the same car.
+</p>
+<hr/>
+</div>
+<h2 class="sectionedit53" id="results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</h2>
 <div class="level2">
 <p>
 Generated by <code>python3 emulator/test_stock.py --docs</code>; do not edit by hand. How the simulator works, what it assumes and how to run it: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md">emulator/README.md</a>. What was found in the firmware itself: <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#what_was_found_in_the_original_firmware" title="fcc_findings">findings</a>.
 </p>
 </div>
-<h3 class="sectionedit38" id="summary1">Summary</h3>
+<h3 class="sectionedit54" id="summary1">Summary</h3>
 <div class="level3">
 <p>
 791 checks on 17 images, 0 failed. The runs of 5007033 executed 12051 of the 16458 reachable instructions (73 %).
 </p>
 </div>
-<h3 class="sectionedit39" id="images">Images</h3>
+<h3 class="sectionedit55" id="images">Images</h3>
 <div class="level3">
 <p>
 Idle: measured / target speed. Dead band: error at which the control makes no whole valve step (P/N, calculated from the tables of the image). Limit: highest speed at full throttle / <code>REVLMT6</code>. Lost edges: how often a crank edge arrived before the previous one was served during a pull to the limit, and the lowest speed at which it happened.
 </p>
-<div class="table sectionedit40"><table class="inline">
+<div class="table sectionedit56"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Image </th><th class="col1"> Base </th><th class="col2"> Idle, rpm </th><th class="col3"> Dead band, rpm </th><th class="col4"> Trim, % </th><th class="col5"> Closed loop after a start at -20 / 0 / 20 °C, s </th><th class="col6"> Limit, rpm </th><th class="col7"> Lost edges </th><th class="col8"> Faults after the pull </th><th class="col9"> Longest loop pass: idle / drive / limit, ms </th><th class="col10"> Interrupts masked up to, us </th><th class="col11"> Lowest stack </th>
@@ -681,9 +933,9 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit41" id="checks">Checks</h3>
+<h3 class="sectionedit57" id="checks">Checks</h3>
 <div class="level3">
-<div class="table sectionedit42"><table class="inline">
+<div class="table sectionedit58"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Images </th><th class="col2"> Passed </th><th class="col3"> Measured on 5007033 </th>
@@ -847,9 +1099,9 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit43" id="electrical_faults">Electrical faults</h3>
+<h3 class="sectionedit59" id="electrical_faults">Electrical faults</h3>
 <div class="level3">
-<div class="table sectionedit44"><table class="inline">
+<div class="table sectionedit60"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Fault </th><th class="col1"> Code: flash / OBD-II </th>
@@ -896,7 +1148,7 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit45" id="routines_that_the_runs_did_not_reach">Routines that the runs did not reach</h3>
+<h3 class="sectionedit61" id="routines_that_the_runs_did_not_reach">Routines that the runs did not reach</h3>
 <div class="level3">
 <p>
 The call graph reaches them, but no scenario executed them:
@@ -946,7 +1198,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-24T16:42:49+0000">2026/12/24 16:42</time> by <bdi>127.0.0.1</bdi></li>
+<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-24T20:26:50+0000">2026/12/24 20:26</time> by <bdi>127.0.0.1</bdi></li>
 </ul>
 </footer>
 </div>
