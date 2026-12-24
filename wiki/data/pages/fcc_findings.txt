@@ -393,7 +393,7 @@ Everything in this project was checked in the simulator only. This page is step 
 | Time of the interrupts and of the main loop | B2, B3 | A longer mean pass means less reserve than calculated. [[fcc_findings#what_was_found_in_the_original_firmware|Finding 2]] and the gain of OEM Fast change by this factor |
 | One pulse width count is 4 us, one spark count 0.5° | C1-C6 | The units of the tables change, not the program |
 
-The answer time of the companion chip, a guess in the simulator, does not show from outside: with 5 to 300 us per byte the mean pass at 6000 rpm stays between 31 and 35 ms (''%%bench_expect.py 5007033 --link%%''). That takes a probe on the SPI lines.
+The answer time of the companion chip, a guess in the simulator, does not show from outside: with 5 to 300 us per byte the mean pass at 6000 rpm stays between 32 and 35 ms (''%%bench_expect.py 5007033 --link%%''). That takes a probe on the SPI lines.
 
 ==== Level A: on the table ====
 
@@ -427,16 +427,18 @@ Pins 43 (5 V), 44 (8 V) and 51 (sensor ground) are outputs of the controller: fe
 
 Two transistors to ground, one on pin 25 (crank) and one on pin 26 (cam), as an open collector sensor. If the line does not rise to about 5 V when the transistor is off, add 4.7 kOhm to pin 43.
 
-The signal must have the geometry of the Neon: [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.csv|neon95.csv]] (levels at the connector over 720 degrees), as code for a microcontroller [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.h|neon95.h]]. A resolution of 10 us is enough: the simulator runs the same with it at 900, 3000 and 6000 rpm.
+The signal must have the geometry of the Neon: [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.csv|neon95.csv]] (levels at the connector over 720 degrees), as code for a microcontroller [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.h|neon95.h]]. It contains the edge that comes 1.1 degrees early ([[fcc_findings#the_uneven_tooth|finding 5]]); with even teeth the displayed speed swings by 1.9 %. A resolution of 10 us is enough: the simulator runs the same with it at 900, 3000 and 6000 rpm.
 
-> **The pattern "LAB" that ECU-Test-Bench generates today does not work with an FCC.** In the simulator the controller shows 337 rpm at 900, stores P0340 and gives sparks at wrong angles, and the coils stay switched on for 26 ms instead of 3.4. It lacks the 60 degree pulse before every second > group and the two cam windows. Connect no coils with it. The header above is a drop-in replacement for ''engine::sample''; the geometry is that of the research profile ''%%NEON_420A_CANDIDATE_01%%'' there, on which the SBEC3 decoder locks as well.
+**With ECU-Test-Bench:** firmware pat.1 or later, ''PROFILE FCC'', then ''RUN LAB''. In Studio choose the profile FCC next to START. The scenario ''%%scenarios/neon-fcc-900.json%%'' there does steps 1 and 2 for B1. The output of that firmware was run through this simulator: four images synchronise within 0.15 s at any speed from 250 to 6000 rpm. Look at both lines with a scope before the controller is connected.
+
+> **Not with ''PROFILE LAB''** or an older bench firmware, which generates the LAB pattern in every profile: it has neither the 60 degree pulse nor the two cam windows. In the simulator the controller does not synchronise, shows 350 rpm at 900 and 600 at 6000, stores P0340 and P1391, and leaves a coil switched on for up to a > second. Connect no coils with it.
 
   - Key on, five seconds later 250 rpm, after two more seconds the speed of the scenario.
   - After one minute: ''%%python3 tools/fcc_peek.py check B1 --port COM5%%'', the same with B2 (3000) and B3 (6000). Key off for ten seconds between them, because the longest pass is only cleared by that.
   - B4: stop the generator at 900 rpm and measure how long the two LEDs stay on.
   - B5: disconnect the cam before starting. The original runs with the crank alone and stores P0340.
 
-The **mean** pass is the number that counts, the longest one depends on chance. The speed reads up to 2 % high with this signal. That is no error: the constants of the firmware expect one edge per turn 1.13 degrees early, the generator gives exact ones.
+The **mean** pass is the number that counts, the longest one depends on chance.
 
 ==== Level C: sensors and loads ====
 
@@ -448,7 +450,7 @@ What only a scope shows: the angle of the spark against the crank. The original 
 
 ==== Expected values ====
 
-Passes: longest as the byte at ''$0454'' (units of 0.512 ms), mean from the pass counter ''$00B2''. How much one run differs from the next in the simulator: mean pass 5 %, pulse width 5 %, spark 1.5°, near idle 2.5°. OEM Bugfix gives the values of the original in level C.
+Passes: longest as the byte at ''$0454'' (units of 0.512 ms), mean from the pass counter ''$00B2''. How much one run differs from the next in the simulator: mean pass 5 %, pulse width 5 %, spark 1.5°, near idle 3°. OEM Bugfix gives the values of the original in level C.
 
 === 5007033 ===
 
@@ -458,20 +460,20 @@ Passes: longest as the byte at ''$0454'' (units of 0.512 ms), mean from the pass
 | A4 mean pass, ms | 10.75 | 10.75 | 10.75 |
 | A5 relays on after key-on, s: coolant input open / 85 °C | 0.98 / 0.48 | 0.98 / 0.48 | 0.98 / 0.48 |
 | B1 900 rpm: longest pass / mean pass, ms | ''$17'' / 10.8 | ''$17'' / 10.8 | ''$15'' / 10.8 |
-| B2 3000 rpm: longest pass / mean pass, ms | ''$25'' / 15.1 | ''$24'' / 15.1 | ''$1F'' / 12.0 |
-| B3 6000 rpm: longest pass / mean pass, ms | ''$49'' / 31.5 | ''$4C'' / 31.5 | ''$2F'' / 18.9 |
+| B2 3000 rpm: longest pass / mean pass, ms | ''$24'' / 15.1 | ''$24'' / 15.1 | ''$1F'' / 12.0 |
+| B3 6000 rpm: longest pass / mean pass, ms | ''$4D'' / 32.6 | ''$4D'' / 32.5 | ''$2F'' / 19.0 |
 | B4 relays off after the crank stops, s | 0.61 | 0.61 | 0.61 |
 
 ^  ^ rpm, MAP V, TPS V ^ Longest / mean pass, ms: original ^ OEM Fast ^ Pulse width, ms: original ^ OEM Fast ^ Spark, degrees: original ^ OEM Fast ^
-| C1 | 900; 1.5; 0.75 | ''$1B'' / 10.9 | ''$17'' / 10.8 | 3.21 | 3.21 | 1.8 | 1.3 |
-| C2 | 2000; 2.0; 1.1 | ''$1D'' / 12.0 | ''$1B'' / 10.9 | 4.54 | 4.64 | 16.7 | 16.7 |
-| C3 | 3000; 2.5; 1.5 | ''$27'' / 15.8 | ''$21'' / 12.4 | 6.69 | 7.01 | 34.5 | 34.5 |
-| C4 | 3000; 4.5; 4.2 | ''$27'' / 16.5 | ''$21'' / 12.7 | 13.82 | 13.74 | 25.0 | 25.0 |
-| C5 | 4500; 4.5; 4.2 | ''$34'' / 22.0 | ''$26'' / 15.3 | 14.08 | 13.77 | 27.0 | 27.0 |
-| C6 | 6000; 4.5; 4.2 | ''$57'' / 34.8 | ''$31'' / 19.8 | 15.28 | 14.97 | 27.0 | 27.0 |
+| C1 | 900; 1.5; 0.75 | ''$1B'' / 10.9 | ''$17'' / 10.8 | 3.21 | 3.21 | 1.5 | 2.0 |
+| C2 | 2000; 2.0; 1.1 | ''$1E'' / 12.0 | ''$1B'' / 11.0 | 4.65 | 4.63 | 16.5 | 16.5 |
+| C3 | 3000; 2.5; 1.5 | ''$27'' / 16.2 | ''$21'' / 12.6 | 6.75 | 6.97 | 34.5 | 34.5 |
+| C4 | 3000; 4.5; 4.2 | ''$27'' / 16.7 | ''$22'' / 12.9 | 13.66 | 13.79 | 25.0 | 25.0 |
+| C5 | 4500; 4.5; 4.2 | ''$34'' / 22.0 | ''$26'' / 15.3 | 13.99 | 13.68 | 27.0 | 27.0 |
+| C6 | 6000; 4.5; 4.2 | ''$56'' / 34.6 | ''$30'' / 19.9 | 15.26 | 15.09 | 27.0 | 27.0 |
 
-  * C7, injection at the speed limiter, within 40 rpm. Original: stops at 7120, returns at 7140. OEM Fast: stops at 7200, returns at 7180.
-  * Coil dwell in C1 / C3 / C6: 3.42 / 3.54 / 3.96 ms (original).
+  * C7, injection at the speed limiter, within 40 rpm. Original: stops at 7200, returns at 7180. OEM Fast: stops at 7200, returns at 7180.
+  * Coil dwell in C1 / C3 / C6: 3.69 / 3.3 / 3.98 ms (original).
   * Codes after a minute of level A: 22/P0118, 23/P0113, 44/P0000; depending on what the open MAP and TPS inputs read: 24/P0122, 24/P0123.
 
 === 4874159 ===
@@ -481,21 +483,21 @@ Passes: longest as the byte at ''$0454'' (units of 0.512 ms), mean from the pass
 | A3 longest pass, key on for a minute | ''$16''-''$17'' | ''$16''-''$18'' | ''$15'' |
 | A4 mean pass, ms | 10.75 | 10.75 | 10.75 |
 | A5 relays on after key-on, s: coolant input open / 85 °C | 0.98 / 0.48 | 0.98 / 0.48 | 0.98 / 0.48 |
-| B1 900 rpm: longest pass / mean pass, ms | ''$18'' / 10.9 | ''$18'' / 10.8 | ''$16'' / 10.8 |
-| B2 3000 rpm: longest pass / mean pass, ms | ''$24'' / 15.8 | ''$25'' / 15.8 | ''$1F'' / 13.1 |
-| B3 6000 rpm: longest pass / mean pass, ms | ''$45'' / 31.4 | ''$49'' / 31.4 | ''$30'' / 21.0 |
-| B4 relays off after the crank stops, s | 0.62 | 0.62 | 0.61 |
+| B1 900 rpm: longest pass / mean pass, ms | ''$18'' / 10.8 | ''$18'' / 10.8 | ''$16'' / 10.8 |
+| B2 3000 rpm: longest pass / mean pass, ms | ''$25'' / 15.9 | ''$25'' / 15.9 | ''$20'' / 13.1 |
+| B3 6000 rpm: longest pass / mean pass, ms | ''$45'' / 32.2 | ''$4D'' / 32.4 | ''$30'' / 21.3 |
+| B4 relays off after the crank stops, s | 0.61 | 0.61 | 0.61 |
 
 ^  ^ rpm, MAP V, TPS V ^ Longest / mean pass, ms: original ^ OEM Fast ^ Pulse width, ms: original ^ OEM Fast ^ Spark, degrees: original ^ OEM Fast ^
-| C1 | 900; 1.5; 0.75 | ''$23'' / 13.8 | ''$1F'' / 12.5 | 3.22 | 3.22 | 4.5 | 6.5 |
-| C2 | 2000; 2.0; 1.1 | ''$2E'' / 18.4 | ''$29'' / 16.6 | 4.17 | 4.17 | 21.7 | 21.7 |
-| C3 | 3000; 2.5; 1.5 | ''$36'' / 21.7 | ''$2F'' / 18.9 | 6.43 | 6.42 | 30.8 | 31.8 |
-| C4 | 3000; 4.5; 4.2 | ''$35'' / 21.4 | ''$2A'' / 18.0 | 13.74 | 13.27 | 24.7 | 24.7 |
-| C5 | 4500; 4.5; 4.2 | ''$40'' / 27.8 | ''$31'' / 21.3 | 13.96 | 13.72 | 20.0 | 20.0 |
-| C6 | 6000; 4.5; 4.2 | ''$61'' / 42.6 | ''$3F'' / 26.5 | 15.41 | 15.31 | 25.0 | 25.0 |
+| C1 | 900; 1.5; 0.75 | ''$22'' / 13.8 | ''$1F'' / 12.5 | 3.21 | 3.22 | 6.6 | 6.0 |
+| C2 | 2000; 2.0; 1.1 | ''$2E'' / 18.4 | ''$29'' / 16.6 | 4.18 | 4.18 | 21.5 | 21.5 |
+| C3 | 3000; 2.5; 1.5 | ''$37'' / 21.6 | ''$2F'' / 18.9 | 6.43 | 6.42 | 31.5 | 31.0 |
+| C4 | 3000; 4.5; 4.2 | ''$34'' / 21.5 | ''$2B'' / 18.3 | 13.48 | 13.45 | 24.5 | 24.5 |
+| C5 | 4500; 4.5; 4.2 | ''$40'' / 27.7 | ''$32'' / 21.3 | 13.89 | 13.66 | 20.0 | 20.0 |
+| C6 | 6000; 4.5; 4.2 | ''$61'' / 42.4 | ''$3E'' / 26.4 | 15.39 | 15.11 | 25.0 | 25.0 |
 
-  * C7, injection at the speed limiter, within 40 rpm. Original: stops at 6600, returns at 6040. OEM Fast: stops at 6580, returns at 6060.
-  * Coil dwell in C1 / C3 / C6: 3.54 / 3.49 / 3.89 ms (original).
+  * C7, injection at the speed limiter, within 40 rpm. Original: stops at 6700, returns at 6040. OEM Fast: stops at 6680, returns at 6060.
+  * Coil dwell in C1 / C3 / C6: 3.64 / 3.43 / 3.99 ms (original).
   * Codes after a minute of level A: 22/P0118, 23/P0113, 44/P0000; depending on what the open MAP and TPS inputs read: 24/P0122, 24/P0123.
 
 ==== Order of the images ====

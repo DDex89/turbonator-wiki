@@ -922,7 +922,7 @@ Everything in this project was checked in the simulator only. This page is step 
 </tr>
 </table></div>
 <p>
-The answer time of the companion chip, a guess in the simulator, does not show from outside: with 5 to 300 us per byte the mean pass at 6000 rpm stays between 31 and 35 ms (<code>bench_expect.py 5007033 --link</code>). That takes a probe on the SPI lines.
+The answer time of the companion chip, a guess in the simulator, does not show from outside: with 5 to 300 us per byte the mean pass at 6000 rpm stays between 32 and 35 ms (<code>bench_expect.py 5007033 --link</code>). That takes a probe on the SPI lines.
 </p>
 </div>
 <h3 class="sectionedit57" id="level_aon_the_table">Level A: on the table</h3>
@@ -987,10 +987,13 @@ Pins 43 (5 V), 44 (8 V) and 51 (sensor ground) are outputs of the controller: fe
 Two transistors to ground, one on pin 25 (crank) and one on pin 26 (cam), as an open collector sensor. If the line does not rise to about 5 V when the transistor is off, add 4.7 kOhm to pin 43.
 </p>
 <p>
-The signal must have the geometry of the Neon: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.csv" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.csv">neon95.csv</a> (levels at the connector over 720 degrees), as code for a microcontroller <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.h" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.h">neon95.h</a>. A resolution of 10 us is enough: the simulator runs the same with it at 900, 3000 and 6000 rpm.
+The signal must have the geometry of the Neon: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.csv" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.csv">neon95.csv</a> (levels at the connector over 720 degrees), as code for a microcontroller <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.h" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/patterns/neon95.h">neon95.h</a>. It contains the edge that comes 1.1 degrees early (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#the_uneven_tooth" title="fcc_findings">finding 5</a>); with even teeth the displayed speed swings by 1.9 %. A resolution of 10 us is enough: the simulator runs the same with it at 900, 3000 and 6000 rpm.
+</p>
+<p>
+<strong>With ECU-Test-Bench:</strong> firmware pat.1 or later, <code>PROFILE FCC</code>, then <code>RUN LAB</code>. In Studio choose the profile FCC next to START. The scenario <code>scenarios/neon-fcc-900.json</code> there does steps 1 and 2 for B1. The output of that firmware was run through this simulator: four images synchronise within 0.15 s at any speed from 250 to 6000 rpm. Look at both lines with a scope before the controller is connected.
 </p>
 <blockquote><div class="no">
-<strong>The pattern “LAB” that ECU-Test-Bench generates today does not work with an FCC.</strong> In the simulator the controller shows 337 rpm at 900, stores P0340 and gives sparks at wrong angles, and the coils stay switched on for 26 ms instead of 3.4. It lacks the 60 degree pulse before every second &gt; group and the two cam windows. Connect no coils with it. The header above is a drop-in replacement for <code>engine::sample</code>; the geometry is that of the research profile <code>NEON_420A_CANDIDATE_01</code> there, on which the SBEC3 decoder locks as well.</div></blockquote>
+<strong>Not with <code>PROFILE LAB</code></strong> or an older bench firmware, which generates the LAB pattern in every profile: it has neither the 60 degree pulse nor the two cam windows. In the simulator the controller does not synchronise, shows 350 rpm at 900 and 600 at 6000, stores P0340 and P1391, and leaves a coil switched on for up to a &gt; second. Connect no coils with it.</div></blockquote>
 <ol>
 <li class="level1"><div class="li"> Key on, five seconds later 250 rpm, after two more seconds the speed of the scenario.</div>
 </li>
@@ -1002,7 +1005,7 @@ The signal must have the geometry of the Neon: <a class="urlextern" href="https:
 </li>
 </ol>
 <p>
-The <strong>mean</strong> pass is the number that counts, the longest one depends on chance. The speed reads up to 2 % high with this signal. That is no error: the constants of the firmware expect one edge per turn 1.13 degrees early, the generator gives exact ones.
+The <strong>mean</strong> pass is the number that counts, the longest one depends on chance.
 </p>
 </div>
 <h3 class="sectionedit60" id="level_csensors_and_loads">Level C: sensors and loads</h3>
@@ -1020,7 +1023,7 @@ What only a scope shows: the angle of the spark against the crank. The original 
 <h3 class="sectionedit61" id="expected_values">Expected values</h3>
 <div class="level3">
 <p>
-Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from the pass counter <code>$00B2</code>. How much one run differs from the next in the simulator: mean pass 5 %, pulse width 5 %, spark 1.5°, near idle 2.5°. OEM Bugfix gives the values of the original in level C.
+Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from the pass counter <code>$00B2</code>. How much one run differs from the next in the simulator: mean pass 5 %, pulse width 5 %, spark 1.5°, near idle 3°. OEM Bugfix gives the values of the original in level C.
 </p>
 </div>
 <h4 id="section5007033">5007033</h4>
@@ -1047,10 +1050,10 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 <td class="col0"> B1 900 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$17</code> / 10.8 </td><td class="col2"> <code>$17</code> / 10.8 </td><td class="col3"> <code>$15</code> / 10.8 </td>
 </tr>
 <tr class="row6">
-<td class="col0"> B2 3000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$25</code> / 15.1 </td><td class="col2"> <code>$24</code> / 15.1 </td><td class="col3"> <code>$1F</code> / 12.0 </td>
+<td class="col0"> B2 3000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$24</code> / 15.1 </td><td class="col2"> <code>$24</code> / 15.1 </td><td class="col3"> <code>$1F</code> / 12.0 </td>
 </tr>
 <tr class="row7">
-<td class="col0"> B3 6000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$49</code> / 31.5 </td><td class="col2"> <code>$4C</code> / 31.5 </td><td class="col3"> <code>$2F</code> / 18.9 </td>
+<td class="col0"> B3 6000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$4D</code> / 32.6 </td><td class="col2"> <code>$4D</code> / 32.5 </td><td class="col3"> <code>$2F</code> / 19.0 </td>
 </tr>
 <tr class="row8">
 <td class="col0"> B4 relays off after the crank stops, s </td><td class="col1"> 0.61 </td><td class="col2"> 0.61 </td><td class="col3"> 0.61 </td>
@@ -1063,28 +1066,28 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> C1 </td><td class="col1"> 900; 1.5; 0.75 </td><td class="col2"> <code>$1B</code> / 10.9 </td><td class="col3"> <code>$17</code> / 10.8 </td><td class="col4"> 3.21 </td><td class="col5"> 3.21 </td><td class="col6"> 1.8 </td><td class="col7"> 1.3 </td>
+<td class="col0"> C1 </td><td class="col1"> 900; 1.5; 0.75 </td><td class="col2"> <code>$1B</code> / 10.9 </td><td class="col3"> <code>$17</code> / 10.8 </td><td class="col4"> 3.21 </td><td class="col5"> 3.21 </td><td class="col6"> 1.5 </td><td class="col7"> 2.0 </td>
 </tr>
 <tr class="row2">
-<td class="col0"> C2 </td><td class="col1"> 2000; 2.0; 1.1 </td><td class="col2"> <code>$1D</code> / 12.0 </td><td class="col3"> <code>$1B</code> / 10.9 </td><td class="col4"> 4.54 </td><td class="col5"> 4.64 </td><td class="col6"> 16.7 </td><td class="col7"> 16.7 </td>
+<td class="col0"> C2 </td><td class="col1"> 2000; 2.0; 1.1 </td><td class="col2"> <code>$1E</code> / 12.0 </td><td class="col3"> <code>$1B</code> / 11.0 </td><td class="col4"> 4.65 </td><td class="col5"> 4.63 </td><td class="col6"> 16.5 </td><td class="col7"> 16.5 </td>
 </tr>
 <tr class="row3">
-<td class="col0"> C3 </td><td class="col1"> 3000; 2.5; 1.5 </td><td class="col2"> <code>$27</code> / 15.8 </td><td class="col3"> <code>$21</code> / 12.4 </td><td class="col4"> 6.69 </td><td class="col5"> 7.01 </td><td class="col6"> 34.5 </td><td class="col7"> 34.5 </td>
+<td class="col0"> C3 </td><td class="col1"> 3000; 2.5; 1.5 </td><td class="col2"> <code>$27</code> / 16.2 </td><td class="col3"> <code>$21</code> / 12.6 </td><td class="col4"> 6.75 </td><td class="col5"> 6.97 </td><td class="col6"> 34.5 </td><td class="col7"> 34.5 </td>
 </tr>
 <tr class="row4">
-<td class="col0"> C4 </td><td class="col1"> 3000; 4.5; 4.2 </td><td class="col2"> <code>$27</code> / 16.5 </td><td class="col3"> <code>$21</code> / 12.7 </td><td class="col4"> 13.82 </td><td class="col5"> 13.74 </td><td class="col6"> 25.0 </td><td class="col7"> 25.0 </td>
+<td class="col0"> C4 </td><td class="col1"> 3000; 4.5; 4.2 </td><td class="col2"> <code>$27</code> / 16.7 </td><td class="col3"> <code>$22</code> / 12.9 </td><td class="col4"> 13.66 </td><td class="col5"> 13.79 </td><td class="col6"> 25.0 </td><td class="col7"> 25.0 </td>
 </tr>
 <tr class="row5">
-<td class="col0"> C5 </td><td class="col1"> 4500; 4.5; 4.2 </td><td class="col2"> <code>$34</code> / 22.0 </td><td class="col3"> <code>$26</code> / 15.3 </td><td class="col4"> 14.08 </td><td class="col5"> 13.77 </td><td class="col6"> 27.0 </td><td class="col7"> 27.0 </td>
+<td class="col0"> C5 </td><td class="col1"> 4500; 4.5; 4.2 </td><td class="col2"> <code>$34</code> / 22.0 </td><td class="col3"> <code>$26</code> / 15.3 </td><td class="col4"> 13.99 </td><td class="col5"> 13.68 </td><td class="col6"> 27.0 </td><td class="col7"> 27.0 </td>
 </tr>
 <tr class="row6">
-<td class="col0"> C6 </td><td class="col1"> 6000; 4.5; 4.2 </td><td class="col2"> <code>$57</code> / 34.8 </td><td class="col3"> <code>$31</code> / 19.8 </td><td class="col4"> 15.28 </td><td class="col5"> 14.97 </td><td class="col6"> 27.0 </td><td class="col7"> 27.0 </td>
+<td class="col0"> C6 </td><td class="col1"> 6000; 4.5; 4.2 </td><td class="col2"> <code>$56</code> / 34.6 </td><td class="col3"> <code>$30</code> / 19.9 </td><td class="col4"> 15.26 </td><td class="col5"> 15.09 </td><td class="col6"> 27.0 </td><td class="col7"> 27.0 </td>
 </tr>
 </table></div>
 <ul>
-<li class="level1"><div class="li"> C7, injection at the speed limiter, within 40 rpm. Original: stops at 7120, returns at 7140. OEM Fast: stops at 7200, returns at 7180.</div>
+<li class="level1"><div class="li"> C7, injection at the speed limiter, within 40 rpm. Original: stops at 7200, returns at 7180. OEM Fast: stops at 7200, returns at 7180.</div>
 </li>
-<li class="level1"><div class="li"> Coil dwell in C1 / C3 / C6: 3.42 / 3.54 / 3.96 ms (original).</div>
+<li class="level1"><div class="li"> Coil dwell in C1 / C3 / C6: 3.69 / 3.3 / 3.98 ms (original).</div>
 </li>
 <li class="level1"><div class="li"> Codes after a minute of level A: 22/P0118, 23/P0113, 44/P0000; depending on what the open MAP and TPS inputs read: 24/P0122, 24/P0123.</div>
 </li>
@@ -1111,16 +1114,16 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 <td class="col0"> A5 relays on after key-on, s: coolant input open / 85 °C </td><td class="col1"> 0.98 / 0.48 </td><td class="col2"> 0.98 / 0.48 </td><td class="col3"> 0.98 / 0.48 </td>
 </tr>
 <tr class="row5">
-<td class="col0"> B1 900 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$18</code> / 10.9 </td><td class="col2"> <code>$18</code> / 10.8 </td><td class="col3"> <code>$16</code> / 10.8 </td>
+<td class="col0"> B1 900 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$18</code> / 10.8 </td><td class="col2"> <code>$18</code> / 10.8 </td><td class="col3"> <code>$16</code> / 10.8 </td>
 </tr>
 <tr class="row6">
-<td class="col0"> B2 3000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$24</code> / 15.8 </td><td class="col2"> <code>$25</code> / 15.8 </td><td class="col3"> <code>$1F</code> / 13.1 </td>
+<td class="col0"> B2 3000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$25</code> / 15.9 </td><td class="col2"> <code>$25</code> / 15.9 </td><td class="col3"> <code>$20</code> / 13.1 </td>
 </tr>
 <tr class="row7">
-<td class="col0"> B3 6000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$45</code> / 31.4 </td><td class="col2"> <code>$49</code> / 31.4 </td><td class="col3"> <code>$30</code> / 21.0 </td>
+<td class="col0"> B3 6000 rpm: longest pass / mean pass, ms </td><td class="col1"> <code>$45</code> / 32.2 </td><td class="col2"> <code>$4D</code> / 32.4 </td><td class="col3"> <code>$30</code> / 21.3 </td>
 </tr>
 <tr class="row8">
-<td class="col0"> B4 relays off after the crank stops, s </td><td class="col1"> 0.62 </td><td class="col2"> 0.62 </td><td class="col3"> 0.61 </td>
+<td class="col0"> B4 relays off after the crank stops, s </td><td class="col1"> 0.61 </td><td class="col2"> 0.61 </td><td class="col3"> 0.61 </td>
 </tr>
 </table></div>
 <div class="table sectionedit65"><table class="inline">
@@ -1130,28 +1133,28 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> C1 </td><td class="col1"> 900; 1.5; 0.75 </td><td class="col2"> <code>$23</code> / 13.8 </td><td class="col3"> <code>$1F</code> / 12.5 </td><td class="col4"> 3.22 </td><td class="col5"> 3.22 </td><td class="col6"> 4.5 </td><td class="col7"> 6.5 </td>
+<td class="col0"> C1 </td><td class="col1"> 900; 1.5; 0.75 </td><td class="col2"> <code>$22</code> / 13.8 </td><td class="col3"> <code>$1F</code> / 12.5 </td><td class="col4"> 3.21 </td><td class="col5"> 3.22 </td><td class="col6"> 6.6 </td><td class="col7"> 6.0 </td>
 </tr>
 <tr class="row2">
-<td class="col0"> C2 </td><td class="col1"> 2000; 2.0; 1.1 </td><td class="col2"> <code>$2E</code> / 18.4 </td><td class="col3"> <code>$29</code> / 16.6 </td><td class="col4"> 4.17 </td><td class="col5"> 4.17 </td><td class="col6"> 21.7 </td><td class="col7"> 21.7 </td>
+<td class="col0"> C2 </td><td class="col1"> 2000; 2.0; 1.1 </td><td class="col2"> <code>$2E</code> / 18.4 </td><td class="col3"> <code>$29</code> / 16.6 </td><td class="col4"> 4.18 </td><td class="col5"> 4.18 </td><td class="col6"> 21.5 </td><td class="col7"> 21.5 </td>
 </tr>
 <tr class="row3">
-<td class="col0"> C3 </td><td class="col1"> 3000; 2.5; 1.5 </td><td class="col2"> <code>$36</code> / 21.7 </td><td class="col3"> <code>$2F</code> / 18.9 </td><td class="col4"> 6.43 </td><td class="col5"> 6.42 </td><td class="col6"> 30.8 </td><td class="col7"> 31.8 </td>
+<td class="col0"> C3 </td><td class="col1"> 3000; 2.5; 1.5 </td><td class="col2"> <code>$37</code> / 21.6 </td><td class="col3"> <code>$2F</code> / 18.9 </td><td class="col4"> 6.43 </td><td class="col5"> 6.42 </td><td class="col6"> 31.5 </td><td class="col7"> 31.0 </td>
 </tr>
 <tr class="row4">
-<td class="col0"> C4 </td><td class="col1"> 3000; 4.5; 4.2 </td><td class="col2"> <code>$35</code> / 21.4 </td><td class="col3"> <code>$2A</code> / 18.0 </td><td class="col4"> 13.74 </td><td class="col5"> 13.27 </td><td class="col6"> 24.7 </td><td class="col7"> 24.7 </td>
+<td class="col0"> C4 </td><td class="col1"> 3000; 4.5; 4.2 </td><td class="col2"> <code>$34</code> / 21.5 </td><td class="col3"> <code>$2B</code> / 18.3 </td><td class="col4"> 13.48 </td><td class="col5"> 13.45 </td><td class="col6"> 24.5 </td><td class="col7"> 24.5 </td>
 </tr>
 <tr class="row5">
-<td class="col0"> C5 </td><td class="col1"> 4500; 4.5; 4.2 </td><td class="col2"> <code>$40</code> / 27.8 </td><td class="col3"> <code>$31</code> / 21.3 </td><td class="col4"> 13.96 </td><td class="col5"> 13.72 </td><td class="col6"> 20.0 </td><td class="col7"> 20.0 </td>
+<td class="col0"> C5 </td><td class="col1"> 4500; 4.5; 4.2 </td><td class="col2"> <code>$40</code> / 27.7 </td><td class="col3"> <code>$32</code> / 21.3 </td><td class="col4"> 13.89 </td><td class="col5"> 13.66 </td><td class="col6"> 20.0 </td><td class="col7"> 20.0 </td>
 </tr>
 <tr class="row6">
-<td class="col0"> C6 </td><td class="col1"> 6000; 4.5; 4.2 </td><td class="col2"> <code>$61</code> / 42.6 </td><td class="col3"> <code>$3F</code> / 26.5 </td><td class="col4"> 15.41 </td><td class="col5"> 15.31 </td><td class="col6"> 25.0 </td><td class="col7"> 25.0 </td>
+<td class="col0"> C6 </td><td class="col1"> 6000; 4.5; 4.2 </td><td class="col2"> <code>$61</code> / 42.4 </td><td class="col3"> <code>$3E</code> / 26.4 </td><td class="col4"> 15.39 </td><td class="col5"> 15.11 </td><td class="col6"> 25.0 </td><td class="col7"> 25.0 </td>
 </tr>
 </table></div>
 <ul>
-<li class="level1"><div class="li"> C7, injection at the speed limiter, within 40 rpm. Original: stops at 6600, returns at 6040. OEM Fast: stops at 6580, returns at 6060.</div>
+<li class="level1"><div class="li"> C7, injection at the speed limiter, within 40 rpm. Original: stops at 6700, returns at 6040. OEM Fast: stops at 6680, returns at 6060.</div>
 </li>
-<li class="level1"><div class="li"> Coil dwell in C1 / C3 / C6: 3.54 / 3.49 / 3.89 ms (original).</div>
+<li class="level1"><div class="li"> Coil dwell in C1 / C3 / C6: 3.64 / 3.43 / 3.99 ms (original).</div>
 </li>
 <li class="level1"><div class="li"> Codes after a minute of level A: 22/P0118, 23/P0113, 44/P0000; depending on what the open MAP and TPS inputs read: 24/P0122, 24/P0123.</div>
 </li>
@@ -1515,7 +1518,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-24T22:05:08+0000">2026/12/24 22:05</time> by <bdi>127.0.0.1</bdi></li>
+<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-24T23:34:43+0000">2026/12/24 23:34</time> by <bdi>127.0.0.1</bdi></li>
 </ul>
 </footer>
 </div>
