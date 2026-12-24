@@ -59,23 +59,32 @@
 <ul class="">
 <li class="level1"><a href="#neon_fcchardware_and_firmware_overview">'95 Neon FCC: hardware and firmware overview</a>
 <ul class="">
-<li class="level2"><a href="#memory_map">Memory map</a></li>
-<li class="level2"><a href="#timers_and_interrupts">Timers and interrupts</a></li>
-<li class="level2"><a href="#start-up_and_recovery">Start-up and recovery</a></li>
-<li class="level2"><a href="#main_loop_and_scheduler">Main loop and scheduler</a></li>
-<li class="level2"><a href="#table_formats">Table formats</a></li>
-<li class="level2"><a href="#rom_checksum">ROM checksum</a></li>
+<li class="level2"><a href="#hardware_and_firmware_architecture">Hardware and firmware architecture</a>
+<ul class="">
+<li class="level3"><a href="#the_controller">The controller</a></li>
+<li class="level3"><a href="#memory_map">Memory map</a></li>
+<li class="level3"><a href="#timers_and_interrupts">Timers and interrupts</a></li>
+<li class="level3"><a href="#start-up_and_recovery">Start-up and recovery</a></li>
+<li class="level3"><a href="#main_loop_and_scheduler">Main loop and scheduler</a></li>
+<li class="level3"><a href="#code_that_never_runs">Code that never runs</a></li>
+<li class="level3"><a href="#table_formats">Table formats</a></li>
+<li class="level3"><a href="#rom_checksum">ROM checksum</a></li>
+</ul>
+</li>
 <li class="level2"><a href="#input_output_map">Input / output map</a>
 <ul class="">
 <li class="level3"><a href="#hc11_timer_pins_port_a">68HC11 timer pins (port A)</a></li>
 <li class="level3"><a href="#a_d_converter_port_e">A/D converter (port E)</a></li>
+<li class="level3"><a href="#discrete_inputs">Discrete inputs</a></li>
+<li class="level3"><a href="#serial_interfaces">Serial interfaces</a></li>
 <li class="level3"><a href="#external_i_o_device_at_0400">External I/O device at $0400</a></li>
-<li class="level3"><a href="#spi_output_driver">SPI output driver</a></li>
-<li class="level3"><a href="#companion_chip_outputs">Companion chip outputs</a></li>
+<li class="level3"><a href="#spi_output_driveroutputdriverbits_003a_pia2_buffer_in_the_original_disassembly">SPI output driver: OutputDriverBits ($003A, PIA2_Buffer in the original disassembly)</a></li>
+<li class="level3"><a href="#companion_chip_outputsoutputbits2_00ee">Companion chip outputs: OutputBits2 ($00EE)</a></li>
+<li class="level3"><a href="#other_outputs_and_supplies">Other outputs and supplies</a></li>
 </ul>
 </li>
 <li class="level2"><a href="#pcm_connector_60_pins">PCM connector (60 pins)</a></li>
-<li class="level2"><a href="#engine_position_and_event_scheduling">Engine position and event scheduling</a></li>
+<li class="level2"><a href="#cross-project_research">Cross-project research</a></li>
 </ul></li>
 </ul>
 </div></div></div>
@@ -87,22 +96,38 @@
 <div class="level1">
 <hr/>
 <p>
-This page and its companions (<a class="wikilink1" data-wiki-id="fcc_calibration" href="fcc_calibration.html" title="fcc_calibration">calibration</a>, <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html" title="fcc_sci">diagnostics and communication</a>, <a class="wikilink1" data-wiki-id="fcc_fault_codes" href="fcc_fault_codes.html" title="fcc_fault_codes">fault codes</a>, <a class="wikilink1" data-wiki-id="fcc_tuning_notes" href="fcc_tuning_notes.html" title="fcc_tuning_notes">engine control and tuning notes</a>) summarise the reverse-engineered, rebuildable firmware source published at <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware">github.com/DDex89/neon-fcc-firmware</a>. The source assembles back into the original ROM images byte for byte, so every statement below can be checked against real code. Statements marked <em>(inferred)</em> come from reading the code and are not yet confirmed on real hardware; the board is potted in soft compound, so probing the CPU pins directly has not been done.
+The 1995 Neon engine controller (“FCC”, 60-pin connector, Motorola 68HC11): what the program looks like inside, what every pin and every bit does. Companion pages: <a class="wikilink1" data-wiki-id="fcc_calibration" href="fcc_calibration.html" title="fcc_calibration">calibration</a>, <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html" title="fcc_editing">editing and your own files</a>, <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html" title="fcc_sci">diagnostics and OBD-II</a>, <a class="wikilink1" data-wiki-id="fcc_fault_codes" href="fcc_fault_codes.html" title="fcc_fault_codes">fault codes</a>, <a class="wikilink1" data-wiki-id="fcc_tuning_notes" href="fcc_tuning_notes.html" title="fcc_tuning_notes">engine control</a>, <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html" title="fcc_findings">errors and surprises of the original</a>.
 </p>
 <p>
-The 1995 Neon controller (“FCC”, Four Cylinder Controller) has a single 60-pin connector. From 1996
-the Neon uses the SBEC III with two 40-pin connectors, which is different hardware and firmware.
+This page is built from the documentation of <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware">neon-fcc-firmware</a>, whose source assembles back into the original ROM images byte for byte. <strong>[code]</strong> read in the program, <strong>[sim]</strong> seen in the simulator, <strong>[inferred]</strong> likely; nothing here has been confirmed on a real controller unless it says so.
 </p>
+<ul>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#hardware_and_firmware_architecture" title="fcc_overview ↵">Hardware and firmware architecture</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#input_output_map" title="fcc_overview ↵">Input / output map</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#pcm_connector_60_pins" title="fcc_overview ↵">PCM connector (60 pins)</a></div>
+</li>
+</ul>
+</div>
+<h2 class="sectionedit2" id="hardware_and_firmware_architecture">Hardware and firmware architecture</h2>
+<div class="level2">
 <p>
-The CPU is a Motorola <strong>68HC11</strong> running in expanded mode. The register layout used by the code
-(OPTION at $1039, INIT at $103D, BPROT at $1035, EEPROM window at $B600) matches the 68HC11 A/E
-family. The program lives in an external (E)EPROM that fills $1200-$FFFF: 60,928 bytes, exactly the
-size of the <code>.bin</code> dumps.
+Statements marked <em>(inferred)</em> come from reading the code and are not yet confirmed on real hardware.
 </p>
 </div>
-<h2 class="sectionedit2" id="memory_map">Memory map</h2>
-<div class="level2">
-<div class="table sectionedit3"><table class="inline">
+<h3 class="sectionedit3" id="the_controller">The controller</h3>
+<div class="level3">
+<p>
+The 1995 Neon controller (“FCC”, Four Cylinder Controller) has a single 60-pin connector. From 1996 the Neon uses the SBEC III with two 40-pin connectors, which is different hardware and firmware.
+</p>
+<p>
+The CPU is a Motorola <strong>68HC11</strong> running in expanded mode. The register layout used by the code (OPTION at $1039, INIT at $103D, BPROT at $1035, EEPROM window at $B600) matches the 68HC11 A/E family. The program lives in an external (E)EPROM that fills $1200-$FFFF: 60,928 bytes, exactly the size of the <code>.bin</code> dumps.
+</p>
+</div>
+<h3 class="sectionedit4" id="memory_map">Memory map</h3>
+<div class="level3">
+<div class="table sectionedit5"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Range </th><th class="col1"> Contents </th>
@@ -145,7 +170,7 @@ size of the <code>.bin</code> dumps.
 </div>
 <h4 id="calibration_header">Calibration header</h4>
 <div class="level4">
-<div class="table sectionedit4"><table class="inline">
+<div class="table sectionedit6"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Address </th><th class="col1"> Meaning </th>
@@ -164,10 +189,10 @@ size of the <code>.bin</code> dumps.
 <td class="col0"> <code>$B807-$B80B</code> </td><td class="col1"> RFI number and revision </td>
 </tr>
 <tr class="row5">
-<td class="col0"> <code>$B811</code> </td><td class="col1"> Configuration flags: bit 7 A/C, bit 6 EGR, bit 5 automatic transmission, bit 2 alarm disable, bit 1 early TPS transient fuel </td>
+<td class="col0"> <code>$B811</code> </td><td class="col1"> Configuration flags: bit 7 A/C test also switches a fan relay, bit 6 marks a car with EGR (never read), bit 5 automatic transmission, bit 2 theft alarm off, bit 1 no MAP enrichment with a closed throttle </td>
 </tr>
 <tr class="row6">
-<td class="col0"> <code>$B812</code> </td><td class="col1"> Configuration flags 2 (bit 4 transient fuel, bit 6 O2) </td>
+<td class="col0"> <code>$B812</code> </td><td class="col1"> Configuration flags 2: bit 5 second hardware variant (Sebring / Avenger), bit 6 A/C pressure sensor and second fan relay, bit 7 no secondary air monitor </td>
 </tr>
 <tr class="row7">
 <td class="col0"> <code>$B813-$B816</code> </td><td class="col1"> CCD bus configuration </td>
@@ -177,17 +202,15 @@ size of the <code>.bin</code> dumps.
 </tr>
 </table></div>
 <p>
-See also the input / output map, the connector pinout and
-<a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html" title="fcc_sci">diagnostics</a>.
+See also the <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#input_output_map" title="fcc_overview">input / output map</a>, the <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#pcm_connector_60_pins" title="fcc_overview">connector pinout</a> and <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html#diagnostics_and_communication" title="fcc_sci">diagnostics</a>.
 </p>
 </div>
-<h2 class="sectionedit5" id="timers_and_interrupts">Timers and interrupts</h2>
-<div class="level2">
+<h3 class="sectionedit7" id="timers_and_interrupts">Timers and interrupts</h3>
+<div class="level3">
 <p>
-The timer runs at E-clock / 4. With the usual 8 <abbr title="Megahertz">MHz</abbr> crystal (2 <abbr title="Megahertz">MHz</abbr> E-clock) one TCNT tick is
-<strong>2 us</strong> and the counter wraps every 131 ms.
+The timer runs at E-clock / 4. With the usual 8 <abbr title="Megahertz">MHz</abbr> crystal (2 <abbr title="Megahertz">MHz</abbr> E-clock) one TCNT tick is <strong>2 us</strong> and the counter wraps every 131 ms.
 </p>
-<div class="table sectionedit6"><table class="inline">
+<div class="table sectionedit8"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Vector </th><th class="col1"> Handler </th><th class="col2"> Use </th>
@@ -231,38 +254,29 @@ The timer runs at E-clock / 4. With the usual 8 <abbr title="Megahertz">MHz</abb
 </tr>
 </table></div>
 <p>
-Reset sets TCTL2 = $1A (IC1 on rising edges, IC2 and IC3 on falling edges) and TCTL1 = $2A (OC3, OC4
-and OC5 clear their pins on compare; OC2 is disconnected from its pin).
+Reset sets TCTL2 = $1A (IC1 on rising edges, IC2 and IC3 on falling edges) and TCTL1 = $2A (OC3, OC4 and OC5 clear their pins on compare; OC2 is disconnected from its pin).
 </p>
 <p>
-The register names in the original disassembly (inherited from the turbo SMEC) call OC3 and OC4
-injector drivers and OC2 “wastegate”. On the FCC the coils use OC3/OC5 directly, while the four
-injectors are timed by the external I/O device (see <a class="wikilink1" data-wiki-id="fcc_tuning_notes" href="fcc_tuning_notes.html" title="fcc_tuning_notes">engine_control.md</a>).
+The register names in the original disassembly (inherited from the turbo SMEC) call OC3 and OC4 injector drivers and OC2 “wastegate”. On the FCC the coils use OC3/OC5 directly, while the four injectors are timed by the external I/O device (see <a class="wikilink1" data-wiki-id="fcc_tuning_notes" href="fcc_tuning_notes.html#engine_position_and_event_scheduling" title="fcc_tuning_notes">engine_control.md</a>).
 </p>
 </div>
-<h2 class="sectionedit7" id="start-up_and_recovery">Start-up and recovery</h2>
-<div class="level2">
+<h3 class="sectionedit9" id="start-up_and_recovery">Start-up and recovery</h3>
+<div class="level3">
 <p>
-<code>ResetInterrupt</code> programs the HC11 system registers within the first 64 cycles, as the HC11
-requires for the protected registers. It then checks whether RAM survived:
+<code>ResetInterrupt</code> programs the HC11 system registers within the first 64 cycles, as the HC11 requires for the protected registers. It then checks whether RAM survived:
 </p>
 <ul>
-<li class="level1"><div class="li"> <code>CountRamValuesFrom05to38</code> sums the RAM that holds adaptive memory, fault codes and learned values</div>
+<li class="level1"><div class="li"> <code>CountRamValuesFrom05to38</code> sums the RAM that holds adaptive memory, fault codes and learned values ($0005-$0036 and $0100-$014D);</div>
 </li>
-</ul>
-<p>
-($0005-$0036 and $0100-$014D);
-</p>
-<ul>
-<li class="level1"><div class="li"> if the sum matches the stored copy, RESET generates the marker <code>$AAA5</code> and selects warm retention;</div>
+<li class="level1"><div class="li"> if the sum matches the stored copy, RESET generates the <code>$AAA5</code> marker and selects warm start (retained data);</div>
 </li>
 <li class="level1"><div class="li"> otherwise RAM is cleared and default values are loaded (cold start).</div>
 </li>
 </ul>
 <p>
-The <code>Trap_*</code> stubs record a cause in <code>BYTE00</code> and use a separate recovery path: warm retention requires the existing <code>$AAA5</code> marker, without recomputing the sum. The main loop writes this marker; key-off publishes the actual sum (maximum <code>$7F80</code>). A normal RESET with the marker selects cold defaults. COP and clock monitor have separate reset vectors into Trap. The trap's <code>TSX; LDD $08,X</code> does not read the complete saved PC from a standard interrupt frame. See <a href="https://github.com/DDex89/neon-fcc-firmware/blob/f4a3976f4b8af1babd5b2150606e732004eec4a3/docs/en/reset-retention-audit.md">source audit</a>.
+The <code>Trap_*</code> stubs record a cause in <code>TrapCause</code> and use a separate recovery path: only an existing <code>$AAA5</code> marker selects warm retention, without recalculating the sum. The main loop writes this marker; key-off publishes the actual sum (maximum <code>$7F80</code>). A normal RESET with <code>$AAA5</code> therefore selects cold defaults. COP and clock monitor use their own reset vectors into the trap path. The trap's <code>TSX; LDD $08,X</code> does not read the complete saved PC in a standard HC11 interrupt frame; reset-type sources have no ordinary interrupt frame. See the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/f4a3976f4b8af1babd5b2150606e732004eec4a3/docs/en/reset-retention-audit.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/f4a3976f4b8af1babd5b2150606e732004eec4a3/docs/en/reset-retention-audit.md">source audit</a>.
 </p>
-<div class="table sectionedit8"><table class="inline">
+<div class="table sectionedit10"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Cause bit </th><th class="col1"> Trap </th>
@@ -294,49 +308,36 @@ The <code>Trap_*</code> stubs record a cause in <code>BYTE00</code> and use a se
 </tr>
 </table></div>
 </div>
-<h2 class="sectionedit9" id="main_loop_and_scheduler">Main loop and scheduler</h2>
-<div class="level2">
+<h3 class="sectionedit11" id="main_loop_and_scheduler">Main loop and scheduler</h3>
+<div class="level3">
 <p>
-<code>MainProgramLoop</code> runs once every <strong>$1500 ticks = 10.75 ms</strong>. That is the “x 11 ms” unit that
-appears in many calibration constants.
+<code>MainProgramLoop</code> is meant to run once every <strong>$1500 ticks = 10.75 ms</strong>. If a pass takes longer the next one starts at once, and that is the normal case: 11.5 ms (B4CC) or 14 ms (other bases) at idle and 35 or 44 ms at 6000 rpm in the simulator (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#processor_load" title="fcc_findings">processor load</a>). That is the “x 11 ms” unit that appears in many calibration constants.
 </p>
 <ol>
-<li class="level1"><div class="li"> <code>MainSubLoop</code> runs on every pass: COP watchdog kick, heartbeat on $0409, period measurements,</div>
+<li class="level1"><div class="li"> <code>MainSubLoop</code> runs on every pass: COP watchdog kick, heartbeat on $0409, period measurements, A/D of battery voltage, TPS and cruise switches, throttle and baro logic, cranking fuel, and further always-run tasks.</div>
+</li>
+<li class="level1"><div class="li"> Then at most <strong>one</strong> of the eight sub-loops <code>SubLoopA</code>..<code>SubLoopH</code> runs. Their request bits are in RAM $0150; the lowest pending bit is served and cleared. Slow tasks (temperature sensors, diagnostics …) are spread this way. <code>IncrementLoopCounters_MM</code> sets request bit n each time bit n of <code>Counter_MainLoop</code> changes from 0 to 1, so sub-loop A runs every 2 passes (21.5 ms), B every 4, and so on up to H every 256 passes (2.75 s). [code]</div>
+</li>
+<li class="level1"><div class="li"> The loop measures how long the pass took (RAM $0455, worst case in $0454) and waits until TCNT reaches the next 10.75 ms slot.</div>
 </li>
 </ol>
 <p>
-A/D of battery voltage, TPS and cruise switches, throttle and baro logic, cranking fuel, and
-further always-run tasks.
-</p>
-<ol>
-<li class="level1"><div class="li"> Then at most <strong>one</strong> of the eight sub-loops <code>SubLoopA</code>..<code>SubLoopH</code> runs. Their request bits are in</div>
-</li>
-</ol>
-<p>
-RAM $0150; the lowest pending bit is served and cleared. Slow tasks (temperature sensors,
-diagnostics …) are spread this way. <code>IncrementLoopCounters_MM</code> sets request bit n each time bit n
-of <code>Counter_MainLoop</code> changes from 0 to 1, so sub-loop A runs every 2 passes (21.5 ms), B every 4,
-and so on up to H every 256 passes (2.75 s). [code]
-</p>
-<ol>
-<li class="level1"><div class="li"> The loop measures how long the pass took (RAM $0455, worst case in $0454) and waits until TCNT</div>
-</li>
-</ol>
-<p>
-reaches the next 10.75 ms slot.
-</p>
-<p>
-Time-critical work (fuel and spark scheduling relative to crankshaft position, knock sampling, coil
-dwell) runs in the interrupt handlers, not in the main loop.
+Time-critical work (fuel and spark scheduling relative to crankshaft position, knock sampling, coil dwell) runs in the interrupt handlers, not in the main loop. The way from the sensors to the outputs, with the order of all routines, is on the page <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/data_flow.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/data_flow.md">data_flow.md</a>.
 </p>
 </div>
-<h2 class="sectionedit10" id="table_formats">Table formats</h2>
-<div class="level2">
+<h3 class="sectionedit12" id="code_that_never_runs">Code that never runs</h3>
+<div class="level3">
+<p>
+In B4CC 3,559 of 20,018 instructions (8,829 bytes) are not reached from any vector: the OBD-II monitors, purge control, cylinder trims, the variable rev limit and some sensor checks. The factory code bases call them. The list is in <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/code_map.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/code_map.md">code_map.md</a>.
+</p>
+</div>
+<h3 class="sectionedit13" id="table_formats">Table formats</h3>
+<div class="level3">
 <p>
 Almost all calibration data uses two formats.
 </p>
 </div>
-<h4 id="d_curves_point-slope_lookup4bytetable_fa9d">2D curves, "point-slope" (''Lookup4ByteTable'', $FA9D)</h4>
+<h4 id="d_curves_point-slope_lookup4bytetable_fa9d">2D curves, "point-slope" (Lookup4ByteTable, $FA9D)</h4>
 <div class="level4">
 <pre class="code">count n
 x0, y0, slope0_hi, slope0_lo
@@ -344,48 +345,39 @@ x1, y1, slope1_hi, slope1_lo
 ...
 x(n-1), y(n-1)            ; last point has no slope</pre>
 <p>
-For an input x below x0 the result is y0. Otherwise the routine finds the segment x_i ⇐ x &lt; x_(i+1)
-and returns <code>y_i + (x - x_i) * slope_i / 256</code>. The slope is stored rather than computed, so editing
-a y value without updating the slope gives a wrong curve. MP Tune recalculates slopes automatically.
+For an input x below x0 the result is y0. Otherwise the routine finds the segment x_i ⇐ x &lt; x_(i+1) and returns <code>y_i + (x - x_i) * slope_i / 256</code>. The slope is stored rather than computed, so editing a y value without updating the slope gives a wrong curve. MP Tune recalculates slopes automatically.
 </p>
 </div>
-<h4 id="d_maps_lookup3dtableroutine_2_b437">3D maps (''Lookup3DTableRoutine_2'', $B437)</h4>
+<h4 id="d_maps_lookup3dtableroutine_2_b437">3D maps (Lookup3DTableRoutine_2, $B437)</h4>
 <div class="level4">
 <pre class="code">rows, cols, sign          ; sign: $00 unsigned, $80/$FF signed
 rows x cols bytes, row by row</pre>
 <p>
-The two inputs are 0-255 coordinates produced by transfer curves: for example <code>RPMSCL</code> turns engine
-RPM into the column coordinate and <code>MAPHI</code> turns MAP into the row coordinate. The coordinate is
-spread evenly over the (cols-1) and (rows-1) intervals and the four surrounding cells are
-interpolated bilinearly. So the RPM and MAP breakpoints of a map are defined by its transfer curve,
-not by the map itself. Changing <code>RPMSCL</code> moves every map that uses it.
+The two inputs are 0-255 coordinates produced by transfer curves: for example <code>RPMSCL</code> turns engine RPM into the column coordinate and <code>MAPHI</code> turns MAP into the row coordinate. The coordinate is spread evenly over the (cols-1) and (rows-1) intervals and the four surrounding cells are interpolated bilinearly. So the RPM and MAP breakpoints of a map are defined by its transfer curve, not by the map itself. Changing <code>RPMSCL</code> moves every map that uses it.
 </p>
 </div>
-<h2 class="sectionedit11" id="rom_checksum">ROM checksum</h2>
-<div class="level2">
-<p>
-<code>CaculateChecksum</code> ($56E7) adds every byte of $1200-$B5FF and $B800-$FFFF (8-bit sum, skipping the
-EEPROM window). The result must equal the byte at <strong>$B805</strong>, the last byte of the part number. On a
-mismatch the routine reports fault code 53 (internal controller failure). In both images in this
-repository that fault descriptor is disabled (flag bit 7 clear, see <a class="wikilink1" data-wiki-id="fcc_fault_codes" href="fcc_fault_codes.html" title="fcc_fault_codes">fault_codes.md</a>), so
-nothing is stored and the engine runs normally. In the factory images (B559, B4F3 and B4C2)
-the same descriptor (at $D4F9 in B559) is enabled, so a wrong sum does store code 53.
-</p>
-<p>
-Anyone who changes the calibration should fix the sum with a spare byte. Factory images keep $FF50
-at $FF for this. Some images edited with MP Tune that were examined for this project do not pass
-this test, so check the sum after using any editor.
-</p>
-</div>
-<h2 class="sectionedit12" id="input_output_map">Input / output map</h2>
-<div class="level2">
-<p>
-Reconstructed from the code: register accesses, A/D conversion sequences, the actuator tests and the routines that drive each output bit. <strong>[code]</strong> follows directly from the code, <strong>[inferred]</strong> is likely but not yet confirmed on the board.
-</p>
-</div>
-<h3 class="sectionedit13" id="hc11_timer_pins_port_a">68HC11 timer pins (port A)</h3>
+<h3 class="sectionedit14" id="rom_checksum">ROM checksum</h3>
 <div class="level3">
-<div class="table sectionedit14"><table class="inline">
+<p>
+<code>CaculateChecksum</code> ($56E7) adds every byte of $1200-$B5FF and $B800-$FFFF (8-bit sum, skipping the EEPROM window). The result must equal the byte at <strong>$B805</strong>, the last byte of the part number. On a mismatch the routine reports fault code 53 (internal controller failure). In both images in this repository that fault descriptor is disabled (flag bit 7 clear, see <a class="wikilink1" data-wiki-id="fcc_fault_codes" href="fcc_fault_codes.html#fault_codes" title="fcc_fault_codes">fault_codes.md</a>), so nothing is stored and the engine runs normally. In the factory images (B559, B4F3 and B4C2) the same descriptor (at $D4F9 in B559) is enabled, so a wrong sum does store code 53.
+</p>
+<p>
+Anyone who changes the calibration should fix the sum with a spare byte. Factory images keep $FF50 at $FF for this. Some images edited with MP Tune that were examined for this project do not pass this test, so check the sum after using any editor.
+</p>
+<hr/>
+</div>
+<h2 class="sectionedit15" id="input_output_map">Input / output map</h2>
+<div class="level2">
+<p>
+Reconstructed from the code: register accesses, A/D conversion sequences, the actuator tests (<code>ATM_*</code>, each drives one output) and the routines that drive each output bit. The <strong>Pin</strong> column is the 60-pin PCM connector (<a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#pcm_connector_60_pins" title="fcc_overview">pinout</a>, from the 1995 Neon wiring diagram, supplied by the project owner). Confidence: <strong>[code]</strong> = follows directly from the code, <strong>[inferred]</strong> = likely, still to be confirmed on the board. The internal wiring from a connector pin to the HC11 pin is not traced, so a link between a connector pin and an HC11 pin is never better than [inferred].
+</p>
+<p>
+The controller has three groups of I/O: the HC11's own pins, an <strong>SPI output driver</strong> for relays and solenoids, and an <strong>I/O companion chip</strong> reached over the same SPI port. The companion chip handles the CCD bus, the idle air stepper, the lamps and the switch inputs; see <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html#companion_chip_link_and_ccd_bus" title="fcc_sci">ccd_and_link.md</a>.
+</p>
+</div>
+<h3 class="sectionedit16" id="hc11_timer_pins_port_a">68HC11 timer pins (port A)</h3>
+<div class="level3">
+<div class="table sectionedit17"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> HC11 pin </th><th class="col1"> Function </th><th class="col2"> Use </th><th class="col3"> Pin </th><th class="col4 leftalign"> </th>
@@ -401,13 +393,13 @@ Reconstructed from the code: register accesses, A/D conversion sequences, the ac
 <td class="col0"> PA2 </td><td class="col1"> IC1 </td><td class="col2"> Crank sensor, rising edges: main engine event </td><td class="col3"> 25 </td><td class="col4"> [code] </td>
 </tr>
 <tr class="row4">
-<td class="col0"> PA3 </td><td class="col1"> OC5 </td><td class="col2"> Ignition coil driver (ATM test <code>$01</code>) </td><td class="col3"> 21 or 1 </td><td class="col4"> [code] </td>
+<td class="col0"> PA3 </td><td class="col1"> OC5 </td><td class="col2"> Ignition coil of cylinders 1 and 4 (ATM test <code>$01</code>) </td><td class="col3"> 21 </td><td class="col4"> [code], cylinders and pin [inferred] </td>
 </tr>
 <tr class="row5">
 <td class="col0"> PA4 </td><td class="col1"> OC4 </td><td class="col2"> Knock window timer; also forced high at the start of an ISO 9141 session </td><td class="col3"> — </td><td class="col4"> [code] </td>
 </tr>
 <tr class="row6">
-<td class="col0"> PA5 </td><td class="col1"> OC3 </td><td class="col2"> Ignition coil driver (ATM test <code>$02</code>) </td><td class="col3"> 1 or 21 </td><td class="col4"> [code] </td>
+<td class="col0"> PA5 </td><td class="col1"> OC3 </td><td class="col2"> Ignition coil of cylinders 2 and 3 (ATM test <code>$02</code>) </td><td class="col3"> 1 </td><td class="col4"> [code], cylinders and pin [inferred] </td>
 </tr>
 <tr class="row7">
 <td class="col0"> PA6 </td><td class="col1"> OC2 / output </td><td class="col2"> Intake air temperature sensor pull-up range: set selects the cold range (table <code>TMPTL1</code>), clear the hot range (<code>TMPTL2</code>); switched by <code>CheckAndFilterChargeTempSensor_SM</code> </td><td class="col3"> — </td><td class="col4"> [code] </td>
@@ -417,17 +409,15 @@ Reconstructed from the code: register accesses, A/D conversion sequences, the ac
 </tr>
 </table></div>
 <p>
-Which OC pin drives coil #1 (pin 21) and which drives coil #2 (pin 1) is not known yet.
+The cylinder pairs follow from the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md">simulator</a>: with the crank and cam pattern of the Chrysler chart PA3 fires at the dead centres of cylinders 1 and 4. The pins assume that Chrysler's coil #1 is the one of cylinders 1 and 4.
 </p>
 </div>
-<h3 class="sectionedit15" id="a_d_converter_port_e">A/D converter (port E)</h3>
+<h3 class="sectionedit18" id="a_d_converter_port_e">A/D converter (port E)</h3>
 <div class="level3">
 <p>
-Two scan modes are used: <code>ADCTL = $10</code> converts AN0-AN3, <code>ADCTL = $14</code> converts AN4-AN7. AN4 and AN5
-are each fed by a 4-to-1 analog multiplexer; bits 0-1 of I/O register <code>$0400</code> select the input of
-both at once. Results are stored as 16-bit pairs (ADR1:ADR2 and ADR3:ADR4).
+Two scan modes are used: <code>ADCTL = $10</code> converts AN0-AN3, <code>ADCTL = $14</code> converts AN4-AN7. AN4 and AN5 are each fed by a 4-to-1 analog multiplexer; bits 0-1 of I/O register <code>$0400</code> select the input of both at once. Results are stored as 16-bit pairs (ADR1:ADR2 and ADR3:ADR4).
 </p>
-<div class="table sectionedit16"><table class="inline">
+<div class="table sectionedit19"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Channel </th><th class="col1"> Signal </th><th class="col2"> Stored in </th><th class="col3"> Pin </th><th class="col4 leftalign"> </th>
@@ -452,7 +442,7 @@ both at once. Results are stored as 16-bit pairs (ADR1:ADR2 and ADR3:ADR4).
 <td class="col0"> AN4, select <code>01</code> </td><td class="col1"> Read but never used </td><td class="col2"> <code>AnalogMux01_AN4</code> ($016E) </td><td class="col3"> ? </td><td class="col4"> [code] </td>
 </tr>
 <tr class="row7">
-<td class="col0"> AN4, select <code>10</code> </td><td class="col1"> ASD relay output voltage, checked against battery voltage (fault code 42) and used for the injector supply </td><td class="col2"> <code>AsdOutputVolts</code> ($0170) </td><td class="col3"> 42 </td><td class="col4"> [inferred] </td>
+<td class="col0"> AN4, select <code>10</code> </td><td class="col1"> Fuel level sensor, evaluated relative to the battery voltage. High voltage = tank empty (5013113: low voltage), see <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#fuel_level" title="fcc_overview">below</a> </td><td class="col2"> <code>FuelLevelVolts</code> ($0170) </td><td class="col3"> 13 </td><td class="col4"> [code] use, [inferred] signal and pin </td>
 </tr>
 <tr class="row8">
 <td class="col0"> AN4, select <code>11</code> </td><td class="col1"> Read but never used </td><td class="col2"> <code>AnalogMux11_AN4</code> ($0172) </td><td class="col3"> ? </td><td class="col4"> [code] </td>
@@ -476,14 +466,85 @@ both at once. Results are stored as 16-bit pairs (ADR1:ADR2 and ADR3:ADR4).
 <td class="col0"> AN7 </td><td class="col1"> Speed control switches (one resistor ladder) </td><td class="col2"> <code>CruiseControlSwitchStateAnalog</code> ($0175) </td><td class="col3"> 31 </td><td class="col4"> [code] </td>
 </tr>
 </table></div>
+</div>
+<h4 id="fuel_level">Fuel level</h4>
+<div class="level4">
 <p>
-The fuel level sensor (pin 13) is not used anywhere in the code. If it is wired to the controller,
-the likely places are the two AN4 inputs that are read but never used.
+Until 24 December 2026 this page called the input “ASD relay output voltage”. That was wrong. What the code does with it fits only the fuel level sensor: its three faults are the three fuel level faults of flash code 42 (voltage too low, voltage too high, no change over miles), the last one counts speed sensor pulses, and a “high” value blocks the OBD-II monitors, which is what a nearly empty tank does. The voltage behind the ASD relay is read as a digital signal, bit 4 of the <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#external_i_o_device_at_0400" title="fcc_overview">I/O device</a>.
+</p>
+<div class="table sectionedit20"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> At 14.1 V battery </th><th class="col1"> Neon (16 images) </th><th class="col2"> 5013113 (Sebring, Avenger; CONFIG2 bit 5) </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> Valid range </td><td class="col1"> 0.33 to 3.31 V </td><td class="col2"> 0.60 to 3.86 V </td>
+</tr>
+<tr class="row2">
+<td class="col0"> Tank nearly empty: <code>SystemStatusFlags</code> bit 5, no OBD-II monitor runs (B559, B4F3, B4C2) </td><td class="col1"> above 3.14 V </td><td class="col2"> <strong>below</strong> 2.80 V </td>
+</tr>
+<tr class="row3">
+<td class="col0"> Enough fuel again </td><td class="col1"> below 3.11 V </td><td class="col2"> above 2.86 V </td>
+</tr>
+</table></div>
+<p>
+All limits move with the battery voltage, because the sensor is fed from it. The faults for the voltage range are disabled in the calibration, only “no change over miles” is active: 22 x 65536 speed pulses, 180 miles with a nearly empty tank and an unchanged reading. On a Neon image 0 V means a full tank and stores nothing. For a test bench: 1 to 2.5 V, with 5013113 3.4 V.
 </p>
 </div>
-<h3 class="sectionedit17" id="external_i_o_device_at_0400">External I/O device at $0400</h3>
+<h3 class="sectionedit21" id="discrete_inputs">Discrete inputs</h3>
 <div class="level3">
-<div class="table sectionedit18"><table class="inline">
+<div class="table sectionedit22"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Input </th><th class="col1"> Where the code reads it </th><th class="col2"> Pin </th><th class="col3 leftalign"> </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> Switch byte from the companion chip (reply decoded as register <code>$48</code>) </td><td class="col1"> <code>SwitchInputs</code> ($00ED). <strong>Bit 5: gear switch</strong>, set with a gear engaged: only read with CONFIG bit 5 (automatic), selects the gear tables of idle and spark, speed control and the lock-up need it. <strong>Bit 6: brake</strong>, set with the pedal pressed: it switches speed control off, starts the self-calibration of the lowest throttle value on deceleration and arms the stuck throttle check. <strong>Bit 7: power steering pressure switch</strong>: debounced, adds idle air, fault P0551 </td><td class="col2"> 50 (bit 5), 32 (bit 6), 56 (bit 7) </td><td class="col3"> bits [code], pins [inferred] </td>
+</tr>
+<tr class="row2">
+<td class="col0"> Second input word from the companion chip (reply decoded as register <code>$50</code>) </td><td class="col1"> <code>LinkInputWordHi/Lo</code> ($00F0/$00F1); bits 0 and 3 confirm <code>OutputBits2</code> bits 0 and 3 during the key-off O2 heater test </td><td class="col2"> ? </td><td class="col3"> [code] </td>
+</tr>
+<tr class="row3">
+<td class="col0"> <code>$0409</code> bit 1 </td><td class="col1"> Alternate speed control switch input, used when CONFIG2 bit 5 is set </td><td class="col2"> ? </td><td class="col3"> [code] </td>
+</tr>
+<tr class="row4">
+<td class="col0"> <code>$0409</code> bit 2 </td><td class="col1"> A/C request switch, debounced in <code>DebounceAcAndPowerSteeringSwitches_SM</code> (polarity set by CONFIG2 bit 5); without a request <code>BitFlags67</code> bit 2 is set and the clutch opens </td><td class="col2"> 33 </td><td class="col3"> [code], pin [inferred] </td>
+</tr>
+<tr class="row5">
+<td class="col0"> <code>$040E</code> bit 0 </td><td class="col1"> Copied to <code>BitFlags67</code> bit 1, which nothing reads </td><td class="col2"> ? </td><td class="col3"> [code] </td>
+</tr>
+<tr class="row6">
+<td class="col0"> <code>$040E</code> bit 3 </td><td class="col1"> Diagnostic line comparator: 0 = an ISO 9141 tester holds the K-line high. Then the DRB commands are not received (<code>GearLeanBankFlags049E</code> bit 0) and the ISO start is watched </td><td class="col2"> 9 </td><td class="col3"> [code], meaning confirmed in the simulator </td>
+</tr>
+<tr class="row7">
+<td class="col0"> <code>$0400</code> bit 6 </td><td class="col1"> Ignition switch: 1 = key off, starts the shutdown (<code>GetControlFeedback_DetermineIfShutdownRequired_MM</code>) </td><td class="col2"> ? </td><td class="col3"> [code] </td>
+</tr>
+</table></div>
+<p>
+Bits 0-4 of <code>SwitchInputs</code> are never read, so the reverse lamp sense (pin 55) has no use in this code.
+</p>
+</div>
+<h3 class="sectionedit23" id="serial_interfaces">Serial interfaces</h3>
+<div class="level3">
+<div class="table sectionedit24"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Interface </th><th class="col1"> Use </th><th class="col2"> Pin </th><th class="col3 leftalign"> </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> SCI (PD0/PD1) </td><td class="col1"> Diagnostic link: DRB protocol (7812.5 / 62500 baud), ISO 9141 (10.4 kbaud), code download. See <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html#diagnostics_and_communication" title="fcc_sci">diagnostics.md</a> </td><td class="col2"> 9 RX, 30 TX </td><td class="col3"> [code] </td>
+</tr>
+<tr class="row2">
+<td class="col0"> SPI (PD2-PD5) </td><td class="col1"> Master, CPHA = 1, 1 <abbr title="Megahertz">MHz</abbr> (<code>SPCR = $54</code>). Shared by the SPI output driver (chip select <code>$0403</code> bit 2) and the companion chip (handshake on <code>$0400</code> bit 3 and <code>$0402</code> bit 3, PD5 as frame select) </td><td class="col2"> — </td><td class="col3"> [code] </td>
+</tr>
+</table></div>
+</div>
+<h3 class="sectionedit25" id="external_i_o_device_at_0400">External I/O device at $0400</h3>
+<div class="level3">
+<div class="table sectionedit26"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Register </th><th class="col1"> Bits </th><th class="col2"> Use </th><th class="col3 leftalign"> </th>
@@ -493,7 +554,7 @@ the likely places are the two AN4 inputs that are read but never used.
 <td class="col0"> <code>$0400</code> (write) </td><td class="col1"> 0-1 </td><td class="col2"> Select for the AN4 / AN5 analog multiplexers </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row2">
-<td class="col0 leftalign"> </td><td class="col1"> 2 </td><td class="col2"> Output driven by ATM test <code>$0D</code>, latched by a pulse on <code>$0402</code> bit 2 </td><td class="col3"> [code], output unknown </td>
+<td class="col0 leftalign"> </td><td class="col1"> 2 </td><td class="col2"> Generator field driver (<code>TurnAlternatorOn</code> / <code>TurnAlternatorOff</code>, ATM test <code>$0D</code>), latched by a pulse on <code>$0402</code> bit 2. The same bit reads back the state: <code>CheckGeneratorFieldFeedback_SM</code> compares it (code 41) </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row3">
 <td class="col0 leftalign"> </td><td class="col1"> 7 </td><td class="col2"> Coolant sensor pull-up range: set selects the cold range (<code>TMPTL1</code>), clear the hot range (<code>TMPTL2</code>); switched after four readings beyond $40 / $DC </td><td class="col3"> [code] </td>
@@ -502,13 +563,13 @@ the likely places are the two AN4 inputs that are read but never used.
 <td class="col0"> <code>$0400</code> (read) </td><td class="col1"> 3 </td><td class="col2"> Companion chip ready: every link byte waits for this bit to clear </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row5">
-<td class="col0 leftalign"> </td><td class="col1"> 4 </td><td class="col2"> Injector driver status, checked before each injection command </td><td class="col3"> [code] </td>
+<td class="col0 leftalign"> </td><td class="col1"> 4 </td><td class="col2"> 1 = voltage behind the ASD relay (supply of coils and injectors). 0 with the engine running stores the ASD relay fault; without it no injector check is made </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row6">
-<td class="col0 leftalign"> </td><td class="col1"> 6 </td><td class="col2"> Read by the shutdown routine </td><td class="col3"> [code] </td>
+<td class="col0 leftalign"> </td><td class="col1"> 6 </td><td class="col2"> 1 = key off </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row7">
-<td class="col0"> <code>$0401</code> (read) </td><td class="col1 leftalign"> </td><td class="col2"> Status read by the tachometer test and the injector driver check </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$0401</code> (read) </td><td class="col1"> 4-7 </td><td class="col2"> Injector outputs that are on; the driver check waits for all to be off </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row8">
 <td class="col0"> <code>$0402</code> </td><td class="col1"> 2 </td><td class="col2"> Strobe for <code>$0400</code> bit 2 </td><td class="col3"> [code] </td>
@@ -538,27 +599,28 @@ the likely places are the two AN4 inputs that are read but never used.
 <td class="col0 leftalign"> </td><td class="col1"> 1, 2 (read) </td><td class="col2"> Inputs, see above </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row17">
-<td class="col0"> <code>$040E</code> (read) </td><td class="col1"> 0, 3 </td><td class="col2"> Status bits read by the ISO 9141 routines </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$040E</code> (read) </td><td class="col1"> 0, 3 </td><td class="col2"> Inputs, see above </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row18">
-<td class="col0"> <code>$0410</code> </td><td class="col1 leftalign"> </td><td class="col2"> Injector command: <code>$04</code> hands the latest pulse widths to the injector timers </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$0410</code> </td><td class="col1"> 1 </td><td class="col2"> Event “ignition coil current reached”, cleared by writing 1 after each spark. If it is missing (above 8.1 V, below 4480 rpm, steady speed), a coil fault of that pair is counted </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row19">
-<td class="col0"> <code>$0424</code>, <code>$0428</code>, <code>$042C</code>, <code>$0430</code> </td><td class="col1"> 16 bit </td><td class="col2"> Injector pulse width, cylinders 1, 2, 3, 4 (microseconds); pins 4, 23, 3, 24 </td><td class="col3"> [code] </td>
+<td class="col0 leftalign"> </td><td class="col1"> 2 </td><td class="col2"> Event “injector turn-off seen” (flyback), cleared by writing 1 when a pulse longer than 0.5 ms starts. If it is missing once all injectors are off, the injector driver fault (code 27) is counted </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row20">
+<td class="col0"> <code>$0424</code>, <code>$0428</code>, <code>$042C</code>, <code>$0430</code> </td><td class="col1"> 16 bit </td><td class="col2"> Injector pulse width, cylinders 1, 2, 3, 4; pins 4, 23, 3, 24. Writing starts the pulse, reading returns the time that is left </td><td class="col3"> [code], unit 4 us [inferred] </td>
+</tr>
+<tr class="row21">
 <td class="col0"> <code>$0404</code>-<code>$0408</code>, <code>$040A</code>-<code>$040D</code>, <code>$040F</code> </td><td class="col1 leftalign"> </td><td class="col2"> Set once by <code>InitPeripheralRegisters</code> ($0407 = $1B, $040D = $33, …); meaning not known without the device's documentation </td><td class="col3 leftalign"> </td>
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit19" id="spi_output_driver">SPI output driver</h3>
+<h3 class="sectionedit27" id="spi_output_driveroutputdriverbits_003a_pia2_buffer_in_the_original_disassembly">SPI output driver: OutputDriverBits ($003A, PIA2_Buffer in the original disassembly)</h3>
 <div class="level3">
 <p>
-<code>SendOutputDriverByte</code> ($5A29) pulls <code>$0403</code> bit 2 low, shifts this byte out over SPI and stores
-the byte shifted back in (<code>OutputDriverStatus</code>), which is the driver's fault status. This behaviour
-matches an octal serial low-side switch with diagnostics. [code]
+<code>SendOutputDriverByte</code> ($5A29) pulls <code>$0403</code> bit 2 low, shifts this byte out over SPI and stores the byte shifted back in (<code>OutputDriverStatus</code>), which is the driver's fault status. This behaviour matches an octal serial low-side switch with diagnostics. [code]
 </p>
-<div class="table sectionedit20"><table class="inline">
+<div class="table sectionedit28"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Bit </th><th class="col1"> Output </th><th class="col2"> Evidence </th><th class="col3"> Pin </th><th class="col4 leftalign"> </th>
@@ -580,34 +642,32 @@ matches an octal serial low-side switch with diagnostics. [code]
 <td class="col0"> 4 </td><td class="col1"> Fuel pump relay </td><td class="col2"> Switched together with bit 2 by <code>ControlAsdRelay_MM</code> </td><td class="col3"> 38 </td><td class="col4"> [inferred] </td>
 </tr>
 <tr class="row6">
-<td class="col0"> 5 </td><td class="col1"> Canister purge solenoid; reported as secondary air status by OBD-II PID <code>$12</code> on cars with that option </td><td class="col2"> Duty-cycle routine at <code>$B290</code>, ATM test <code>$15</code>, DRB override target 3 </td><td class="col3"> 16 </td><td class="col4"> [inferred] </td>
+<td class="col0"> 5 </td><td class="col1"> Secondary air pump output. The driver fault of this bit is code 36, P0412; OBD-II PID <code>$12</code> reports it as secondary air status </td><td class="col2"> <code>ControlSecondaryAir_MM</code> ($B290), ATM test <code>$15</code>, DRB override target 3 </td><td class="col3"> no pin on the Neon connector </td><td class="col4"> [code] </td>
 </tr>
 <tr class="row7">
-<td class="col0"> 6, 7 </td><td class="col1"> Speed control vacuum and vent solenoids (order not confirmed) </td><td class="col2"> Speed control routine, ATM tests <code>$0C</code>, <code>$1A</code>, <code>$1B</code> </td><td class="col3"> 40, 60 </td><td class="col4"> [code] </td>
+<td class="col0"> 6, 7 </td><td class="col1"> Speed control: bit 6 vent, bit 7 vacuum solenoid. Both 0 = vacuum, <code>$80</code> = hold, both 1 = vent; the order follows from the hold state, in which only the vent solenoid is energised (closed) </td><td class="col2"> Speed control routine, ATM tests <code>$0C</code>, <code>$1A</code>, <code>$1B</code> </td><td class="col3"> 40, 60 </td><td class="col4"> [code] </td>
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit21" id="companion_chip_outputs">Companion chip outputs</h3>
+<h3 class="sectionedit29" id="companion_chip_outputsoutputbits2_00ee">Companion chip outputs: OutputBits2 ($00EE)</h3>
 <div class="level3">
 <p>
-<code>OutputBits2</code> (<code>StartupSwitchMirror2</code> in the original disassembly) is sent to the companion chip
-with register header <code>$50</code> by <code>LinkRegisterUpdate</code> (see <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html" title="fcc_sci">ccd_and_link.md</a>). Bit 6 is reported as “lamp on” on CCD when it is clear, so
-the outputs may be active low.
+<code>OutputBits2</code> (<code>StartupSwitchMirror2</code> in the original disassembly) is sent to the companion chip with register header <code>$50</code> by <code>LinkRegisterUpdate</code> (see <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html#register_frames" title="fcc_sci">ccd_and_link.md</a>). Bit 6 is reported as “lamp on” on CCD when it is clear, so the outputs may be active low.
 </p>
-<div class="table sectionedit22"><table class="inline">
+<div class="table sectionedit30"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Bit </th><th class="col1"> Output </th><th class="col2"> Pin </th><th class="col3 leftalign"> </th>
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> 0 </td><td class="col1"> Power hold after key-off for the O2 heater test (confirmed by <code>LinkInputWordHi</code> bit 0) </td><td class="col2"> — </td><td class="col3"> [inferred] </td>
+<td class="col0"> 0 </td><td class="col1"> Power hold after key-off for the O2 heater test (confirmed by <code>LinkInputWordHi</code> bit 0); with the engine running the test load for the O2 sensor circuit check </td><td class="col2"> — </td><td class="col3"> [inferred] </td>
 </tr>
 <tr class="row2">
 <td class="col0"> 3 </td><td class="col1"> Load switch on the O2 sensor lines for the heater test (confirmed by <code>LinkInputWordHi</code> bit 3) </td><td class="col2"> — </td><td class="col3"> [inferred] </td>
 </tr>
 <tr class="row3">
-<td class="col0"> 4 </td><td class="col1"> Charge indicator lamp (driven by charging-system faults through <code>$0070</code> bit 7) </td><td class="col2"> 37 </td><td class="col3"> [inferred] </td>
+<td class="col0"> 4 </td><td class="col1"> Charge indicator lamp (driven by charging-system faults through <code>$0070</code> bit 7). With CONFIG2 bit 6 this bit is the second radiator fan relay instead </td><td class="col2"> 37 </td><td class="col3"> [code], pin [inferred] </td>
 </tr>
 <tr class="row4">
 <td class="col0"> 5 </td><td class="col1"> TCC / PTU solenoid (<code>PTU_SetPTUBits</code>, ATM tests <code>$0F</code>, <code>$17</code>) </td><td class="col2"> 17 </td><td class="col3"> [code] </td>
@@ -616,22 +676,42 @@ the outputs may be active low.
 <td class="col0"> 6 </td><td class="col1"> Check-engine lamp (toggled to blink flash codes) </td><td class="col2"> 36 </td><td class="col3"> [inferred] </td>
 </tr>
 <tr class="row6">
-<td class="col0"> 7 </td><td class="col1"> Output driven by <code>$9C6A</code> (<code>ControlPurgeSolenoid_MM</code> in the original disassembly) and DRB override target 1 </td><td class="col2"> ? </td><td class="col3 leftalign"> </td>
+<td class="col0"> 7 </td><td class="col1"> EVAP purge solenoid off. The duty goes to the chip in register frame <code>$58</code> (<code>$0176</code> off time, <code>$0177</code> on time; the sum is <code>$C3</code> or <code>$62</code>). Fault of this output: code 31, P0443. Driven by <code>ControlPurgeSolenoid_MM</code> ($9C6A), DRB override target 1, ATM test <code>$0B</code>. Base B4CC never calls the routine, so its purge valve stays closed </td><td class="col2"> 16 </td><td class="col3"> [code], pin [inferred] </td>
 </tr>
 </table></div>
 <p>
-The companion chip itself also carries the CCD bus and the idle air stepper; see <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html#companion_chip_link_and_ccd_bus" title="fcc_sci">companion chip link and CCD bus</a>.
+The second byte of the frame, <code>OutputBits2Lo</code> ($00EF), has two outputs: bit 4 speed control lamp (CONFIG2 bit 5 clear) and bit 7 second fan relay (CONFIG2 bit 5 set). [code]
 </p>
 </div>
-<h2 class="sectionedit23" id="pcm_connector_60_pins">PCM connector (60 pins)</h2>
+<h3 class="sectionedit31" id="other_outputs_and_supplies">Other outputs and supplies</h3>
+<div class="level3">
+<div class="table sectionedit32"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Output </th><th class="col1"> Driven by </th><th class="col2"> Pin </th><th class="col3 leftalign"> </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> Idle air control stepper, 4 drivers </td><td class="col1"> Companion chip, phase commands from <code>AisDriveRoutine</code> </td><td class="col2"> 35, 14, 15, 34 (IAC #1-#4) </td><td class="col3"> [inferred] </td>
+</tr>
+<tr class="row2">
+<td class="col0"> Generator field </td><td class="col1"> <code>ControlAlternator</code>, duty cycle timed in <code>Isr_TOC1_Periodic</code>; register <code>$0400</code> bit 2 with the strobe <code>$0402</code> bit 2 </td><td class="col2"> 41 </td><td class="col3"> [code], pin [inferred] </td>
+</tr>
+<tr class="row3">
+<td class="col0"> Sensor supplies </td><td class="col1"> 5 V (43), 8 V (44), sensor ground (51) </td><td class="col2 leftalign"> </td><td class="col3 leftalign"> </td>
+</tr>
+<tr class="row4">
+<td class="col0"> Power and ground </td><td class="col1"> Fused B+ (11), ignition (54), speed control supply (47), grounds (2, 22, 52) </td><td class="col2 leftalign"> </td><td class="col3 leftalign"> </td>
+</tr>
+</table></div>
+<hr/>
+</div>
+<h2 class="sectionedit33" id="pcm_connector_60_pins">PCM connector (60 pins)</h2>
 <div class="level2">
 <p>
-Pinout of the 1995 Neon FCC engine controller, from the wiring diagram supplied by the project owner. Pin 48 (tachometer) was added later and is missing from some diagrams.
+Pinout of the 1995 Neon FCC engine controller, from the wiring diagram, supplied by the project owner. Pin 48 (tachometer) was added later and is missing from some diagrams. For the firmware side of each signal see <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#input_output_map" title="fcc_overview">io_map.md</a>.
 </p>
-<p>
-Pinout of the 1995 Neon FCC engine controller, from the wiring diagram, supplied by the project owner. Pin 48 (tachometer) was added later and is missing from some diagrams. For the firmware side of each signal see io_map.md.
-</p>
-<div class="table sectionedit24"><table class="inline">
+<div class="table sectionedit34"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Pin </th><th class="col1"> Circuit </th><th class="col2"> Wire </th><th class="col3"> Function </th>
@@ -674,7 +754,7 @@ Pinout of the 1995 Neon FCC engine controller, from the wiring diagram, supplied
 <td class="col0"> 12 </td><td class="col1 leftalign"> </td><td class="col2 leftalign"> </td><td class="col3"> Empty </td>
 </tr>
 <tr class="row13">
-<td class="col0"> 13 </td><td class="col1"> G4 </td><td class="col2"> DB </td><td class="col3"> Fuel level sensor signal </td>
+<td class="col0"> 13 </td><td class="col1"> G4 </td><td class="col2"> DB </td><td class="col3"> Fuel level sensor signal, see <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#fuel_level" title="fcc_overview">io_map.md</a> </td>
 </tr>
 <tr class="row14">
 <td class="col0"> 14 </td><td class="col1"> K60 </td><td class="col2"> YL/BK </td><td class="col3"> IAC #2 driver </td>
@@ -819,154 +899,10 @@ Pinout of the 1995 Neon FCC engine controller, from the wiring diagram, supplied
 </tr>
 </table></div>
 </div>
-<h2 class="sectionedit25" id="engine_position_and_event_scheduling">Engine position and event scheduling</h2>
+<h2 class="sectionedit35" id="cross-project_research">Cross-project research</h2>
 <div class="level2">
 <p>
-<em>Roles inferred from the code; to be confirmed with a scope on a running engine.</em>
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Crank sensor → TIC1 (PA2)</strong> (<code>Isr_TIC1_CrankEvent</code>). Every edge is time-stamped. Together with</div>
-</li>
-</ul>
-<p>
-input capture 3 on the other edge (PA0) the firmware measures the slot width and the period, which
-identifies the reference slots. Once synchronised, each edge increments <code>CrankEventCounter</code>
-($0449) and calls one of four handlers (<code>CrankPickupIntrAddressTable</code>), chosen by the event phase:
-<code>CrankInterrupt_FallingEdge</code>, <code>…_HandleCamSensorRisingEdgeA/B</code> and <code>CrankInterrupt_CalculateFuel</code>.
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Cam sensor → PAI (PA7)</strong> (<code>Isr_PAI_CamPhase</code>). Both edges are caught by flipping the PAI edge</div>
-</li>
-</ul>
-<p>
-select. The level of the crank signal at that moment tells which half of the 720 degree cycle it is,
-and sets the phase in <code>CrankEventCounter</code> and the sync flags (<code>SyncFlags74</code>, <code>SyncFlags75</code>).
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Ignition:</strong> two coils in wasted-spark mode, driven straight from <strong>OC3 (PA5)</strong> and <strong>OC5 (PA3)</strong>.</div>
-</li>
-</ul>
-<p>
-<code>ScheduleIgnitionCoils</code> writes the compare times and the TCTL1 pin actions (dwell start, then fire);
-<code>Interrupt_DwellTimerA/B</code> chain the next action.
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Injectors:</strong> sequential, but <strong>not</strong> timed by the HC11. <code>IncludeInjectorLatency</code> writes the final</div>
-</li>
-</ul>
-<p>
-pulse width (microseconds, latency included) into the external I/O device: <code>$0424</code> cylinder 1,
-<code>$0428</code> cylinder 2, <code>$042C</code> cylinder 3, <code>$0430</code> cylinder 4. <code>InjCylinderMask</code> selects the
-cylinders (bit 0 = cyl 4, bit 1 = cyl 2, bit 2 = cyl 1, bit 3 = cyl 3, firing order 1-3-4-2), and
-writing <code>$04</code> to <code>$0410</code> hands the pulse over to the device.
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>The four crank event handlers</strong> run in a fixed sequence (event phase = low two bits of <code>SyncFlags75</code>):</div>
-</li>
-</ul>
-<div class="table sectionedit26"><table class="inline">
-<thead>
-<tr class="row0">
-<th class="col0"> Phase </th><th class="col1"> Handler </th><th class="col2"> Main jobs </th>
-</tr>
-</thead>
-<tr class="row1">
-<td class="col0"> 0 </td><td class="col1"> <code>CrankInterrupt_FallingEdge</code> </td><td class="col2"> period and slot-width bookkeeping, rev limiter, MAP plausibility checks, idle spark scatter, injector hand-off </td>
-</tr>
-<tr class="row2">
-<td class="col0"> 1 </td><td class="col1"> <code>CrankInterrupt_HandleCamSensorRisingEdgeA</code> </td><td class="col2"> injector scheduling for the next cylinders </td>
-</tr>
-<tr class="row3">
-<td class="col0"> 2 </td><td class="col1"> <code>CrankInterrupt_HandleCamSensorRisingEdgeB</code> </td><td class="col2"> injector scheduling, adaptive retard index, running-time counters </td>
-</tr>
-<tr class="row4">
-<td class="col0"> 3 </td><td class="col1"> <code>CrankInterrupt_CalculateFuel</code> </td><td class="col2"> RPM, MAP sampling, knock window, coil forcing, running fuel, per-cylinder knock retard </td>
-</tr>
-</table></div>
-<p>
-(The “CamSensorRisingEdge” names are historical; all four run from the crank interrupt.)
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>MAP</strong> is sampled at a fixed crank angle: phase 3 starts an A/D scan of channels 0-3 (<code>ADCTL = $10</code>).</div>
-</li>
-<li class="level1"><div class="li"> <strong>Knock window:</strong> phase 3 sets <code>TOC4 = edge time + 2 x tooth time x factor / 256</code>, a fixed fraction of</div>
-</li>
-</ul>
-<p>
-the tooth period after the edge, and <code>Isr_TOC4_KnockSample</code> reads the knock sensor when it expires.
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Sensor signals</strong> (scope captures at idle, about 880 rpm; one from the project owner's car, one</div>
-</li>
-</ul>
-<p>
-published reference capture):
-</p>
-<p>
-<a class="media" href="_media/fcc_crank_cam_scope_owner.jpg" rel="noopener" target="_blank" title="fcc_crank_cam_scope_owner.jpg"><img alt="Crank and cam signals, owner's car" class="media" loading="lazy" src="_media/fcc_crank_cam_scope_owner_600x.jpg" title="Crank and cam signals, owner's car" width="600"/></a>
-<em>Owner's car at idle: CH1 crank, CH2 cam, 10 ms/div.</em>
-</p>
-<p>
-<a class="media" href="_media/fcc_crank_cam_reference_capture.jpg" rel="noopener" target="_blank" title="fcc_crank_cam_reference_capture.jpg"><img alt="Reference capture" class="media" loading="lazy" src="_media/fcc_crank_cam_reference_capture_600x.jpg" title="Reference capture" width="600"/></a>
-<em>Published reference capture: red crank, blue cam, green ignition/injector reference.</em>
-</p>
-<p>
-<a class="media" href="_media/fcc_crank_cam_sequence_chart.jpg" rel="noopener" target="_blank" title="fcc_crank_cam_sequence_chart.jpg"><img alt="Crankshaft and camshaft sequence chart" class="media" loading="lazy" src="_media/fcc_crank_cam_sequence_chart_600x.jpg" title="Crankshaft and camshaft sequence chart" width="600"/></a>
-<em>Chrysler sequence chart for the 2.0 SOHC (420A/420H), annotated by Dex (neon-club.ru).</em>
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Crank:</strong> one group of four pulses every 180 degrees of crankshaft (one group per cylinder</div>
-</li>
-</ul>
-<p>
-event, about 34 ms apart at idle). Inside a group the rising edges are about 3.8 ms apart, which
-is roughly 20 degrees. In every second group the first pulse is wide (it starts about 60 degrees
-earlier), which marks the two halves of a revolution.
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Cam:</strong> windows of two different lengths, roughly 0.83 and 1.17 times the group spacing,</div>
-</li>
-</ul>
-<p>
-arranged long - short - short - long over 720 degrees, so four cam edges per cycle.
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Match with the code:</strong> IC1 sees the four rising edges of each group, which are the four event</div>
-</li>
-</ul>
-<p>
-phases, so the four handlers are the four slots of one cylinder event. The long low time before
-the first rising edge of a group is what the slot-width check in <code>Isr_TIC1_CrankEvent</code> detects.
-Doing the MAP sample and the knock window in phase 3 (the last slot, closest to TDC) fits this
-picture. <code>Isr_PAI_CamPhase</code> reads the crank level at each cam edge: some cam edges fall inside a
-wide crank pulse (level high), others in a gap (level low), which identifies the cylinder.
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Angles</strong> (Chrysler service manual, “Crankshaft and Camshaft Sequence Chart”, 2.0 SOHC 420A/420H):</div>
-</li>
-</ul>
-<p>
-the four slots of each group are at <strong>69, 49, 29 and 9 degrees BTDC</strong>; the wide 60 degree
-reference window comes before the groups of cylinders 1 and 4 (every 360 degrees); the cam windows
-are 105 / 75 / 75 / 105 cam degrees (210 / 150 / 150 / 210 crank degrees). The firing order is
-1-3-4-2. All of this agrees with the scope measurements above.
-</p>
-<ul>
-<li class="level1"><div class="li"> With phase 0 = first slot of the group (the edge after the long gap), the phases are</div>
-</li>
-</ul>
-<p>
-<strong>0 = 69, 1 = 49, 2 = 29, 3 = 9 degrees BTDC</strong>. Phase 3, where MAP is sampled and the knock window
-is armed, is the 9 degree BTDC slot.
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Verification needed:</strong> the signal polarity at the HC11 pins. The input buffer may invert the</div>
-</li>
-</ul>
-<p>
-sensor signal, which would make IC1 see the other edge of each slot and shift the phase angles by
-the slot width. Checking it means probing the CPU pins, which requires opening the controller
-(the board is potted in soft compound), so it has not been done yet.
+See <a class="wikilink1" data-wiki-id="ecu_research_register" href="ecu_research_register.html" title="ecu_research_register">ECU research register</a> for architecture-specific reports, versioned evidence and remaining verification gates.
 </p>
 </div>
 
@@ -1010,7 +946,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_overview.txt</bdi> · Last modified: <time datetime="2026-11-23T18:27:54+0000">2026/11/23 18:27</time> (external edit)</li>
+<li><bdi>fcc_overview.txt</bdi> · Last modified: <time datetime="2026-12-24T09:16:03+0000">2026/12/24 09:16</time> (external edit)</li>
 </ul>
 </footer>
 </div>

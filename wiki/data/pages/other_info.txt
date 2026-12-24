@@ -10,9 +10,11 @@ Reverse-engineered, rebuildable source for the 1995 Neon FCC (68HC11), from [[ht
 
   * [[fcc_overview|Hardware and firmware overview]]
   * [[fcc_calibration|Calibration]]
+  * [[fcc_editing|Editing with TunerPro and your own files]]
   * [[fcc_sci|Diagnostics and communication]]
   * [[fcc_fault_codes|Fault codes]]
   * [[fcc_tuning_notes|Engine control and tuning notes]]
+  * [[fcc_findings|Errors and surprises of the original firmware]]
 
 ===== SBEC3 firmware reference (1996+ Neon / 2G Eclipse-Talon) =====
 

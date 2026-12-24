@@ -22,9 +22,11 @@ Browse the guides by controller family or topic. FCC and SBEC3 reverse-engineeri
   * [[flash_an_fcc|Flash the 1995 Neon FCC using FCCFlash]]
   * [[fcc_overview|FCC hardware and firmware overview]]
   * [[fcc_calibration|FCC calibration variants and tables]]
+  * [[fcc_editing|Edit an FCC calibration with TunerPro, repair slopes and checksum]]
   * [[fcc_sci|FCC SCI/DRB diagnostics and communication]]
   * [[fcc_fault_codes|FCC fault code reference]]
   * [[fcc_tuning_notes|FCC fuel, ignition and tuning notes]]
+  * [[fcc_findings|Errors and surprises of the original FCC firmware]]
 
 ===== SBEC3 (1996+ Neon / 2G Eclipse-Talon) =====
 

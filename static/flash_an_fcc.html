@@ -153,11 +153,16 @@ simply enabling VCP in Windows. Do not assume that an ordinary USB-TTL cable is 
 </div>
 <h3 class="sectionedit6" id="backgroundwhat_the_fcc_expects_from_a_flash">Background: what the FCC expects from a flash</h3>
 <div class="level3">
-<p>This section describes the FCC firmware. For the controller layout and code bases, see <a href="fcc_overview.html">FCC overview</a> and <a href="fcc_calibration.html">calibration</a>.</p>
+<p>
+This section describes the FCC firmware. For the controller layout and code bases, see <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html" title="fcc_overview">FCC overview</a> and <a class="wikilink1" data-wiki-id="fcc_calibration" href="fcc_calibration.html" title="fcc_calibration">calibration</a>.
+</p>
 <ul>
-<li class="level1"><div class="li"><strong>Checksum.</strong> FCC adds ROM bytes $1200–$B5FF and $B800–$FFFF in an 8-bit sum and compares it with $B805. A mismatch sets code 53 on the reviewed factory B559, B4F3 and B4C2 images. The descriptor is disabled on B4CC images 5269718 and 5007033. The firmware project found MP Tune-edited images with a mismatched sum. See <a href="https://github.com/DDex89/neon-fcc-firmware/blob/05cde9ad7fdc0e8b6c10276a91e4eedd8e08ceec/docs/en/architecture.md#rom-checksum">FCC checksum documentation</a>.</div></li>
-<li class="level1"><div class="li"><strong>Code-base compatibility.</strong> Fixed calibration addresses depend on the code base. See <a href="fcc_calibration#all_images">the code-base table</a> for the firmware families.</div></li>
-<li class="level1"><div class="li"><strong>Firmware mechanisms and file span.</strong> The stock diagnostic firmware has a byte-mode download handler. The $1200–$FFFF window describes a 60,928-byte full dump. The historical FCCFlash instructions describe a calibration flash and leave its wire protocol and accepted payload length unspecified.</div></li>
+<li class="level1"><div class="li"> <strong>Checksum.</strong> FCC adds ROM bytes $1200–$B5FF and $B800–$FFFF in an 8-bit sum and compares it with $B805. A mismatch sets code 53 on the reviewed factory B559, B4F3 and B4C2 images. The descriptor is disabled on B4CC images 5269718 and 5007033. The firmware project found MP Tune-edited images with a mismatched sum. See <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/05cde9ad7fdc0e8b6c10276a91e4eedd8e08ceec/docs/en/architecture.md#rom-checksum" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/05cde9ad7fdc0e8b6c10276a91e4eedd8e08ceec/docs/en/architecture.md#rom-checksum">FCC checksum documentation</a>.</div>
+</li>
+<li class="level1"><div class="li"> <strong>Code-base compatibility.</strong> Fixed calibration addresses depend on the code base. See <a class="wikilink1" data-wiki-id="fcc_calibration" href="fcc_calibration.html#all_images" title="fcc_calibration">the code-base table</a> for the firmware families.</div>
+</li>
+<li class="level1"><div class="li"> <strong>Firmware mechanisms and file span.</strong> The stock diagnostic firmware has a byte-mode download handler. The $1200–$FFFF window describes a 60,928-byte full dump. The historical FCCFlash instructions describe a calibration flash and leave its wire protocol and accepted payload length unspecified.</div>
+</li>
 </ul>
 <p>
 For cable driver screenshots and non-BoostButton adapter notes, see <a class="wikilink1" data-wiki-id="cable_setup" href="cable_setup.html" title="cable_setup">USB-to-SCI setup</a> and <a class="wikilink1" data-wiki-id="manual_ftdi_setup" href="manual_ftdi_setup.html" title="manual_ftdi_setup">manual FTDI setup</a>.
@@ -204,7 +209,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>flash_an_fcc.txt</bdi> · Last modified: <time datetime="2026-11-23T18:27:55+0000">2026/11/23 18:27</time> (external edit)</li>
+<li><bdi>flash_an_fcc.txt</bdi> · Last modified: <time datetime="2026-12-24T06:17:30+0000">2026/12/24 06:17</time> (external edit)</li>
 </ul>
 </footer>
 </div>

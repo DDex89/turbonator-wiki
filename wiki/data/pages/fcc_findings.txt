@@ -1,0 +1,269 @@
+{{howhard>4}}
+
+----
+====== '95 Neon FCC: errors and surprises of the original firmware ======
+----
+
+What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller.
+
+This page is built from the documentation of [[https://github.com/DDex89/neon-fcc-firmware|neon-fcc-firmware]], whose source assembles back into the original ROM images byte for byte. **[code]** read in the program, **[sim]** seen in the simulator, **[inferred]** likely; nothing here has been confirmed on a real controller unless it says so.
+
+  * [[#what_was_found_in_the_original_firmware|What was found in the original firmware]]
+  * [[#results_of_the_original_firmware_in_the_simulator|Results of the original firmware in the simulator]]
+
+===== What was found in the original firmware =====
+
+Errors, leftovers and surprising behaviour of the original images. ''%%src/%%'' stays the exact copy of the original, so nothing here is corrected there; corrections belong to [[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md|FCC Enhanced]].
+
+Evidence: **[code]** read in the program, **[sim]** seen in the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md|simulator]], **[proven]** the exact command sequence was executed on both sides, **[car]** seen on hardware. Nothing on this page is [car] yet. Everything marked [sim] can be repeated with ''%%python3 emulator/probe_findings.py <name> --parts all%%''; the name is given in the text.
+
+==== Summary ====
+
+^ # ^ Finding ^ Images ^ Effect ^ Priority for Enhanced ^
+| 1 | Knock retard is switched off by the calibration | 5269718, 5007033 | No protection against knock | high, one byte |
+| 2 | The processor is full: at 6000 rpm the main loop runs 3 to 4 times slower than intended | all | Slow corrections come late, all times counted in passes stretch | high for every extension |
+| 3 | A crank edge can be lost above 5,800 rpm | all | One spark and two injections missing, sometimes code 11 / P1391 | high |
+| 4 | Two lost updates between main program and interrupts | all | A step of knock retard, a delay after the start | medium, repairs exist in C4 |
+| 5 | One tooth of the crank wheel is 1.1° off, and the firmware knows it | all | None in the car; matters for every simulator of the crank signal | for the bench |
+| 6 | Scan tool command ''$14 $4B'' crashes the program | all | Restart of the controller within milliseconds | low, simple |
+| 7 | A wrong bit in CCD message ''$A4'' | all | Depends on a fuel memory cell | low |
+| 8 | A start within 0.7 s after the battery was connected stalls | all | Engine dies once | low |
+| 9 | Development mode left on | 5007033 | Spark and injection can be overridden over the diagnostic link | decide |
+| 10 | Checksum error is not reported | 5269718, 5007033 | A damaged ROM goes unnoticed | decide |
+| 11 | The option bit "EGR" is never read | all | EGR also runs in the images that are not marked for it: spark +4 to +8°, fuel -3 to -11 % | know it |
+| 12 | Rev limit: return above the cut | 5007033 | The limiter switches twice as often | low, one byte |
+| 13 | Cold deceleration almost without fuel | 5269718 | Below -7 °C the injection stops for up to 0.8 s when the throttle closes | low, one byte |
+| 14 | The freeze frame of an unconfirmed fault is never erased | B559, B4F3, B4C2 | The scan tool shows a freeze frame although no fault is stored | low, simple |
+| 15 | A nearly empty tank switches off all OBD-II monitors | B559, B4F3, B4C2 | Intended by OBD-II; matters for test benches and engine swaps without the sensor | know it |
+
+==== 1. No knock control in the two racing images ====
+
+''KNKMAP'' ''$BB86'' is the manifold pressure above which knock retard works. In 15 factory images it is ''$56'' (35 kPa), in 5269718 and 5007033 ''$FE'' (104 kPa), a value that an engine without boost does not reach. 5007033 also has the threshold ''DLTKNK'' at 254, and in 5269718 the largest retard ''MAXRTD'' is 0. [code]
+
+With a strong knock signal at 60 % throttle the other images take back 4 to 8°, these two 0°. [sim, ''knock'']
+
+For the owner of such a unit it means: the spark map must be safe by itself for the fuel in the tank. It is certainly intended, but nobody says so in the documentation of the part.
+
+==== 2. Processor load ====
+
+The main loop is meant to run every 10.75 ms. The interrupt handlers for crankshaft (''%%Isr_TIC1_CrankEvent%%'') and the 1.9 ms tick (''%%Isr_TOC1_Periodic%%'') take a share that grows with engine speed. 5007033, 30 % throttle: [sim, ''load'']
+
+^ rpm ^ In interrupts ^ Mean pass of the main loop ^ Longest pass ^
+| 900 | 32 % | 11.5 ms | 16 ms |
+| 2000 | 41 % | 13.7 ms | 16 ms |
+| 3000 | 51 % | 16.3 ms | 20 ms |
+| 4000 | 59 % | 19.0 ms | 25 ms |
+| 5000 | 69 % | 25.0 ms | 30 ms |
+| 6000 | 77 % | 34.6 ms | 44 ms |
+| 7000 | 86 % | 55.2 ms | 68 ms |
+
+The factory images with running OBD-II monitors (B559, B4F3, B4C2) need 14 ms already at idle, 44 ms at 6000 rpm and 70 ms at 7000 rpm. While the fuel is cut at the rev limit single passes last up to 0.2 s. The watchdog survives this because above 5504 rpm it is also served in the crank interrupt. [code, sim]
+
+What follows from it:
+
+  * Spark advance, fuel factors and throttle enrichment are calculated in the main loop. At 6000 rpm they are 35 to 70 ms old, 2 to 3 engine cycles. MAP and pulse width are calculated per cylinder event and are not affected.
+  * All times given as "x 11 ms" or "x 2.75 s" hold for a pass of 10.75 ms. On the real clock they are longer, at 6000 rpm more than three times.
+  * There is **no spare time for additions** at high speed. Every extension has to save time elsewhere first.
+
+The number can be checked on a real controller without opening it: DRB command ''$15 $04 $54'' returns the longest pass since the start in units of 0.512 ms. The simulation of 5007033 gives 27 at idle, 39 after 3000 rpm and 87 after 6000 rpm; one slot is 21. This is the best single test of how well the simulator matches the hardware.
+
+==== 3. Lost crank edges at high speed ====
+
+At 6000 rpm the teeth of a group are 0.55 ms apart. The handler of the first tooth takes up to 0.7 ms. If in addition the 1.9 ms tick falls between, it is served first, because ''HPRIO'' is set to ''$2B'' (OC1 before IC1), and takes another 0.45 ms. Then the next edge arrives before the last one was read and is lost. [code, sim]
+
+At constant speed the 17 images lose up to 2 edges per second at certain speeds between 5,800 and 7,100 rpm (mostly near 6,400-6,500 and 6,700-6,900), at others none, depending on how tick and teeth meet. [sim, ''edges''] The firmware notices it, drops synchronisation and finds it again within the same revolution: one spark and two injections are missing each time. Repeated losses store code 11 / P1391 (intermittent loss of camshaft or crankshaft signal); this happens in the simulator in 1 of 17 full-throttle runs and in 4 of 17 runs with a slow sweep.
+
+The lengths of the handlers come from the instruction count and are reliable; the answer time of the companion chip, which is served in the tick, is assumed. A P1391 without a fault in the wiring after driving at high speed would fit.
+
+Repair for Enhanced: IC1 before OC1 (''HPRIO'' ''$28''), or a shorter tick.
+
+==== 4. Races between main program and interrupts ====
+
+66 candidates were examined, two variables can matter: ''%%KnockRetardSum_AllCyls%%'' loses a step of retard, ''%%Timer_CountdownFromStartRunForAisFeedback%%'' loses the delay before idle control. [proven] Details in [[https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/isr_races.md|isr_races.md]]. The first has no effect in 5269718 and 5007033 as long as finding 1 stands.
+
+==== 5. The uneven tooth ====
+
+The speed is calculated from the time between the first and the last tooth of a group, nominally 60°, times three. The constants for the two kinds of groups are different: 120,000,000 for cylinders 2 and 3 (''$CB94''-''$CB97''), which is exactly 60°, and 122,257,788 for cylinders 1 and 4 (''$CB90''-''$CB93''), which is 61.13°. [code] So in the groups that begin with the wide slot the first edge comes 1.13° early, at 70.1° instead of 69° before top dead centre. All 17 images have the same numbers.
+
+The simulator confirms it: with ideal teeth the calculated speed jumps by 1.9 % from half turn to half turn and is 0.9 % too high on average; with the 1.13° it is right within 0.02 %, idle speed and rev limit hit their targets. [sim, ''speed'']
+
+**A bench that generates the crank signal should shift this one edge by 1.13°**, otherwise the controller sees an engine whose speed swings by 1.9 % every half turn, and idle spark control and the misfire monitor react to it.
+
+==== 6. Scan tool command $14 $4B ====
+
+''$14'' returns a value by number. For numbers from ''$40'' the program takes an address from a table of 11 entries, but accepts 12 numbers. ''$4B'' jumps to ''$BD67'', which is data, and ends at an illegal instruction. The trap handler restarts the controller with the RAM intact, the engine drops a few cycles and goes on. [code, sim, ''drb4b''] A scan tool that tries all numbers will trigger it.
+
+==== 7. Message $A4 on the CCD bus ====
+
+''%%CCD_SwitchState%%'' sets bit 7 of the second byte from bit 5 of ''$0011''. This address was a flag byte in an older program and is an adaptive fuel cell here, so the bit is random. Who reads it is not known. [code]
+
+==== 8. First start after the battery was disconnected ====
+
+With empty RAM the controller first drives the idle valve fully closed, 223 steps, about 1.3 s. If the engine is started 0.3 s after key-on (in most images also 0.7 s), it fires with a closed valve and dies; from 1.0 s on it starts normally. [sim, ''early''] Turning the key on and waiting two seconds avoids it.
+
+==== 9. Leftovers of the development ====
+
+  * ''$D03E'' = ''$01'' in 5007033: over the serial link a mode can be entered that replaces spark and pulse width by values from RAM. Without that session nothing happens. Every other image has ''$00''. [code]
+  * Not called in B4CC: 3,559 instructions, 8,829 bytes, mostly the OBD-II monitors, purge, cylinder trims, variable rev limit ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/code_map.md#code-that-is-never-run|code_map.md]]). The factory bases call them.
+  * Never read: lamp masks ''$B817''-''$B819'', wastegate limit ''$C525'', ''COILLO''/''COILHI'' ''$CDA7''/''$CDA8''.
+  * Never written: ''$01DC'' (A/C pressure, read by the A/C and fan logic), ''$04B2'' (compared once).
+  * Secondary air: the output is active for one pass after the start, the run times are 0.
+  * EGR in 5007033: enabled in ''CONFIG'', but its window is outside anything the engine reaches.
+  * The fuel cut at high manifold pressure (''MPSHFT'', ''MPSHFA'') comes from the turbo program and is set out of reach.
+
+==== 10. Checksum ====
+
+5269718 and 5007033 calculate the ROM checksum at every start, but the fault descriptor is disabled. The other images store code 53. [code]
+
+==== 11. EGR ====
+
+Bit 6 of ''CONFIG'' ''$B811'' is set in the images for cars with EGR (4874155, 4874157, 4874159, 5007033). In none of the 17 images does an instruction test it: 16 instructions load the byte, they test bits 1, 2, 5 and 7. [code] The solenoid follows only the windows ''EGR21''-''EGR27'', and with it ''ADVNGM'' (more spark) and ''PEFMUL'' (less fuel). They are open in all 15 factory images. On a car without the valve the program therefore corrects for exhaust gas that never comes; the closed loop gives the fuel back, the extra spark stays. [code; sim, ''%%compare_cal.py%%'']
+
+To switch EGR off, move the windows out of reach, as 5269718 and 5007033 do (''EGR21'' = 253, ''EGR23'' = 254). To switch it on in 5007033, copy the five values of 5269709 ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/edited/5007033-egr-knock/README.md|edited/5007033-egr-knock]]).
+
+==== 12. Swapped limits ====
+
+In 5007033 ''REVLMT6'' (cut) is 7168 rpm and ''REVLMT5'' (return) 7200 rpm, ''REVLMT4'' and ''REVLMT3'' likewise. In every other image the return is lower. So there is no hysteresis: at the limiter the cut changes 14 times per second instead of 7. [code, sim] Harmless, perhaps even smoother; ''REVLMT5'' = 223 (7136 rpm) would be the usual order.
+
+==== 13. Cold deceleration in 5269718 ====
+
+''LC328'' is the factor by which fuel is taken away when MAP falls, over coolant temperature. 0 means "no lean-out". The other images with this shape have 0 below -7 °C, 5269718 has 1, which means 1/256. In the simulator the factor stays at 1 for 0.8 s after closing the throttle at -15 °C, at +20 °C it is 0.73. [code, sim] Most likely a typing error of the calibration engineer.
+
+==== 14. Freeze frame without a fault ====
+
+When a monitor passes after one failed trip, ''ObdProcessMonitorResult'' takes back the pending fault and wants to erase the freeze frame that belongs to it. The compare at ''$EC09'' (''cmpa 6,y'') reads the high byte of the address of the fault descriptor, always ''$D6'' or ''$D8'', instead of the fault number behind that address. Fault numbers end at 159, so the two are never equal and the frame stays. [code] In the simulator EGR fails on one trip and works on the next: no code, no lamp, but the frame is still there with priority 1. [sim, ''%%test_stock.py --only monitors%%'']
+
+A confirmed fault replaces the frame, 40 warm-ups or clearing the codes remove it. The correction would be ''ldx 6,y'' and ''cmpa 0,x'' as in the rest of the routine. Dormant in B4CC.
+
+==== 15. Fuel level and monitors ====
+
+The analog input that earlier versions of this documentation called "ASD output voltage" is the [[fcc_overview#fuel_level|fuel level sensor]]. While it reads "nearly empty" (above 3.14 V at 14.1 V battery; in 5013113 below 2.80 V), bit 0 of ''ObdStatusFlags'' is set for nine of the ten monitors, and none of them starts. After refuelling the car must drive 16 miles, then a lamp that came on with the empty tank goes out. The sensor fault "no change over miles" ends the block. [code, sim]
+
+A bench or a car without the sensor should hold the input between 0 and 2.5 V (5013113: about 3.4 V). An open input was not tested, its level depends on the circuit in front of the processor.
+
+==== Behaviour that looks like an error but is not ====
+
+^ Observation ^ Explanation ^
+| Engine stops when the camshaft signal is lost while running, but starts without it | While running, the cam edges confirm the phase; without them synchronisation is given up and the start sequence begins, which works without the sensor and stores P0340. [sim, ''cam''] That the restart does not succeed while the engine is still turning depends on the engine model |
+| MAP sensor shorted while driving: no code | The voltage check runs only between 400 and 1500 rpm with the throttle nearly closed. At idle code 14 is stored, but before that the engine may stall on the wrong mixture. [code; sim, ''mapv''] |
+| Coolant sensor fails on a warm engine: idle rises, mixture very rich for some seconds | The substitute value is about 21 °C. The idle valve opens for it, and the extra fuel for the opening valve is that of a cold engine. [code; sim, ''ect''] |
+| Cold engine idles 20 to 40 rpm off the target for minutes, automatic images most | Dead band of the idle control, set by the calibration; up to 88 rpm in 4874159. The fine correction starts only at 66 °C coolant, in 5013113 never ([[fcc_tuning_notes#how_exactly_the_idle_speed_is_held|details]]). [code, sim] |
+| Service 4 of J1979 gives no answer with the engine running | Clearing faults is refused above 0 rpm. [code, sim] |
+| 12° at the timing light although the map says otherwise | Basic timing mode, DRB ''$21 $01''. It stays until ''$21 $00'' |
+| 5013113 shows a wrong vehicle speed in another car | It counts two edges per pulse of the speed sensor (CONFIG2 bit 5), for a sensor with 4 pulses per turn; other cars have 8. Its A/C request is active high, the cruise buttons have other voltages. [code, sim] |
+
+==== One path without a confirmed effect ====
+
+With the A/C clutch on, ''DecideToUseDecelFuelCut'' restarts the idle filter in every pass as long as the engine speed is more than ''DCLRPH'' above the target (960 rpm in 4874159, 1,408 to 1,984 rpm in the others). So idle control does nothing in that range. If the idle valve were stuck wide open there, the speed would stay high until the A/C switches off. In the final engine model the speed always falls below the limit by itself, so this is only noted. [code; sim, ''hang'']
+
+----
+
+===== Results of the original firmware in the simulator =====
+
+Generated by ''%%python3 emulator/test_stock.py --docs%%''; do not edit by hand. How the simulator works, what it assumes and how to run it: [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md|emulator/README.md]]. What was found in the firmware itself: [[fcc_findings#what_was_found_in_the_original_firmware|findings]].
+
+==== Summary ====
+
+791 checks on 17 images, 0 failed. The runs of 5007033 executed 12083 of the 16458 reachable instructions (73 %).
+
+==== Images ====
+
+Idle: measured / target speed. Dead band: error at which the control makes no whole valve step (P/N, calculated from the tables of the image). Limit: highest speed at full throttle / ''REVLMT6''. Lost edges: how often a crank edge arrived before the previous one was served during a pull to the limit, and the lowest speed at which it happened.
+
+^ Image ^ Base ^ Idle, rpm ^ Dead band, rpm ^ Trim, % ^ Closed loop after a start at -20 / 0 / 20 °C, s ^ Limit, rpm ^ Lost edges ^ Faults after the pull ^ Longest loop pass: idle / drive / limit, ms ^ Interrupts masked up to, us ^ Lowest stack ^
+| 5269718 | B4CC | 836 / 840 | -8 / +8 | +1.0 | 161 / 46 / 26 | 7677 / 7680 | 33 (6499) | 11/P1391 | 14 / 33 / 192 | 1844 | ''$04D2'' |
+| 5007033 | B4CC | 838 / 840 | -8 / +24 | +4.4 | 230 / 76 / 26 | 7174 / 7168 | 22 (6402) | 11/P1391 | 14 / 37 / 143 | 1806 | ''$04D2'' |
+| 4874154 | B559 | 843 / 840 | -8 / +24 | +9.9 | 237 / 80 / 29 | 6756 / 6752 | 8 (6394) | - | 18 / 44 / 144 | 1870 | ''$04D2'' |
+| 4874155 | B559 | 843 / 840 | -8 / +24 | +9.9 | 237 / 80 / 29 | 6756 / 6752 | 8 (6394) | - | 18 / 44 / 144 | 1870 | ''$04D2'' |
+| 4874156 | B559 | 842 / 840 | -40 / +40 | +8.4 | 242 / 83 / 37 | 6723 / 6720 | 6 (6313) | - | 18 / 43 / 76 | 1763 | ''$04D2'' |
+| 4874157 | B559 | 843 / 840 | -8 / +24 | +9.9 | 237 / 80 / 29 | 6754 / 6752 | 7 (6008) | - | 18 / 47 / 145 | 1801 | ''$04D2'' |
+| 4874158 | B559 | 842 / 840 | -40 / +40 | +8.4 | 242 / 83 / 37 | 6723 / 6720 | 6 (6313) | - | 18 / 43 / 76 | 1763 | ''$04D2'' |
+| 4874159 | B559 | 845 / 840 | -24 / +88 | +7.8 | - / 136 / 30 | 6721 / 6720 | 2 (6460) | - | 18 / 41 / 76 | 1744 | ''$04D2'' |
+| 4874160 | B559 | 845 / 840 | -8 / +24 | +9.2 | 232 / 76 / 28 | 6756 / 6752 | 0 (-) | - | 16 / 39 / 143 | 1806 | ''$04D2'' |
+| 4874161 | B559 | 845 / 840 | -8 / +24 | +9.2 | 232 / 76 / 28 | 6757 / 6752 | 4 (6348) | - | 16 / 38 / 143 | 1800 | ''$04D2'' |
+| 4874162 | B559 | 845 / 840 | -40 / +24 | +5.8 | 162 / 48 / 31 | 7200 / 7200 | 24 (6114) | - | 18 / 51 / 151 | 1800 | ''$04D2'' |
+| 4874165 | B559 | 836 / 840 | -40 / +40 | +7.6 | 166 / 56 / 36 | 6721 / 6720 | 6 (5909) | - | 18 / 47 / 145 | 1866 | ''$04D2'' |
+| 5013113 | B559 | 873 / 848 | -40 / +40 | +5.6 | 174 / 48 / 30 | 7201 / 7200 | 10 (5989) | - | 18 / 41 / 167 | 1852 | ''$04D2'' |
+| 5269709 | B4F3 | 844 / 840 | -8 / +24 | +8.8 | 237 / 82 / 29 | 6753 / 6752 | 0 (-) | - | 18 / 47 / 146 | 1804 | ''$04D2'' |
+| 5269712 | B4F3 | 842 / 840 | -40 / +40 | +7.8 | 241 / 82 / 37 | 6713 / 6720 | 9 (6218) | - | 18 / 42 / 76 | 1746 | ''$04D2'' |
+| 5269738 | B4F3 | 845 / 840 | -40 / +40 | +7.2 | 239 / 79 / 30 | 6718 / 6720 | 7 (5994) | - | 15 / 41 / 67 | 1744 | ''$04D2'' |
+| 5269646 | B4C2 | 845 / 840 | -8 / +24 | +9.2 | 241 / 81 / 30 | 6758 / 6752 | 2 (6074) | - | 18 / 45 / 146 | 1802 | ''$04D2'' |
+
+==== Checks ====
+
+^ Check ^ Images ^ Passed ^ Measured on 5007033 ^
+| starts within 1.5 s of cranking | 17 | 17 | 1210 rpm at 4.5 s |
+| idle speed inside the dead band of the control, plus 8 rpm | 17 | 17 | 838 / 840 rpm, dead band -8..+24 |
+| runs in closed loop, trim inside its limits | 17 | 17 | status 2, trim +4.4 % |
+| no fault stored | 17 | 17 | none |
+| median difference between commanded and measured spark angle below 1 degree | 17 | 17 | 0.30° |
+| one injection per cylinder and cycle, none doubled | 17 | 17 | [1387, 1386, 1387, 1386] |
+| no illegal instruction, no COP reset, no write outside RAM | 17 | 17 | 0 / 0 / 0 |
+| start at -20 °C, after 5 minutes idle speed inside the same band, no fault | 17 | 17 | running at 3.3 s, closed loop at 230 s, 956 / 952 rpm |
+| start at 0 °C, after 5 minutes idle speed inside the same band, no fault | 17 | 17 | running at 3.3 s, closed loop at 76 s, 911 / 896 rpm |
+| start at 20 °C, after 5 minutes idle speed inside the same band, no fault | 17 | 17 | running at 3.3 s, closed loop at 26 s, 853 / 840 rpm |
+| full-throttle enrichment, open loop by load | 17 | 17 | lambda 0.65, status 4 |
+| closed loop at part throttle | 17 | 17 | lambda 0.96..1.07 |
+| median difference between commanded and measured spark angle below 1.5 degrees | 17 | 17 | 0.50° |
+| measured vehicle speed: median error below 1 km/h, largest below 5 % | 17 | 17 | 0.4 / 1.7 km/h |
+| idles again after the drive, no fault | 17 | 17 | 838 rpm, no faults |
+| no illegal instruction, no COP reset, no write outside RAM | 17 | 17 | 0 / 0 / 0 |
+| engine speed is held at the rev limit REVLMT6 | 17 | 17 | 7174 rpm, REVLMT6 = 7168 |
+| no illegal instruction, no COP reset, no write outside RAM | 17 | 17 | 0 / 0 / 0 |
+| injection stops within one second after key-off | 17 | 17 | 0 injections |
+| marker $AAA5 while running, sum of the retained RAM after key-off | 17 | 17 | $AAA5, $0C81 |
+| warm start keeps the learned throttle zero, power loss clears it | 17 | 17 | 37 -> 39 -> 53 |
+| engine restarts both times | 17 | 17 | 950, 952 rpm |
+| electrical faults store exactly their own code and the engine keeps running | 17 | 17 | 13 of 13 |
+| starts without a camshaft signal and stores P0340 | 17 | 17 | 952 rpm, 54/P0340 |
+| commands $10, $15, $16, $22 answer as documented | 17 | 17 | 10 1F FE 2D / 16 80 05 00 70 33 3E / 15 B8 05 33 / 22 01 1F C9 |
+| basic timing mode sets the calibrated fixed angle | 17 | 17 | 12.0°, calibration 12.0° |
+| resets $23 and an EEPROM write with read-back, engine stopped | 17 | 17 | 23 01 F0 / 23 02 F0 / 23 03 F0 / 23 04 F0 / 23 0B F0 / 1C 20 5A E2 / 15 B6 20 5A |
+| ISO 9141-2 start-up at 5 baud, address $33 | 17 | 17 | 550808CC |
+| services 1, 2 and 3 answer with a valid checksum | 17 | 17 | 1023 rpm; 48 6B 40 43 01 18 00 00 00 00 4F |
+| the fault is in service 3 and in the freeze frame | 17 | 17 | 48 6B 40 42 02 00 01 18 50 |
+| service 4 clears the fault when the engine is stopped | 17 | 17 | 48 6B 40 44 37 / |
+| cruise control holds the set speed within 5 km/h, also on a 2 % grade | 17 | 17 | set 105 km/h, held 102.7..106.4 |
+| accelerate button raises the set speed, the brake switches the control off | 17 | 17 | 105 -> 108 km/h, outputs $E9 |
+| no illegal instruction, no COP reset, no write outside RAM | 17 | 17 | 0 / 0 / 0 |
+| A/C clutch engages after the request, engine speed does not drop below 600 rpm | 17 | 17 | after 0.6 s, lowest 943 rpm |
+| radiator fan runs with hot coolant | 17 | 17 | relay A on 100 % of the time |
+| no illegal instruction, no COP reset, no write outside RAM | 17 | 17 | 0 / 0 / 0 |
+| all OBD-II PIDs of services 1 and 2 answer | 17 | 17 | 26 of 27 |
+| all live data IDs $01-$4A answer or are refused | 17 | 17 | no illegal instruction |
+| all actuator tests run | 17 | 17 | 64 answered |
+| recovers from a dead companion chip link | 17 | 17 | 953 rpm |
+| with the theft alarm enabled the fuel is blocked without its CCD message and allowed with it | 17 | 17 | 0 / 952 rpm |
+| a new controller arms itself at the 19th start with a message, not before | 17 | 17 | EEPROM $B612 = $4B, $4E |
+| the monitors do not run in this code base: a dead catalyst and dead O2 heaters stay without a code | 2 | 2 | none |
+| the key-off test of the O2 heaters runs and sees both dead heaters | 2 | 2 | status $C8, $C8 |
+| no illegal instruction, no COP reset, no write outside RAM | 17 | 17 | 0 / 0 / 0 |
+| healthy car, two trips: O2 response, catalyst, both heater monitors (5269646: purge too) finish as passed, no code | 12 | 12 | 4 of 4, no code |
+| the EGR monitor tells flow from no flow (three starts with flow, one may fail; two without) | 12 | 12 | status with flow $02 $02 $12, without $12 $12 |
+| no EGR flow, dead catalyst, dead heaters, slow sensor, lean and rich mixture each give exactly their own code and the lamp, not on the first trip | 4 | 4 | 7 of 7 |
+| a failure on one trip only: nothing stored, but the freeze frame stays (finding 14) | 4 | 4 | catalyst status $12 -> $02, frame priority 1 |
+| with a nearly empty tank no monitor starts while driving | 4 | 4 | no code |
+| export image: only the mixture monitors run, a dead catalyst and dead O2 heaters stay without a code | 3 | 3 | none |
+
+==== Electrical faults ====
+
+^ Fault ^ Code: flash / OBD-II ^
+| coolant sensor open | 22/P0118 |
+| coolant sensor shorted | 22/P0117 |
+| intake air sensor open | 23/P0113 |
+| intake air sensor shorted | 23/P0112 |
+| throttle sensor low | 24/P0122 |
+| throttle sensor high | 24/P0123 |
+| ambient / battery sensor open | 44/P0000 |
+| charging voltage too high | 46/P0000 |
+| fan relay feedback | 35/P1491 |
+| ASD relay feedback | 42/P0000 |
+| fuel pump relay feedback | 42/P0000 |
+| purge solenoid feedback | 31/P0443 |
+| idle valve motor feedback | 25/P0505 |
+
+==== Routines that the runs did not reach ====
+
+The call graph reaches them, but no scenario executed them:
+
+''%%ObdPid12_SecondaryAir%%'' ($22D2), ''%%AcState12_WaitLoadAdded%%'' ($278B), ''%%AcState15_On_HighDemand%%'' ($279B), ''%%AcRequest_OnHighDemand%%'' ($2876), ''%%AcRequest_BackToLowDemand%%'' ($28AF), ''%%AcRequest_RaiseToHighDemand%%'' ($28C2), ''%%FanState7_RelayA_Stopped%%'' ($2BD7), ''%%FanState11_RelayAB_Stopped%%'' ($2CC8), ''%%FanState13_29_RelayB%%'' ($2D51), ''%%FanState15_RelayB_Stopped%%'' ($2D5E), ''%%FanState31_RelayB_Running%%'' ($2D7B), ''%%FanRelays_B%%'' ($2E3B), ''%%FanGoTo4_Stopped%%'' ($2E49), ''%%FanGoTo8_Stopped%%'' ($2E57), ''%%FanGoTo12_Stopped%%'' ($2E65), ''%%FanGoTo8_StoppedB%%'' ($2E73), ''%%FanGoTo0_Stopped%%'' ($2E8F), ''%%FanGoTo24_Running%%'' ($2EAB), ''%%FanGoTo28_Running%%'' ($2EB9), ''%%FanDemand_High%%'' ($2EF1), ''%%FanDemand_LowIfAc%%'' ($2F01), ''%%AisState_Unused%%'' ($3593), ''%%AisState0_EngineStopped%%'' ($359A), ''%%AisState15_MapLimpIn%%'' ($35EB), ''%%AisLoadStep_FanA_On%%'' ($382E), ''%%AisLoadStep_FanAB_On%%'' ($3832), ''%%AisLoadStep_FanB_On%%'' ($3836), ''%%AisLoadStep_Zero%%'' ($383A), ''%%AisLoadStep_BySpeed%%'' ($383C), ''%%MultiplyTempvar1ByA_Pos%%'' ($3849), ''%%AisLoadStep_FanOff_C778%%'' ($3858), ''%%AisLoadStep_FanOff_C777%%'' ($385C), ''%%AisLoadStep_FanDown_C776%%'' ($3860), ''%%AisLoadStep_PowerSteeringOn%%'' ($3E22), ''%%AisLoadStep_PowerSteeringOff%%'' ($3E26), ''%%AisLoadStep_FanB_On_Closed%%'' ($3E32), ''%%AisLoadStep_FanOff_C771%%'' ($3E78), ''%%AisLoadStep_GearOn%%'' ($3E80), ''%%AisLoadStep_GearOff%%'' ($3E98), ''%%AisState6_SpeedControl%%'' ($3EB1), ''%%CCD_Return_B%%'' ($470E), ''%%CCD_Return_C%%'' ($470F), ''%%CCD_Return_D%%'' ($4727), ''%%CheckTcmMessages_MM%%'' ($472F), ''%%DRB_OverrideOutput%%'' ($54E4), ''%%FlashFaultCodes_MM%%'' ($5741), ''%%CheckLinkReply_FanRelayB2%%'' ($59B9), ''%%CheckLinkReply_FanRelayB%%'' ($59DA), ''%%CheckLinkReply_TccSolenoid%%'' ($59EA), ''%%CheckOutputDriver_SecondaryAir%%'' ($5AD6), ''CheckForBadMAP'' ($5CA4), ''%%DebugMode_EnterFastSerial%%'' ($6865), ''ExternalFlashWriteByte'' ($6CC4), ''%%Download_ResetState%%'' ($6D56), ''EchoSerialData'' ($6D5C), ''%%Download_CheckAddress%%'' ($6D66), ''ShutOffEngineForThisRotation'' ($7092), ''%%Isr_PAOV%%'' ($7956), ''%%LOAD_MAX_INJ_PULSEWIDTH%%'' ($8B35), ''NextCylinderMask'' ($8D0A), ''CylinderCutPattern'' ($8D1F), ''%%Trap_SCI_SPI_RTI%%'' ($8D7F), ''%%Trap_XIRQ%%'' ($8D83), ''%%Trap_COP%%'' ($8D87), ''%%Trap_ClockMonitor%%'' ($8D8B), ''%%Trap_SWI%%'' ($8D93), ''%%Trap_TOC2%%'' ($8D97), ''LimitAdaptiveCell'' ($A0D0), ''%%PTU_Main%%'' ($A685), ''%%PTU_CheckThrottleForLock%%'' ($A696), ''%%PTU_CheckMAPThresholdsForLock%%'' ($A6C2), ''%%PTU_LookupPTUParam%%'' ($A728), ''LookupTableFromVehSpdAndCompareToTPS'' ($A73C), ''%%CheckForTPSRetard_NoAR%%'' ($A9B2), ''StoreRetardValue'' ($A9E0), ''ClearXtoXPlus3'' ($ED1B), ''%%CruiseSwitch_Off%%'' ($F0B0), ''%%CruiseSwitch_Cancel%%'' ($F0CD).

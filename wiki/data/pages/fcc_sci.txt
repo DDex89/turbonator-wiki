@@ -4,16 +4,22 @@
 ====== '95 Neon FCC: diagnostics and communication ======
 ----
 
-This complements [[sci_tech_info|SCI bus technical info]] with the FCC side of the protocol: the DRB commands, the actuator tests, the OBD-II monitors, ISO 9141 / J1979, and the separate link to the I/O companion chip and the CCD bus. Source: [[https://github.com/DDex89/neon-fcc-firmware|neon-fcc-firmware]].
+This complements [[sci_tech_info|SCI bus technical info]] with the FCC side: DRB commands, actuator tests, OBD-II monitors with their drive cycle, ISO 9141 / J1979, the companion chip and the CCD bus.
 
-The controller has two diagnostic links on the same SCI port (connector pins 9 receive and 30
-transmit). One is the Chrysler DRB protocol, used by the DRB II/III scan tool, MP Scan-type loggers
-and code download. The other is ISO 9141 for generic OBD-II scan tools. The fault codes themselves are
-listed in [[fcc_fault_codes|fault_codes.md]].
+This page is built from the documentation of [[https://github.com/DDex89/neon-fcc-firmware|neon-fcc-firmware]], whose source assembles back into the original ROM images byte for byte. **[code]** read in the program, **[sim]** seen in the simulator, **[inferred]** likely; nothing here has been confirmed on a real controller unless it says so.
+
+  * [[#diagnostics_and_communication|Diagnostics and communication]]
+  * [[#obd-ii_monitorswhat_they_need_and_what_stops_them|OBD-II monitors: what they need and what stops them]]
+  * [[#companion_chip_link_and_ccd_bus|Companion chip link and CCD bus]]
+
+===== Diagnostics and communication =====
+
+The controller has two diagnostic links on the same SCI port (connector pins 9 receive and 30 transmit). One is the Chrysler DRB protocol, used by the DRB II/III scan tool, MP Scan-type loggers and code download. The other is ISO 9141 for generic OBD-II scan tools. The fault codes themselves are listed in [[fcc_fault_codes#fault_codes|fault_codes.md]].
 
 Confidence: **[code]** = follows directly from the code, **[inferred]** = likely, not yet confirmed.
 
-===== Serial settings =====
+==== Serial settings ====
+
 ^ Mode ^ ''BAUD'' ^ Rate (8 MHz crystal, E = 2 MHz) ^  ^
 | DRB normal | ''$22'' | 7812.5 baud | [code] |
 | DRB high speed (command ''$12'') | ''$01'' | 62500 baud | [code] |
@@ -21,68 +27,60 @@ Confidence: **[code]** = follows directly from the code, **[inferred]** = likely
 
 The rates match the known Chrysler SCI and ISO 9141-2 rates, which also confirms the 8 MHz crystal.
 
-===== DRB protocol =====
-''DRBIISerialCommunications_MM'' ($4FDB) runs from the main loop. It echoes every received byte. A
-command byte from ''$10'' to ''$25'' is kept in ''DRBPointer1''. ''DRBSerialToggles'' says how many parameter
-bytes follow (one or two), and these go to ''DRBPointer2'' and ''DRBPointer3''. ''DRBIIOuput_MM'' ($5061) then
-calls ''DRBFunctionTable[command - $10]''.
+==== DRB protocol ====
+
+''%%DRBIISerialCommunications_MM%%'' ($4FDB) runs from the main loop. It echoes every received byte. A command byte from ''$10'' to ''$25'' is kept in ''DRBPointer1''. ''DRBSerialToggles'' says how many parameter bytes follow (one or two), and these go to ''DRBPointer2'' and ''DRBPointer3''. ''%%DRBIIOuput_MM%%'' ($5061) then calls ''%%DRBFunctionTable[command - $10]%%''.
 
 ^ Cmd ^ Handler ^ Function ^  ^
-| ''$10'' | ''OutputErrorCodes'' | Sends the stored fault list (''$001B''-''$0022'', flash codes), ''$FE'' marks the end | [code] |
-| ''$11'' | ''OutputErrorBits'' | Sends fault bitmap bytes | [inferred] |
+| ''$10'' | ''OutputErrorCodes'' | Sends the stored fault list (''$001B''-''$0022'', flash codes), then ''$FE'' and the sum | [code] |
+| ''$11'' | ''OutputErrorBits'' | Sends the two faults that are maturing (''FaultMaturingSlot0'', ''FaultMaturingSlot1'') | [code] |
 | ''$12'' | ''SetupHiSpeedDataTransfer'' | Switches the SCI to 62500 baud for fast logging | [code] |
-| ''$13'' | ''SetupATM'' | Starts actuator test //n// (parameter, up to ''$40''); refused while the engine runs | [code] |
-| ''$14'' | ''SendDiagnosticDataToSCI'' | Sends a live data value by ID (parameter below ''$40'') | [code] |
-| ''$15'' | ''SendECUIDToSCI'' | Reads an EEPROM byte (address from the two parameters) | [code] |
-| ''$16'' | ''SendConstValues'' | Constant / EEPROM values; parameter ''$80'' checks ''PPROG'' | [inferred] |
-| ''$17'' | ''ClearErrorCodes'' | Clears the stored faults and the freeze frame | [code] |
-| ''$18'', ''$19'', ''$24'' | ''DRB_Return'' | No function | [code] |
+| ''$13'' | ''SetupATM'' | Starts actuator test //n// (parameter, up to ''$40''); only with a stopped engine. A number without an output is answered with zero | [code] |
+| ''$14'' | ''SendDiagnosticDataToSCI'' | Sends a live data value by ID: below ''$40'' from the pointer table at $4F39, ''$40''-''$4A'' from handlers. ID ''$10'' also starts the minimum idle air mode (throttle closed, no gear engaged) | [code] |
+| ''$15'' | ''SendECUIDToSCI'' | Reads one byte at a 16-bit address (including RAM and ROM); ''$B600''-''$B7FF'' waits until no EEPROM write runs (PPROG bit 1) | [code] |
+| ''$16'' | ''SendConstValues'' | Sends four identification bytes and their sum: ''$80'' part number (from EEPROM when ''$B7EF'' = ''$55''), ''$81'' and ''$82'' the other identification groups | [code] |
+| ''$17'' | ''ClearErrorCodes'' | Clears the stored faults and the freeze frame; engine stopped, the request must be repeated until ''$E0'' comes back | [code] |
+| ''$18'', ''$19'', ''$24'' | ''%%DRB_Return%%'' | No function | [code] |
 | ''$1A'' | ''SwitchTest'' | Sends one of six input or output bytes: switch inputs, ''OutputDriverBits'', ''$00EE'', … | [code] |
 | ''$1B'' | ''InitByteModeDownload'' | Enters byte-mode code download | [code] |
-| ''$1C'' | ''DRB_ResetEMR'' | Stores an address for a later write (answers ''$E2''); the original name says emission maintenance reminder reset | [inferred] |
-| ''$1D'', ''$1E'' | ''DRB_UseRAM…SpecialProgramRoutine'' | Writes a byte into RAM at an offset from ''$0000'' or ''$0438'' (answers ''$E5'') | [code] |
-| ''$1F'', ''$20'' | ''L52E9'', ''L5312'' | Builds and checks a block at ''$021C'' (''DrbRamBuffer'', ''$021E'' in B559) with a sum; part of the RAM program loader | [inferred] |
-| ''$21'', ''$22'' | ''DRB_Special1'', ''DRB_Special2'' | Requests a special mode; ''$21'' answers ''$02'' (refused) with the throttle open, ''$03'' when ''BitFlags_AIS'' bit 3 is set, otherwise ''$01'' | [code] |
-| ''$23'' | ''L53AB'' | Sub-commands ''$01''-''$04'', ''$0B'', engine stopped only; function not decoded |  |
-| ''$25'' | ''L54E4'' | Output override: target 1-4 in ''DrbOverrideTarget'', state in ''DrbOverrideState''. Target 1 is the output in ''$00EE'' bit 7, target 3 is the purge solenoid | [code] |
+| ''$1C'' | ''%%DRB_ResetEMR%%'' | Queues one EEPROM write: offset from ''$B600'', value. Answers ''$E2'', or 0 when a write is pending. The original name says emission maintenance reminder reset | [code] |
+| ''$1D'', ''$1E'' | ''%%DRB_UseRAM…SpecialProgramRoutine%%'' | Writes a byte into RAM at an offset from ''$0000'' or ''$0438'' (answers ''$E5'') | [code] |
+| ''$1F'', ''$20'' | ''%%DRB_WriteProgramBuffer%%'', ''%%DRB_RunProgramBuffer%%'' | ''$1F'' writes a program into RAM at ''$021C'' (''DrbRamBuffer'', ''$021E'' in B559); ''$20'' checks its length and sum, wants ''$39'' (RTS) as the last byte and runs it | [code] |
+| ''$21'' | ''%%DRB_SetTimingMode%%'' | Basic timing mode on or off (parameter 0 = off). Answers ''$01'' accepted, ''$02'' throttle open, ''$03'' gear engaged | [code] |
+| ''$22'' | ''%%DRB_SendWordValue%%'' | Sends a 16-bit value: ''$01'' engine speed, ''$02'' injector pulse width, ''$03'' target idle speed | [code] |
+| ''$23'' | ''%%DRB_ResetLearnedValues%%'' | Engine stopped only: ''$01'' clear fault codes, ''$02'' clear the adaptive fuel cells and cylinder trims, ''$03'' reset the idle valve position counter, ''$04'' reset the lowest throttle value, ''$0B'' clear the learned camshaft offset (EEPROM ''$B61D''). Answers ''$F0'' done, ''$02'' EEPROM busy, ''$01'' unknown | [code] |
+| ''$25'' | ''%%DRB_OverrideOutput%%'' | Output override: target in ''DrbOverrideTarget'' (1 purge valve, 3 secondary air, 4 EGR; 2 is refused), state in ''DrbOverrideState'' (0 normal, 1 on, 2 off). Ends by itself after ''$AE'' passes without a new command | [code] |
 
-===== Actuator tests (command $13) =====
-The test number is the parameter of command ''$13''. ''ActuatorTestMode_MM'' ($552D) uses entry //n − 1//
-of ''ATMFunctionTable'' and toggles the output at a few hertz until the test times out. The output bits
-are listed in the [[fcc_overview|input / output map]].
+==== Actuator tests (command $13) ====
+
+The test number is the parameter of command ''$13''. ''%%ActuatorTestMode_MM%%'' ($552D) uses entry //n − 1// of ''ATMFunctionTable'' and toggles the output at a few hertz until the test times out. The output bits are listed in the [[fcc_overview#input_output_map|input / output map]].
 
 ^ Test ^ Output ^  ^
 | ''$01'' | Ignition coil on OC5 (PA3), single spark | [code] |
 | ''$02'' | Ignition coil on OC3 (PA5), single spark | [code] |
-| ''$04'', ''$05'', ''$06'', ''$1D'' | Injector cylinder 4, 3, 2, 1 (500 µs pulse) | [code] |
+| ''$04'', ''$05'', ''$06'', ''$1D'' | Injector cylinder 4, 3, 2, 1 (2 ms pulse) | [code] |
 | ''$07'' | AIS motor, open / close | [code] |
-| ''$08'' | Radiator fan relay | [code] |
+| ''$08'' | Radiator fan relay A | [code] |
 | ''$09'' | A/C clutch relay | [code] |
-| ''$0A'' | ASD relay (coil outputs forced off) | [inferred] |
-| ''$0C'' | Speed control servo, vacuum and vent sequence | [code] |
-| ''$0D'' | Output on ''$0400'' bit 2, latched by a pulse on ''$0402'' bit 2 | [code], output unknown |
+| ''$0A'', ''$40'' | ASD relay, cycling / on without cycling (coil outputs forced off with ''$0A'') | [code] |
+| ''$0B'' | EVAP purge valve at 50 % duty; the test number is read by ''%%ControlPurgeSolenoid_MM%%'', so it does nothing in B4CC | [code] |
+| ''$0C'' | Speed control servo, vacuum, hold and vent sequence | [code] |
+| ''$0D'' | Alternator field (''$0400'' bit 2 with the strobe ''$0402'' bit 2) | [code] |
 | ''$0E'' | Tachometer | [code] |
 | ''$0F'', ''$17'' | TCC / PTU solenoid (''$00EE'' bit 5) | [code] |
 | ''$10'' | EGR solenoid | [code] |
-| ''$14'' | All solenoids and relays together | [code] |
-| ''$15'' | Purge solenoid | [inferred] |
+| ''$14'', ''$18'' | All solenoids and relays together, with the idle valve and the alternator field | [code] |
+| ''$15'' | Secondary air output (''OutputDriverBits'' bit 5) | [code] |
 | ''$1A'', ''$1B'' | Speed control solenoids, one at a time | [code] |
-| ''$1C'' | Clears ''OutputDriverBits'' bit 4 (fuel pump relay) | [inferred] |
+| ''$1C'', ''$33'' | Fuel pump relay, on without cycling / cycling | [code] |
+| ''$2E'', ''$2F'' | Fan relay A alone / both fan relays | [code] |
 | other | No output | [code] |
 
-===== OBD-II monitors (dormant in the two calibrations in this repository) =====
-The code contains a complete set of OBD-II monitors driven from a table, ''ObdMonitorTable'' at $E939: ten
-records of 14 bytes. Each record holds the monitor routine, its status byte in RAM, a scheduling mask, the
-fault descriptor it reports and three calibration pointers for its enable conditions. ''ObdMonitorScheduler''
-($E9C5) walks the table, checks the enable conditions and calls each monitor whose status byte allows it.
-''ObdMonitorInit'' ($E8EA) prepares the status bytes; it is called (from ''StoreMAPVoltsAndCalcMAPValue''). [code]
+==== OBD-II monitors ====
 
-**Nothing calls ''ObdMonitorScheduler'' in B4CC.** There is no JSR, JMP or pointer to $E9C5 anywhere
-in the ROM, so in 5269718 and 5007033 none of these monitors runs, although most of their fault descriptors
-are enabled. [code] The factory code bases B559, B4F3 and B4C2 call it from MainSubLoop on every pass, so in the
-factory 1995 calibrations the monitors do run; see [[fcc_calibration|code_bases.md]]. [code] The one exception is the O2 heater test, which runs from the key-off sequence;
-its result is stored but never processed into a code. This is the main piece of work for an OBD-II "Enhanced Edition": the monitors exist,
-they only need to be scheduled, checked against the calibration and tested.
+The code contains a complete set of OBD-II monitors driven from a table, ''ObdMonitorTable'' at $E939: ten records of 14 bytes. Each record holds the monitor routine, its status byte in RAM, a scheduling mask, the fault descriptor it reports and three calibration pointers for its enable conditions. ''ObdMonitorScheduler'' ($E9C5) walks the table, checks the enable conditions and calls each monitor whose status byte allows it. ''ObdMonitorInit'' ($E8EA) prepares the status bytes; it is called (from ''StoreMAPVoltsAndCalcMAPValue''). [code]
+
+**Nothing calls ''ObdMonitorScheduler'' in B4CC.** There is no JSR, JMP or pointer to $E9C5 anywhere in the ROM, so in 5269718 and 5007033 none of these monitors runs, although most of their fault descriptors are enabled. [code] The factory code bases B559, B4F3 and B4C2 call it from MainSubLoop on every pass, so in the factory 1995 calibrations the monitors do run; see [[fcc_calibration#b559_compared_with_b4cc|code_bases.md]]. [code] The one exception is the O2 heater test, which runs from the key-off sequence; its result is stored but never processed into a code. This is the main piece of work for an OBD-II "Enhanced Edition": the monitors exist, they only need to be scheduled, checked against the calibration and tested.
 
 ^ # ^ Routine ^ Address ^ Monitor ^ Fault ^ Status byte ^
 | 0 | ''MonitorO2HeaterUp'' | $9449 | Upstream O2 heater | P0135 | ''$0113'' |
@@ -98,52 +96,42 @@ they only need to be scheduled, checked against the calibration and tested.
 
 === How the OBD-II executive works ===
 
-Each monitor's status byte uses the same bits: 7 enabled this trip, 6 completed, 4 failed once
-(pending), 5 confirmed, 3 failed this trip, 2 test running, 0 fault to report. [code]
+Each monitor's status byte uses the same bits: 7 enabled this trip, 6 completed, 4 failed once (pending), 5 confirmed, 3 failed this trip, 2 test running, 0 fault to report. [code]
 
-  * **Scheduling.** ''ObdMonitorScheduler'' runs a monitor when its status bit 7 is set and its mask at
-''$E931'' allows this main-loop pass. Before each monitor it evaluates three condition lists from the
-calibration (''EvalConditionList''): the first suspends the monitor while the MIL is on, the other
-two set ''ObdStatusFlags'' bits 0 and 1 for the monitor to use.
-  * **Two-trip confirmation** (''ObdProcessMonitorResult''). A first failure sets the pending bit and
-stores a freeze frame with priority 1 (2 for misfire and fuel system). A second failure on a later
-trip turns the MIL on (''ObdStatusFlags'' bit 7), stores the code through ''ThrowNonCriticalError'' and
-a freeze frame with priority 3 (4).
-  * **Similar conditions.** Misfire and fuel system faults keep the RPM, MAP and closed-loop state of
-the failure (records at ''$0129'' and ''$012D''). They heal only when the engine runs under similar
-conditions again (''ObdSimilarConditions'': MAP within ''$18'', RPM within ''$0C'').
-  * **Warm-up cycles.** A trip counts as a warm-up cycle when coolant has risen by ''$16'' from the start
-value and reached ''$C7'' (''ObdWarmupCycleCheck''). After 40 warm-up cycles without the MIL the codes
-are erased (''ObdAutoClearCodes'').
-  * **MIL off.** After 3 good trips without a pending misfire or fuel system fault, the MIL goes off
-(''ObdMisfireMilLogic''). A catalyst-damaging misfire sets ''ObdStatusFlags'' bit 3 (blink).
-  * **Readiness.** ''ObdUpdateReadiness'' keeps ''ObdMonitorsComplete'' in J1979 PID ''$01'' order and clears
-a bit when its monitor completes.
+  * **Scheduling.** ''ObdMonitorScheduler'' runs a monitor when its status bit 7 is set and its mask at ''$E931'' allows this main-loop pass. Before each monitor it evaluates three condition lists from the calibration (''EvalConditionList''): the first suspends the monitor while the MIL is on, the other two set ''ObdStatusFlags'' bits 0 and 1 for the monitor to use.
+  * **Two-trip confirmation** (''ObdProcessMonitorResult''). A first failure sets the pending bit and stores a freeze frame with priority 1 (2 for misfire and fuel system). A second failure on a later trip turns the MIL on (''ObdStatusFlags'' bit 7), stores the code through ''ThrowNonCriticalError'' and a freeze frame with priority 3 (4).
+  * **Similar conditions.** Misfire and fuel system faults keep the RPM, MAP and closed-loop state of the failure (records at ''$0129'' and ''$012D''). They heal only when the engine runs under similar conditions again (''ObdSimilarConditions'': MAP within ''$18'', RPM within ''$0C'').
+  * **Warm-up cycles.** A trip counts as a warm-up cycle when coolant has risen by ''$16'' from the start value and reached ''$C7'' (''ObdWarmupCycleCheck''). After 40 warm-up cycles without the MIL the codes are erased (''ObdAutoClearCodes'').
+  * **MIL off.** After 3 good trips without a pending misfire or fuel system fault, the MIL goes off (''ObdMisfireMilLogic''). A catalyst-damaging misfire sets ''ObdStatusFlags'' bit 3 (blink).
+  * **Readiness.** ''ObdUpdateReadiness'' keeps ''ObdMonitorsComplete'' in J1979 PID ''$01'' order and clears a bit when its monitor completes.
 
 === The monitors ===
 
 ^ Monitor ^ Runs when ^ Method ^ Verdict ^
-| O2 heaters (P0135, P0141) | After key-off, power held (''ShutDownSubroutineA'') | ASD on to heat the sensors; samples both sensors with and without a load switched onto the lines (''O2LoadTestSample'') | Passes when the readings rise by ''LCCA0''/''LCCA1''. This test **does run** at each key-off; in B4CC its result is never reported because the scheduler is dormant |
-| O2 response (P0133) | Warm engine, time at speed, adaptive cell ''LCCB4'', closed loop, steady state, RPM window | Counts large voltage steps (''LCCC1'') and lean/rich switches | Pass on ''LCCC2'' steps or ''LCCC4'' switches; fail when ''LCCC5'' elapses first |
-| Catalyst (P0422) | Warm engine, catalyst warm estimate (driving above ''LCB6E''), MAP/RPM windows, closed loop | Purge forced off, settle ''LCB6C'', measure ''LCB74'' | Result against ''LCB76'' (stricter after earlier fails) |
-| EGR flow (P0401) | Warm engine, speed, closed loop, steady state, vacuum and MAP/TPS/RPM windows | Short-term fuel trim averaged with EGR normal, then with EGR switched | Difference inside the window at ''$CB59/$CB5A'' = flow; fault after ''LCB5B'' fails |
+| O2 heaters (P0135, P0141) | After key-off, power held (''KeyOffO2HeaterTest''), battery ''LCC95'', engine ran for ''LCC96'' | Heaters off: the sensors cool and their reading under a test load rises. Then ASD relay on: the heaters work and the reading must fall again | Passes when the reading falls by ''LCCA4''/''LCCA5'' or in ''LCCA6''/''LCCA7'' samples. This test **does run** at each key-off, up to 5 minutes; in B4CC its result is never reported because the scheduler is dormant |
+| O2 response (P0133) | Warm engine, has driven above ''LCCAD'' for a while, then idle cell ''LCCB4'', closed loop, rpm window, purge off | Counts large voltage steps (''LCCC1'') and lean/rich switches with its own switching points | Pass on ''LCCC2'' steps or ''LCCC4'' switches; fail when ''LCCC5'' elapses first |
+| Catalyst (P0422) | Warm engine, catalyst warm estimate (driving with open throttle above ''LCB6E''), MAP/RPM windows, closed loop | Settle ''LCB6C'', then count for ''LCB74'' how often the downstream and the upstream sensor switch | Fails when downstream / upstream exceeds ''LCB76'', which gets stricter after earlier failures. Several failed measurements make one failed trip |
+| EGR flow (P0401) | Warm engine, speed, closed loop, EGR active, vacuum and MAP/TPS/RPM windows | Mean short-term trim with EGR on, then the valve is closed and the trim is averaged again | Flow is there when the trim rises by ''$CB59'' to ''$CB5A'' (+7 to +18 %); fault after ''LCB5B'' failed tries |
 | EVAP purge flow (P0441) | Idle in adaptive cell ''LCD39'', stable battery and AIS loads | Purge duty ramped up from closed | Change in AIS position, O2 trim or RPM = flow; no change by duty ''LCD35'' = fail |
-| Fuel system rich / lean (P0172, P0171) | Closed loop, steady state | (short-term + adaptive trim) / 2 against coolant-dependent limits ''TABLEcd00'' / ''TABLEcd1e''; per-cylinder trims | Fail after ''LCD2A'' / ''LCD28'' passes beyond the limit; heals under similar conditions |
+| Fuel system rich / lean (P0172, P0171) | Closed loop, steady state | (1 + short-term trim) x (1 + long-term trim) against coolant-dependent limits: in most images 0.71 rich, 1.40 lean on a warm engine | Lean: fails after ''LCD28'' passes. Rich: the short-term trim is set to 0 and must run away again (''LCD2C'' readings below the limit of 0.75 within ''LCD2B'' passes). Heals under similar conditions |
 | Misfire (P0300-P0304) | Not during a cold start | Crank-synchronous code counts misfires per 100 crank events | More than ''LCBD2'' per 100 = catalyst damaging (blink); more than ''LCBD3'' per 500 = emission failure |
 | Secondary air (P0411) | CONFIG2 bit 7 clear | State machine at ''POINTER2f3a'' | Descriptor disabled on the Neon |
 
-The variables of each monitor are named in the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/ram_map.md|RAM map]] (''Cat…'', ''Evap…'', ''Egr…'',
-''O2Resp…'', ''FuelSys…'', ''Misfire…''). Thresholds are calibration bytes in the ''$CB44''-''$CD41'' range;
-most have no MP Tune name yet.
+The variables of each monitor are named in the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/ram_map.md|RAM map]] (''Cat…'', ''Evap…'', ''Egr…'', ''O2Resp…'', ''FuelSys…'', ''Misfire…''). Thresholds are calibration bytes in the ''$CB44''-''$CD41'' range; most have no MP Tune name.
 
-===== ISO 9141 / SAE J1979 (generic OBD-II) =====
-''HanldeISODiagnosticComs'' ($1ABA) is a state machine of 20 steps (''DiagnosticRoutineTable''). At the
-start of a session it sets the SCI to 10.4 kbaud, forces OC4 (PA4) high and sends ''$55'', the
-ISO 9141-2 sync byte. Requests are collected in a buffer at ''$048E''. [code]
+**[[fcc_sci#obd-ii_monitorswhat_they_need_and_what_stops_them|obd_monitors.md]]** lists the drive cycle and what blocks each monitor, for every image. No monitor runs while the [[fcc_overview#fuel_level|fuel level]] reads "nearly empty".
 
-''IsoValidateRequest'' ($1E18) accepts a request only with the J1979 header ''$68 $6A $Fx'', a correct
-sum checksum and the right length for the service. ''IsoBuildResponse'' ($1EEB) answers with the header
-''$48 $6B $40''. [code]
+=== The mileage record ===
+
+The images with monitors also keep the mileage. Every 65,536 pulses of the speed sensor (8.192 miles) ''%%OdometerInitAndEmrCheck_MM%%'' writes the next number into a ring of eight words in the internal EEPROM, ''$B600''-''$B60F''; the newest is the highest one whose predecessor is one lower. Read it with DRB command ''$15 $B6 $00'' … ''$0F''; number x 8.192 = miles, x 13.18 = kilometres. At 7,324, 10,071 and 14,648 (60,000, 82,500 and 120,000 miles) the emission maintenance reminder is set. A blank or damaged ring stores code 62. 5269718 and 5007033 do not count. [code, sim]
+
+==== ISO 9141 / SAE J1979 (generic OBD-II) ====
+
+''HanldeISODiagnosticComs'' ($1ABA) is a state machine of 20 steps (''DiagnosticRoutineTable''). At the start of a session it sets the SCI to 10.4 kbaud, forces OC4 (PA4) high and sends ''$55'', the ISO 9141-2 sync byte. Requests are collected in a buffer at ''$048E''. [code]
+
+Start of a session (checked in the [[fcc_findings#results_of_the_original_firmware_in_the_simulator|simulator]]): the tester sends address ''$33'' at 5 baud, the controller answers ''$55 $08 $08'', the tester returns ''$F7'', the controller confirms with ''$CC''. Without requests the session ends after about 5 s. While an ISO tester holds the K-line high (''$040E'' bit 3 = 0), DRB commands are not received.
+
+''IsoValidateRequest'' ($1E18) accepts a request only with the J1979 header ''$68 $6A $Fx'', a correct sum checksum and the right length for the service. ''IsoBuildResponse'' ($1EEB) answers with the header ''$48 $6B $40''. [code]
 
 ^ Service ^ Function ^ Conditions ^
 | ''$01'' | Current data, PID table at ''$1AEA'' | PID ''$12'' only with CONFIG2 bit 5 |
@@ -163,8 +151,8 @@ Service ''$01'' PIDs (handlers ''ObdPid…''):
 | ''$06'' | Short-term fuel trim | O2 feedback counter |
 | ''$07'' | Long-term fuel trim | ''ValueFromAdaptiveMemory'' |
 | ''$0B'' | MAP | ''$0219'' × ''$69'' / 256 |
-| ''$0C'' | Engine RPM | ''EngineRpm_HB'' |
-| ''$0D'' | Vehicle speed | ''VehicleSpeed_HB'' |
+| ''$0C'' | Engine RPM | ''%%EngineRpm_HB%%'' |
+| ''$0D'' | Vehicle speed | ''%%VehicleSpeed_HB%%'' |
 | ''$0E'' | Spark advance | ''AdvanceTemporary'' + ''$80'' |
 | ''$0F'' | Intake air temperature | ''ChargeTempUnfiltered'' − ''$58'' |
 | ''$11'' | Throttle position | ''LastTpsVolts'' |
@@ -172,84 +160,156 @@ Service ''$01'' PIDs (handlers ''ObdPid…''):
 | ''$13'' | O2 sensors present | ''$03'' (bank 1, sensors 1 and 2) |
 | ''$14'', ''$15'' | O2 sensor 1 / 2 voltage | ''O2SensorVolts'', ''DownstreamO2Volts'' |
 
-Service ''$02'' (freeze frame) supports PIDs ''$00'', ''$02'' (code that stored the frame), ''$03''-''$07'',
-''$0B'' and ''$0C'', read from the frame that ''CaptureFreezeFrame'' keeps at ''$011E''. [code]
+Service ''$02'' (freeze frame) supports PIDs ''$00'', ''$02'' (code that stored the frame), ''$03''-''$07'', ''$0B'' and ''$0C'', read from the frame that ''CaptureFreezeFrame'' keeps at ''$011E''. [code]
 
-The calibration declares which monitors PID ''$01'' reports as supported: ''$B81F'' = ''$07'' (misfire,
-fuel system, components) and ''$B820'' = ''$61'' (catalyst, O2 sensor, O2 heater) in 5269718; ''$00'' and
-''$E1'' (adds EGR) in 5007033. In B4CC the monitors themselves are dormant (see above), so a scan tool would
-never see them complete. [code]
+The calibration declares which monitors PID ''$01'' reports as supported: ''$B81F'' = ''$07'' (misfire, fuel system, components) and ''$B820'' = ''$61'' (catalyst, O2 sensor, O2 heater) in 5269718; ''$00'' and ''$E1'' (adds EGR) in 5007033. In B4CC the monitors themselves are dormant (see above), so a scan tool would never see them complete. [code]
 
-===== Lamps =====
-The check-engine lamp (pin 36) and the charge indicator lamp (pin 37) are controlled through bits 6
-and 4 of ''$00EE'' (''OutputBits2'', called ''StartupSwitchMirror2'' in the original disassembly). Flash codes are
-blinked by toggling bit 6, so bit 6 is the check-engine lamp. [inferred] Bit 4 is set from ''$0070'' bit 7,
-which only charging-system faults set (flag bit 5), so bit 4 is most likely the charge lamp.
-[inferred] ''$00EE'' is sent to the I/O companion chip in the register frame with header ''$50''; see
-ccd_and_link.md.
+==== Lamps ====
+
+The check-engine lamp (pin 36) and the charge indicator lamp (pin 37) are controlled through bits 6 and 4 of ''$00EE'' (''OutputBits2'', called ''StartupSwitchMirror2'' in the original disassembly). Flash codes are blinked by toggling bit 6, so bit 6 is the check-engine lamp. [inferred] Bit 4 is set from ''$0070'' bit 7, which only charging-system faults set (flag bit 5), so bit 4 is most likely the charge lamp. [inferred] ''$00EE'' is sent to the I/O companion chip in the register frame with header ''$50''; see [[fcc_sci#companion_chip_link_and_ccd_bus|ccd_and_link.md]].
+
+==== Related SBEC3 research (different controller) ====
+
+[[https://github.com/DDex89/neon-sbec3-firmware/blob/e7c7329f2c03d9ffae708ece49685af59bead037/docs/en/sci-obd-128k.md|1996/1997 SBEC3 SCI/PIT audit]] documents a conditional Scratch0 conflict in stock 68HC16 ROMs 04887050 and 05293013AC. It is not evidence of the same issue in 68HC11 FCC: different SCI/DRB implementation and memory map. No FCC code or labels changed on this basis.
+
+----
+
+===== OBD-II monitors: what they need and what stops them =====
+
+Generated by ''%%python3 tools/gen_monitor_docs.py%%'' from the condition lists of the images; do not edit by hand. Which methods the monitors use is described in [[fcc_sci#the_monitors|diagnostics.md]]. The monitors belong to the 15 factory images (B559, B4F3, B4C2); in 5269718 and 5007033 nothing calls them.
+
+What the [[fcc_findings#results_of_the_original_firmware_in_the_simulator|simulator]] confirms, in the 12 images that run all monitors:
+
+  * A healthy car passes the O2 response, the catalyst and both heater monitors within two trips and stores nothing. 5269646, the one image that uses it, also passes the purge monitor with a simulated vapour flow.
+  * EGR was run separately, with throttle and speed held at a fixed point inside its window. With flow it passed in three starts of three in ten images and in two of three in 4874154 and 4874155; without flow it failed every time. The result lies close to the limit in the simple engine model, so it says nothing about the margin of a real engine.
+  * Single faults were tried in four images (4874154, 4874156, 5269712, 5269646): a missing EGR flow, a dead catalyst, dead O2 heaters, a slow sensor, a lean and a rich mixture give P0401, P0422, P0135, P0141, P0133, P0171 and P0172, each on the second failed trip (the O2 heaters at the next start, because their test runs after key-off).
+
+Misfire is not modelled, and nothing was checked on a car. [code, sim]
+
+==== Which image runs which monitor ====
+
+A monitor runs only when its fault descriptor is enabled (byte 3, bit 7); ''ObdMonitorInit'' copies that bit into the status byte. So a monitor can be switched on or off in the calibration.
+
+^ Images ^ Monitors that run ^
+| 4874154, 4874155, 4874156, 4874157, 4874158, 4874159, 4874162, 4874165, 5013113, 5269709, 5269712 | all except Secondary air, Purge flow |
+| 4874160, 4874161, 5269738 | only Fuel system rich, Fuel system lean |
+| 5269646 | all except Secondary air |
+| 5269718, 5007033 | all except Secondary air, Purge flow (enabled, but never called) |
+
+==== Drive cycle ====
+
+The order in which one trip can finish everything according to the condition lists; warm engine, tank not nearly empty. Not driven as one trip in the simulator or on a car:
+
+  - **EGR:** after 4 to 5 minutes of running, steady throttle inside the EGR window for half a minute. The monitor waits for 47 counts of the run time; that is 129 s nominal, but the time stretches with the [[fcc_findings#processor_load|processor load]], at 2300 rpm to about 250 s.
+  - **Catalyst:** the same for the catalyst window, about one minute. Before that the car must have been driven for about 1.5 minutes with open throttle. In the images for the automatic this window lies lower than that of EGR.
+  - **O2 response:** after 1.5 minutes above the speed in the last column, idle with a closed throttle for 1 to 2 minutes; automatic: in D with the brake pressed.
+  - **O2 heaters:** switch the ignition off. The controller stays on for up to 5 minutes and tests them by itself. The battery must have 10.1 V, the engine must have run for 5 minutes.
+
+^ Image ^ EGR: rpm ^ EGR: MAP, kPa ^ EGR: speed from, km/h ^ Catalyst: rpm ^ Catalyst: MAP, kPa ^ O2 response: idle rpm ^ Gear at idle ^ Speed before, km/h ^
+| 4874154, 4874155, 4874157, 4874160, 4874161, 5269709 | 1952-2400 | 46-62 | 64 | 1248-2400 | 40-64 | 608-992 | N | 39 |
+| 4874156, 4874158, 5269712, 5269738 | 2240-2688 | 46-62 | 64 | 1248-1952 | 40-62 | 768-992 | D | 39 |
+| 4874159 | 2112-2816 | 50-73 | 77 | 1088-2208 | 40-56 | 544-992 | D | 39 |
+| 4874162 | 2176-2784 | 51-63 | 64 | 1248-1984 | 32-64 | 768-992 | N | 39 |
+| 4874165 | 2240-2848 | 39-50 | 64 | 1248-1984 | 28-60 | 768-992 | D | 39 |
+| 5013113 | 2048-2624 | 43-62 | 45 | 1568-2464 | 36-52 | 704-928 | N | 39 |
+| 5269646 | 1952-2400 | 46-62 | 64 | 1248-2400 | 40-64 | 608-896 | N | 39 |
+
+==== What stops a monitor ====
+
+**Lamp on for:** with the check-engine lamp on, the monitor is switched off for the trip when one of these faults is stored. **Waits while:** the monitor does not start or breaks off, but tries again on the same trip. **Lower rank:** it runs, but a failure is not counted while the condition holds.
+
+So one stored fault silences others: with P0401 the mixture monitors stay off, with a coolant sensor code almost all. After a repair the lamp fault has to be cleared, or the rest will never be tested.
+
+^ Monitor ^ Code ^ Lamp on for ^ Waits while ^ Lower rank ^
+| O2 heater, upstream | P0135 | 42 (ASD relay / supply), P0203, P0202, P0201, P0204 | tank nearly empty | — |
+| O2 heater, downstream | P0141 | 42 (ASD relay / supply), P0203, P0202, P0201, P0204 | tank nearly empty | — |
+| O2 response | P0133 | P0300, P0301, P0302, P0303, P0304, P0135, P0134, P0500, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P1899, P0132, P0121 | Fuel system rich: test running; run time below 58 s; Misfire: fault pending; power steering pressure; O2 heater, upstream: fault pending; tank nearly empty; Purge flow: test running | — |
+| Secondary air | P0411 | — | always (condition that is never false) | — |
+| Purge flow | P0441 | P0300, P0301, P0302, P0303, P0304, P0133, P0172, P0171, P0401, P0443, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121 | EGR flow: fault pending; Fuel system rich: test running; Fuel system rich: fault pending; Misfire: test running; Misfire: fault pending; Fuel system lean: fault pending; run time below 58 s; O2 response: test running; O2 response: fault pending; tank nearly empty; battery temperature at most -18 °C; rpm from 992; car moves | — |
+| Catalyst | P0422 | P0139, P0141, P0300, P0301, P0302, P0303, P0304, P0133, P0135, P0172, P0171, P0134, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121, P0132, P0138 | EGR flow: test running; Fuel system rich: test running; Purge flow: test running; run time below 58 s; Misfire: fault pending; O2 response: fault pending; O2 heater, upstream: fault pending; O2 heater, downstream: fault pending; Fuel system rich: fault pending; Fuel system lean: fault pending; tank nearly empty | O2 response: not finished yet |
+| EGR flow | P0401 | P0300, P0301, P0302, P0303, P0304, P0133, P0135, P0172, P0171, P0132, P0134, P0500, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121, P0403, P0340, P0335 | Fuel system rich: test running; battery temperature at most 1 °C; Catalyst: test running; run time below 58 s; Misfire: fault pending; O2 response: fault pending; O2 heater, upstream: fault pending; Fuel system rich: fault pending; Fuel system lean: fault pending; tank nearly empty | O2 response: not finished yet |
+| Fuel system rich | P0172 | P0300, P0301, P0302, P0303, P0304, P0441, P0135, P0335, P0401, P0134, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121, P0340, P0403, P0443, P0132 | Misfire: fault pending; Purge flow: fault pending; O2 heater, upstream: fault pending; EGR flow: fault confirmed; deceleration; tank nearly empty | — |
+| Fuel system lean | P0171 | P0300, P0301, P0302, P0303, P0304, P0441, P0135, P0335, P0401, P0134, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121, P0340, P0403, P0443, P0132 | Misfire: fault pending; Purge flow: fault pending; O2 heater, upstream: fault pending; EGR flow: fault confirmed; deceleration; tank nearly empty | — |
+| Misfire | P0300-P0304 | P0500, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121, P0340, P0335 | Fuel system rich: test running; Purge flow: test running; EGR flow: test running; tank nearly empty; throttle closed | — |
+
+Differences:
+
+  * 4874156, 4874158, 4874159, 4874162, 4874165, 5269712: Catalyst (wait): -Purge flow: test running +throttle closed
+  * 4874160, 4874161, 5269709, 5269712, 5269738, 5269646: EGR flow (wait): -battery temperature at most 1 °C +battery temperature at most -18 °C
+  * 5013113: Purge flow (wait): -battery temperature at most -18 °C -rpm from 992 +battery temperature at most -9 °C +rpm from 896
+  * 5013113: EGR flow (wait): -battery temperature at most 1 °C +battery temperature at most 0 °C
+  * 5013113: Misfire (wait): +rolling idle (closed throttle, car moving slowly)
+  * 5269646: Purge flow (wait): -rpm from 992 -car moves
+
+----
 
 ===== Companion chip link and CCD bus =====
 
-Besides the SPI output driver, the HC11 talks over SPI to an **I/O companion chip**. That chip
-handles the CCD bus to the instrument cluster and body modules, drives the idle air stepper, the
-lamps and the TCC solenoid, and returns the switch inputs. The chip itself is not identified; all of
-this is reconstructed from the HC11 side. Confidence: **[code]** = follows directly from the code,
-**[inferred]** = likely.
+Besides the SPI output driver, the HC11 talks over SPI to an **I/O companion chip**. That chip handles the CCD bus to the instrument cluster and body modules, drives the idle air stepper, the lamps and the TCC solenoid, and returns the switch inputs. The chip itself is not identified; all of this is reconstructed from the HC11 side. Confidence: **[code]** = follows directly from the code, **[inferred]** = likely.
+
+==== Timing ====
+
+The link runs at the end of the periodic TOC1 interrupt (about every 1.9 ms): ''%%Isr_TOC1_Periodic%%'' → alternator control → DRB fast-logging byte → ''AisDriveRoutine'', which makes at most one AIS step and exchanges **one frame**, then returns from the interrupt. A long frame is skipped in favour of the 1-byte frame if a crank event is pending (TFLG1 IC1F), so the link never delays crank processing. [code]
+
+==== Byte handshake ====
+
+Each byte waits until ''$0400'' bit 3 is clear (chip ready, up to 10 tries), is written to SPDR, clocked with a pulse on ''$0402'' bit 3, and the byte shifted back is read from SPDR. PD5 is low for the whole frame. [code]
+
+==== Header byte ====
+
+^ Bits ^ Meaning ^
+| 7-6 | Frame type: ''10'' command frame, ''11'' CCD frame (''$D0''/''$D8''), ''01'' register frame (''$48''/''$50''/''$58'') |
+| 5-3 | Command or register field |
+| 2-0 | Complement of bits 5-3 (check bits); in long frames they carry the low bits of the current stepper command |
+
+The reply header is checked the same way: its bits 2-0 must be the complement of bits 5-3. Bits 7-6 of the reply go to ''LinkStatusFlags'' bits 2-3. [code]
 
 ==== Frame types ====
+
 ^ Frame ^ Sent when ^ Bytes out ^ Bytes back ^
 | Command (1 byte) | Default, every tick | ''LinkCommandByte'': stepper phase ''$B1'', ''$AA'', ''$A3'', ''$9C'' (field 6, 5, 4, 3), hold ''$B8'' (field 7), ''$95'' once after start | Status in bits 2-0: 6 sets ''BitFlags69'' bit 1 (battery volts OK), 5 or 7 set ''BitFlags69'' bit 4 |
-| CCD (5 bytes) | ''LinkRequestFlags'' bit 7 (''PrepareCCDDataForXmit_MM_1'') | ''$D0'' (send) or ''$D8'' (nothing), message ID, 2 data bytes, check | The last received CCD message: ID, 2 data bytes, check |
+| CCD (5 bytes) | ''LinkRequestFlags'' bit 7 (''%%PrepareCCDDataForXmit_MM_1%%'') | ''$D0'' (send) or ''$D8'' (nothing), message ID, 2 data bytes, check | The last received CCD message: ID, 2 data bytes, check |
 | Register (4 bytes) | ''LinkRequestFlags'' bit 6 (''LinkRegisterUpdate'') | ''$48'', ''$50'' or ''$58'', 16-bit value, check | 16-bit value of the register |
-| Frame C (4 bytes) | ''LinkRequestFlags'' bit 5 (''CODE1265'') | ''LinkFrameCHeader'', 2 data bytes, check | 2 bytes; purpose not decoded |
+| Frame C (4 bytes) | ''LinkRequestFlags'' bit 5 (''LinkSendInitFrame'') | ''LinkFrameCHeader'', 2 data bytes, check | 2 bytes; purpose not decoded |
 
-The check byte is the complement of the sum of the bytes before it; the reply is checked the same
-way. After ten failed exchanges in a row ''LinkError'' pulses ''$0409'' bit 3, which most likely resets
-the chip. [code]
+The check byte is the complement of the sum of the bytes before it; the reply is checked the same way. After ten failed exchanges in a row ''LinkError'' pulses ''$0409'' bit 3, which most likely resets the chip. [code]
 
 === Register frames ===
 
-''LinkRegisterUpdate'' cycles the header through ''$50'', ''$58'' and ''$48''. The data sent with each header
-and the use of each reply:
+''LinkRegisterUpdate'' cycles the header through ''$50'', ''$58'' and ''$48''. The data sent with each header and the use of each reply:
 
 ^ Header ^ Data sent ^ Reply used as ^
-| ''$50'' | ''OutputBits2'' and ''$00EF'': lamps, TCC solenoid, O2 heater test switches ([[fcc_overview|io_map.md]]) | ''LinkInputWordHi/Lo'' ($00F0/$00F1) |
+| ''$50'' | ''OutputBits2'' and ''$00EF'': lamps, TCC solenoid, O2 heater test switches ([[fcc_overview#companion_chip_outputsoutputbits2_00ee|io_map.md]]) | ''%%LinkInputWordHi/Lo%%'' ($00F0/$00F1) |
 | ''$58'' | ''$0176''/''$0177'' | not used |
 | ''$48'' | ''$00EC'', ''$00'' | ''SwitchInputs'' ($00ED) |
 
-A reply is decoded against ''LinkRegLastAddress'', the header of the frame before, so the chip answers
-one frame late (a pipelined SPI read). Which header means "write" and which register is read is
-therefore not certain; the table shows how the code pairs them. [code]
+A reply is decoded against ''LinkRegLastAddress'', the header of the frame before, so the chip answers one frame late (a pipelined SPI read). Which header means "write" and which register is read is therefore not certain; the table shows how the code pairs them. [code]
 
 ==== CCD messages sent ====
-''PrepareCCDDataForXmit_MM_1'' walks a 128-slot schedule (''CCDDataStream_1'', index ''CcdTxSlot''). Each
-slot routine returns the message ID and two data bytes; the first message after start is ''$E0'' with
-zero data. [code]
+
+''%%PrepareCCDDataForXmit_MM_1%%'' walks a 128-slot schedule (''%%CCDDataStream_1%%'', index ''CcdTxSlot''). Each slot routine returns the message ID and two data bytes; the first message after start is ''$E0'' with zero data. [code]
 
 ^ ID ^ Slots of 128 ^ Routine ^ Data byte 1 ^ Data byte 2 ^
-| ''$E4'' | 32 | ''CCD_EngineRPM'' | Engine RPM (''EngineRpm_HB'') | MAP (''MapValue'') |
-| ''$24'' | 8 | ''CCD_VehicleSpeed'' | Vehicle speed | Vehicle speed, second scaling |
-| ''$42'' | 8 | ''CCD_ThrottlePos'' | Throttle (''TPSOverMINTHR'') | Cruise set speed / 2 |
-| ''$A4'' | 8 | ''CCD_SwitchState'' | Status bits: cruise, P/N (''SwitchInputs'' bit 6), A/C clutch, check-engine lamp | Speed control state bits |
-| ''$D4'' | 2 | ''CCD_BatVolts'' | Battery voltage | Target charging voltage |
-| ''$8C'' | 2 | ''CCD_CoolantTemp'' | Coolant temperature | Ambient / battery temperature (''AmbientAirTemp'') |
-| ''$54'' | 1 | ''CCD_Baro'' | Barometric pressure | Intake air temperature |
-| ''$EC'' | 1 | ''CCD_ToggleFlags'' | Warning flags from the fault state | Calibration bits (''CCDCF3'') |
-| ''$CC'' | 1 | ''CCD_EEPromData'' | EEPROM word 1 × 4 | Target idle speed × 4 |
-| ''$AC'' | 1 | ''CCD_ConfigConst1'' | Calibration word ''CCDCFG'' (vehicle configuration) |  |
-| — | 64 | ''CCD_Blank'' | Empty slot (''$D8'') |  |
+| ''$E4'' | 32 | ''%%CCD_EngineRPM%%'' | Engine RPM (''%%EngineRpm_HB%%'') | MAP (''MapValue'') |
+| ''$24'' | 8 | ''%%CCD_VehicleSpeed%%'' | Vehicle speed | Vehicle speed, second scaling |
+| ''$42'' | 8 | ''%%CCD_ThrottlePos%%'' | Throttle (''TPSOverMINTHR'') | Cruise set speed / 2 |
+| ''$A4'' | 8 | ''%%CCD_SwitchState%%'' | Status bits: 0 speed control switch signal valid, 2 brake (''SwitchInputs'' bit 6), 3 A/C clutch, 5 check-engine lamp, 6 gear engaged | Speed control state bits |
+| ''$D4'' | 2 | ''%%CCD_BatVolts%%'' | Battery voltage | Target charging voltage |
+| ''$8C'' | 2 | ''%%CCD_CoolantTemp%%'' | Coolant temperature | Ambient / battery temperature (''AmbientAirTemp'') |
+| ''$54'' | 1 | ''%%CCD_Baro%%'' | Barometric pressure | Intake air temperature |
+| ''$EC'' | 1 | ''%%CCD_ToggleFlags%%'' | Warning flags from the fault state | Calibration bits (''CCDCF3'') |
+| ''$CC'' | 1 | ''%%CCD_EEPromData%%'' | Odometer: EEPROM word 1 × 4, high byte | Target idle speed × 4 |
+| ''$AC'' | 1 | ''%%CCD_ConfigConst1%%'' | Calibration word ''CCDCFG'' (vehicle configuration) |  |
+| — | 64 | ''%%CCD_Blank%%'' | Empty slot (''$D8'') |  |
 
 ==== CCD messages received ====
-''PrepareCCDDataForXmit_MM_2'' calls a handler by the **low nibble** of the received ID
-(''CCDDataStream_2[CcdRxId & $0F]''). [code]
+
+''%%PrepareCCDDataForXmit_MM_2%%'' calls a handler by the **low nibble** of the received ID (''%%CCDDataStream_2[CcdRxId & $0F]%%''). [code]
 
 ^ ID low nibble ^ Handler ^ Action ^
-| 1 | ''CcdRx_1'' | Theft alarm input (sets ''CCDFlags5'' bit 6, ''CCDFlags4'' bit 4) |
-| 4 | ''CcdRx_4'' | Stores data byte 1 in ''CcdRxValueA'', restarts the CCD time-out |
-| 8 | ''CcdRx_8'' | Stores data byte 1 in ''CcdRxValueB'' |
+| 1 | ''%%CcdRx1_TheftAlarm%%'' | Theft alarm input (sets ''CCDFlags5'' bit 6, ''CCDFlags4'' bit 4) |
+| 4 | ''%%CcdRx4_TcmLoad%%'' | From the transmission controller. Data byte 1 goes to ''TcmLoadByte'': bit 7 set = the idle control uses the base value ''LC7DC'' and, when bits 0-6 are zero, the minimum idle speed ''LC5EB''; with the brake pressed and a closed throttle bits 0-6 × 2 limit the target idle speed. Data byte 2 with bit 3 clear restarts the gear message timer. Restarts the CCD time-out |
+| 8 | ''%%CcdRx8_TcmGear%%'' | From the transmission controller. Data byte 1 goes to ''TcmGearByte'': value 2 gives the minimum idle speed ''LC5EA''; bits 0 and 2 = 01 mean that the gear change is finished |
 | other | — | Ignored |
 
-If no message with low nibble 4 arrives, ''CcdRxTimeout'' counts up and at ''$75'' fault code 66 ("no
-CCD messages") is reported. ''CCD_HandleAlarm'' keeps the theft alarm state in EEPROM4 bits 0-1 and
-is skipped when CONFIG bit 2 (alarm disable) is set. Which module sends IDs ending in 4 and 8, and what
-''CcdRxValueA/B'' mean, is not decoded yet. [code] / [inferred]
+If no message with low nibble 4 arrives, ''TcmMessageTimeout'' counts up and at ''$75'' fault code 66 ("no CCD messages", P1698) is reported and ''TcmLoadByte'' becomes ''$80''; the check runs only with a gear engaged and the engine running. ''%%CCD_HandleAlarm%%'' keeps the theft alarm state in EEPROM4 bits 0-1 and is skipped when CONFIG bit 2 (alarm disable) is set. The names of these two messages come from the fault text and from what the code does with the bytes; the message format of the transmission controller itself is not documented here. [code] / [inferred]

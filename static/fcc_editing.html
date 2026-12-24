@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+
+<html class="no-js" dir="ltr" lang="en" xml:lang="en">
+<head>
+<meta charset="utf-8"/>
+
+<title>'95 Neon FCC: editing and your own files [Turbonator Tuning Wiki]</title>
+<script>(function(H){H.className=H.className.replace(/\bno-js\b/,'js')})(document.documentElement)</script>
+
+<meta content="noindex,nofollow" name="robots"/>
+<meta content="fcc_editing" name="keywords"/>
+
+
+
+
+
+<link href="_static/style_screen.css" rel="stylesheet"/>
+
+
+
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<link href="_static/lib/tpl/starterbootstrap/images/favicon.ico" rel="shortcut icon"/>
+<link href="_static/lib/tpl/starterbootstrap/images/apple-touch-icon.png" rel="apple-touch-icon"/>
+
+<link href="_static/lib/tpl/starterbootstrap/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="_static/lib/tpl/starterbootstrap/css/print.css" media="print" rel="stylesheet"/>
+<script src="_static/lib/tpl/starterbootstrap/js/respond.min.js" type="text/javascript"></script>
+</head>
+<body data-spy="scroll" data-target="#dw_toc">
+
+<div id="dokuwiki__site"><div class="dokuwiki site mode_show hasSidebar" id="dokuwiki__top">
+<div class="navbar navbar-default navbar-fixed-top">
+<div class="navbar-header">
+<button class="navbar-toggle" data-target="#topnav" data-toggle="collapse" type="button">
+<span class="sr-only">Toggle Navigation</span>
+<span class="icon-bar"></span>
+<span class="icon-bar"></span>
+<span class="icon-bar"></span>
+</button>
+<a accesskey="h" class="navbar-brand" href="index.html" title="[H]">Turbonator Tuning Wiki</a> </div>
+<div class="navbar-collapse collapse" id="topnav">
+<ul class="nav navbar-nav navbar-right">
+
+</ul>
+<form action="search.html" class="navbar-form navbar-right" id="dw__search" method="get" role="search"><div class="form-group"><input class="form-control" name="q" placeholder="Search" type="text"/></div></form> </div>
+</div>
+<div class="container-fluid not-header">
+<div class="notifications hidden-print">
+</div>
+<a class="sr-only hidden-print" href="#dokuwiki__content">skip to content</a>
+<a class="skip-to-sidebar hidden-print visible-xs btn-block btn btn-info" href="#dokuwiki__aside">Skip to Navigation</a>
+<section class="wrapper row">
+
+<div class="col-sm-9 col-sm-push-3" id="dokuwiki__content"><div class="static-archive-banner" style="background:#fcf8e3;border:1px solid #faebcc;color:#8a6d3b;padding:6px 12px;margin:0 0 12px 0;border-radius:4px;font-size:90%">Static archive of the <b>Turbonator Tuning Wiki</b> (BoostButton, 2014–2017). Read-only copy.</div>
+
+<div class="hidden-print panel panel-default pull-right col-sm-4 col-md-3 col-xs-12" id="dw_toc">
+<div class="panel-heading hidden-print"><h3 class="panel-title" data-target="#toc_contents" data-toggle="collapse">Table of Contents <b class="caret"></b></h3></div>
+<div class="hidden-print panel-collapse collapse in" id="toc_contents"><div class="panel-body">
+<ul class="">
+<li class="level1"><a href="#neon_fccediting_and_your_own_files">'95 Neon FCC: editing and your own files</a>
+<ul class="">
+<li class="level2"><a href="#editing_maps_in_tunerpro">Editing maps in TunerPro</a>
+<ul class="">
+<li class="level3"><a href="#how_to_edit">How to edit</a></li>
+<li class="level3"><a href="#why_fixcalpy_is_needed">Why fixcal.py is needed</a></li>
+<li class="level3"><a href="#what_is_in_the_file">What is in the file</a></li>
+<li class="level3"><a href="#limits_of_the_input">Limits of the input</a></li>
+</ul>
+</li>
+<li class="level2"><a href="#edited_calibrations_r_d">Edited calibrations (R&amp;D)</a>
+<ul class="">
+<li class="level3"><a href="#a_calibration_of_your_own">A calibration of your own</a></li>
+<li class="level3"><a href="#what_the_simulator_cannot_tell">What the simulator cannot tell</a></li>
+</ul>
+</li>
+<li class="level2"><a href="#free_space_in_rom_ram_and_eeprom">Free space in ROM, RAM and EEPROM</a>
+<ul class="">
+<li class="level3"><a href="#rom">ROM</a></li>
+<li class="level3"><a href="#ram">RAM</a></li>
+<li class="level3"><a href="#eeprom_b600-_b7ff_512_bytes">EEPROM ($B600-$B7FF, 512 bytes)</a></li>
+<li class="level3"><a href="#processor_time">Processor time</a></li>
+</ul></li>
+</ul></li>
+</ul>
+</div></div></div>
+
+<div class="page" role="main">
+
+<div class="howhard"><div class="howhard_title">Difficulty</div><div class="howhard_img"><img alt="Medium" src="_static/lib/plugins/howhard/images/style1/3.png"/></div><div class="howhard_txt">Medium</div></div><hr/>
+<h1 class="sectionedit1" id="neon_fccediting_and_your_own_files">'95 Neon FCC: editing and your own files</h1>
+<div class="level1">
+<hr/>
+<p>
+TunerPro definitions for all 17 known images, a tool that repairs slopes and checksum after editing, two worked examples, and where there is room for new code. Getting the file into the controller: <a class="wikilink1" data-wiki-id="flash_an_fcc" href="flash_an_fcc.html" title="flash_an_fcc">flash an FCC</a>.
+</p>
+<p>
+This page is built from the documentation of <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware">neon-fcc-firmware</a>, whose source assembles back into the original ROM images byte for byte. <strong>[code]</strong> read in the program, <strong>[sim]</strong> seen in the simulator, <strong>[inferred]</strong> likely; nothing here has been confirmed on a real controller unless it says so.
+</p>
+<ul>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#editing_maps_in_tunerpro" title="fcc_editing ↵">Editing maps in TunerPro</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#edited_calibrations_r_d" title="fcc_editing ↵">Edited calibrations (R&amp;D)</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#free_space_in_rom_ram_and_eeprom" title="fcc_editing ↵">Free space in ROM, RAM and EEPROM</a></div>
+</li>
+</ul>
+</div>
+<h2 class="sectionedit2" id="editing_maps_in_tunerpro">Editing maps in TunerPro</h2>
+<div class="level2">
+<p>
+<code>xdf/&lt;part number&gt;.xdf</code> is a TunerPro definition for each of the 17 original images, generated by <code>tools/gen_xdf.py</code> from the same annotations as the documentation.
+</p>
+<p>
+<strong>State:</strong> checked by <code>tools/xdfcheck.py</code> (addresses, limits, units, a trial edit through the XDF addresses). <strong>Not yet opened in TunerPro itself.</strong> The layout is XDF 1.60, the same as in neon-sbec3-firmware.
+</p>
+</div>
+<h3 class="sectionedit3" id="how_to_edit">How to edit</h3>
+<div class="level3">
+<ol>
+<li class="level1"><div class="li"> Copy the original image and open the copy in TunerPro with the XDF of the <strong>same part number</strong>. Addresses, numbers of points and axis labels differ from image to image.</div>
+</li>
+<li class="level1"><div class="li"> Edit and save.</div>
+</li>
+<li class="level1"><div class="li"> Finish the image. This step is not optional: <pre class="code">python tools/fixcal.py edited.bin fixed.bin</pre>
+<p>
+It lists every change with old and new value, makes the slopes of the curves, writes the checksum and refuses an image with damage.
+</p>
+</div>
+</li>
+<li class="level1"><div class="li"> Try it: <code>python emulator/test_stock.py --image 5007033=fixed.bin</code> runs the checks of the original (45 to 49, depending on the image; one to five minutes), <code>python emulator/compare_cal.py 5007033 new=5007033:fixed.bin</code> shows spark, mixture, EGR and knock retard next to the original.</div>
+</li>
+<li class="level1"><div class="li"> Program <code>fixed.bin</code>.</div>
+</li>
+</ol>
+</div>
+<h3 class="sectionedit4" id="why_fixcalpy_is_needed">Why fixcal.py is needed</h3>
+<div class="level3">
+<ul>
+<li class="level1"><div class="li"> <strong>Slopes.</strong> A curve is stored as x, y and <em>slope</em> per point, and the controller calculates only with the stored slope. TunerPro changes x and y and knows nothing of the slope. Without step 3 the curve would leave the old line and jump at the next point. Untouched curves stay byte for byte.</div>
+</li>
+<li class="level1"><div class="li"> <strong>Staircases.</strong> In <code>LC729</code> and <code>LC747</code> (idle control) the factory stores slope 0 on purpose; <code>fixcal.py</code> leaves that so.</div>
+</li>
+<li class="level1"><div class="li"> <strong>Checksum.</strong> The byte <code>$FF50</code> makes the 8-bit sum right. 15 of the 17 images store code 53 with a wrong sum; 5269718 and 5007033 say nothing.</div>
+</li>
+</ul>
+</div>
+<h3 class="sectionedit5" id="what_is_in_the_file">What is in the file</h3>
+<div class="level3">
+<div class="table sectionedit6"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Category </th><th class="col1"> Contents </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> Start here </td><td class="col1"> bits of <code>CONFIG</code> and <code>CONFIG2</code>: automatic transmission, theft alarm, wiring variant </td>
+</tr>
+<tr class="row2">
+<td class="col0"> Main maps </td><td class="col1"> spark <code>HOTMRP</code>, <code>WOTMRP</code>, <code>BASADV</code>; fuel <code>PRTTBL</code>; enrichment <code>WOTENR</code>, <code>PTEADJ</code>, <code>CLDLDP</code>, <code>CLDLDI</code>, <code>CURV3D</code> </td>
+</tr>
+<tr class="row3">
+<td class="col0"> the other categories </td><td class="col1"> the sections of the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/calibration_tables.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/calibration_tables.md">calibration reference</a>, about 1,020 items in all </td>
+</tr>
+<tr class="row4">
+<td class="col0"> Fault codes </td><td class="col1"> for each fault: enabled or not, number of failed checks </td>
+</tr>
+</table></div>
+<ul>
+<li class="level1"><div class="li"> Names are those of the documentation. Items without a name of their own are called <code>L</code> + address in base B4CC, in every image.</div>
+</li>
+<li class="level1"><div class="li"> Maps have real axes in rpm, kPa, °C. They are calculated from the coordinate curves (category “Coordinates of the 3D maps”). After changing such a curve make the XDF again: <code>python tools/gen_xdf.py --bin fixed.bin fixed.xdf</code>.</div>
+</li>
+<li class="level1"><div class="li"> The number of points of a curve is fixed in the XDF. The description says for how many there is room; more points can be made with a <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#edited_calibrations_r_d" title="fcc_editing">recipe</a>.</div>
+</li>
+<li class="level1"><div class="li"> Part numbers and serial data are left out on purpose: <code>$B805</code> is also the target of the checksum.</div>
+</li>
+</ul>
+</div>
+<h3 class="sectionedit7" id="limits_of_the_input">Limits of the input</h3>
+<div class="level3">
+<p>
+TunerPro does not accept values outside the range that the code can use:
+</p>
+<div class="table sectionedit8"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Kind </th><th class="col1"> Examples </th><th class="col2"> Range </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> read as a signed byte </td><td class="col1"> spark, trims, cruise learning </td><td class="col2"> -128..127, shown with sign </td>
+</tr>
+<tr class="row2">
+<td class="col0"> compared or added with sign, only positive values make sense </td><td class="col1"> <code>LC46F</code>, <code>LCBE1</code>, <code>LCAB0</code> </td><td class="col2"> 0..127 </td>
+</tr>
+<tr class="row3">
+<td class="col0"> number of an adaptive cell </td><td class="col1"> <code>CL1PTR</code>-<code>CL3PTR</code> </td><td class="col2"> 0..13; a larger number would read other RAM </td>
+</tr>
+<tr class="row4">
+<td class="col0"> step of the long-term trim </td><td class="col1"> <code>CELCHG</code> </td><td class="col2"> 1..127 </td>
+</tr>
+<tr class="row5">
+<td class="col0"> highest position of the idle valve </td><td class="col1"> <code>AISHLM</code> </td><td class="col2"> 0..223 </td>
+</tr>
+<tr class="row6">
+<td class="col0"> everything else </td><td class="col1 leftalign"> </td><td class="col2"> the whole byte </td>
+</tr>
+</table></div>
+<p>
+These are limits of the <em>program</em>, not of the engine. TunerPro lets you enter 45° at full load. The final spark angle is limited by the code to -20..+54°.
+</p>
+<p>
+<code>fixcal.py</code> additionally checks pairs that must keep their order (rev limit, speed limit, fuel cut on deceleration, limits of the trims).
+</p>
+<hr/>
+</div>
+<h2 class="sectionedit9" id="edited_calibrations_r_d">Edited calibrations (R&amp;D)</h2>
+<div class="level2">
+<p>
+<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/edited/README.ru.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/edited/README.ru.md">Русский</a>
+</p>
+<p>
+<strong>Research and development only.</strong> These calibrations use the unchanged program of an original image with other data. They are not original Chrysler or Mopar Performance files, and <strong>none of them has run on an engine</strong>.
+</p>
+<div class="table sectionedit10"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Folder </th><th class="col1"> What it is </th><th class="col2"> State </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/edited/5007033-egr-knock/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/edited/5007033-egr-knock/README.md">5007033-egr-knock</a> </td><td class="col1"> Mopar Performance (SOHC, manual) with EGR and knock control </td><td class="col2"> 46 simulator checks passed; not tested on hardware </td>
+</tr>
+<tr class="row2">
+<td class="col0"> <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/edited/5269712-mopar-atx/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/edited/5269712-mopar-atx/README.md">5269712-mopar-atx</a> </td><td class="col1"> factory automatic (SOHC) with the spark and enrichment of Mopar Performance; EGR and knock control are those of the factory </td><td class="col2"> 49 simulator checks passed; not tested on hardware </td>
+</tr>
+</table></div>
+<p>
+Each folder holds a <code>recipe.json</code> (what is taken from where and why), the generated list of changes with old and new values, and a README with the measurements. The images are built locally and not committed, like the original ROMs (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/roms/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/roms/README.md">roms/README.md</a>):
+</p>
+<pre class="code">python tools/make_cal.py --all      # build/edited/&lt;name&gt;.bin and a matching &lt;name&gt;.xdf, checks the hash</pre>
+<p>
+The name of the calibration stands as text at <code>$FF60</code> in unused ROM, so that a chip can be recognised later. The part number stays that of the original, because <code>$B805</code> is also the target of the checksum.
+</p>
+</div>
+<h3 class="sectionedit11" id="a_calibration_of_your_own">A calibration of your own</h3>
+<div class="level3">
+<ul>
+<li class="level1"><div class="li"> By hand: edit in <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#editing_maps_in_tunerpro" title="fcc_editing">TunerPro</a>, then <code>tools/fixcal.py</code>.</div>
+</li>
+<li class="level1"><div class="li"> As a recipe: copy a folder, change <code>recipe.json</code>, run <code>python tools/make_cal.py edited/&lt;name&gt; --accept</code>. A recipe can copy items from another image, add the difference between two images, set values and curves. The advantage: every change has a reason and can be repeated.</div>
+</li>
+</ul>
+<p>
+Then the simulator: <code>python emulator/test_stock.py --image &lt;part&gt;=&lt;file&gt;</code> and <code>python emulator/compare_cal.py &lt;part&gt; new=&lt;part&gt;:&lt;file&gt;</code>.
+</p>
+</div>
+<h3 class="sectionedit12" id="what_the_simulator_cannot_tell">What the simulator cannot tell</h3>
+<div class="level3">
+<p>
+It does not know knock, it does not model EGR gas, and its mixture is right only to some percent. So before driving: wideband sensor at full load, check that the knock sensor works, no full load before both are clear.
+</p>
+<hr/>
+</div>
+<h2 class="sectionedit13" id="free_space_in_rom_ram_and_eeprom">Free space in ROM, RAM and EEPROM</h2>
+<div class="level2">
+<p>
+This is the starting point for changing the firmware: where new code, tables and variables can go without moving anything that exists. Addresses are for B4CC unless stated; the other code bases are listed where they differ. “No direct access” means no instruction uses the address as a direct or extended operand; accesses through an index register are not counted, so each region below was also checked against the index bases the code loads.
+</p>
+</div>
+<h3 class="sectionedit14" id="rom">ROM</h3>
+<div class="level3">
+<div class="table sectionedit15"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Region </th><th class="col1"> Size </th><th class="col2"> Contents now </th><th class="col3"> Notes </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> $B4CD-$B5FF </td><td class="col1"> 307 bytes </td><td class="col2"> $FF after the last routine of code part 1 (<code>RescaleEngineRPM_MM</code>) </td><td class="col3"> B4F3: $B4F4-$B5FF (268), B4C2: $B4C3-$B5FF (317), B559: $B55A-$B5FF (166). Counted by the checksum. [code] </td>
+</tr>
+<tr class="row2">
+<td class="col0"> $DA0C-$DFFF </td><td class="col1"> 1,524 bytes </td><td class="col2"> $FF between the end of the fault descriptor table area and the tables at $E000 </td><td class="col3"> B559: $DA12-$DFFF (1,518). No code reference points into it; <code>ldx #$DDD0</code> in the cruise code is a constant (a divisor), not an address. Counted by the checksum. [code] </td>
+</tr>
+<tr class="row3">
+<td class="col0"> $FDDA-$FFA2 </td><td class="col1"> 457 bytes </td><td class="col2"> $FF after <code>VarRevLimit_Return</code>, before the copyright text </td><td class="col3"> The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. [code] </td>
+</tr>
+<tr class="row4">
+<td class="col0"> $FFC0-$FFD5 </td><td class="col1"> 22 bytes </td><td class="col2"> $FF between the copyright text and the vectors </td><td class="col3"> [code] </td>
+</tr>
+</table></div>
+<p>
+Together about 2.3 KB. Code part 2 and the calibration area are reached with 16-bit addresses like everything else, so a new routine can live in any of them; the 68HC11 has no banking here.
+</p>
+<p>
+Earlier versions of these annotations decoded $FEFD-$FFA2 as code because the table at $8D04 was taken for code pointers. It holds the injector clear masks FE FD FB F7 FE FD (<code>InjCylinderClearMasks</code>), so that area is plain filler. [code]
+</p>
+</div>
+<h3 class="sectionedit16" id="ram">RAM</h3>
+<div class="level3">
+<div class="table sectionedit17"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Region </th><th class="col1"> Size </th><th class="col2"> Use </th><th class="col3"> Notes </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> $0220-$03FF </td><td class="col1"> 480 bytes </td><td class="col2"> No direct access in normal running </td><td class="col3"> <code>DrbRamBuffer</code> ($021C) is the DRB RAM-program download buffer; a download may fill it up to $0437. So this RAM is free while no DRB RAM program is loaded. In B559 the buffer starts at $021E, so the free part is $0222-$03FF. [code] </td>
+</tr>
+<tr class="row2">
+<td class="col0"> $04C4-$04FF </td><td class="col1"> 60 bytes </td><td class="col2"> Stack </td><td class="col3"> The reset code sets the stack pointer to $04FF; the deepest use seen in the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#results_of_the_original_firmware_in_the_simulator" title="fcc_findings">simulator</a> is 46 bytes ($04D2). Not free. [code] </td>
+</tr>
+<tr class="row3">
+<td class="col0"> $0464-$0467 </td><td class="col1"> 4 bytes </td><td class="col2"> No direct access </td><td class="col3 leftalign"> </td>
+</tr>
+</table></div>
+<p>
+$000D-$0010, $0012-$0018 and $002A-$002D also have no direct access, but they are in use: the first two are cells of the adaptive fuel memory (read through <code>ldx #$0D</code>), the last four are the learned start duty of the cruise control and its counters. Earlier versions of this page listed them as free. [code]
+</p>
+<p>
+The RAM fault bitmap at $0135-$0148 has no direct access either, but it is used through the fault descriptors (offset from $0135), so it is not free. A warm start keeps RAM only if the 16-bit sum of $0005-$0036 and $0100-$014D matches the stored copy (<code>CountRamValuesFrom05to38</code>); a variable placed in those ranges either has to be included in that sum or not be kept over a warm start. [code]
+</p>
+</div>
+<h3 class="sectionedit18" id="eeprom_b600-_b7ff_512_bytes">EEPROM ($B600-$B7FF, 512 bytes)</h3>
+<div class="level3">
+<p>
+Bytes used by the code: $B600-$B611 (<code>EEPROM1</code>-<code>EEPROM3</code>, including the emission maintenance reminder records), $B612-$B618 (<code>EEPROM4</code>-<code>EEPROM7a</code>, configuration and checks read at reset and by the CCD code), $B61D (<code>EEPROM8</code>, read by the crank / fuel code), $B7E0, $B7E1 and $B7EF (<code>EEPROM10</code>- <code>EEPROM12</code>) and the part number at $B7F0-$B7F3. Nothing in the code accesses <strong>$B61E-$B7DF</strong> (450 bytes) directly. DRB command $15 can read any EEPROM byte, so a scan tool may still look there. EEPROM is outside the checksum. Writing it needs the PPROG sequence and about 10 ms per byte, and its endurance is limited, so it suits learned values saved at key-off rather than live data. [code]
+</p>
+</div>
+<h3 class="sectionedit19" id="processor_time">Processor time</h3>
+<div class="level3">
+<p>
+There is hardly any. The main loop is planned for 10.75 ms per pass and needs 11.5 ms already at idle in B4CC, 14 ms in B559 and B4F3; at 6000 rpm the interrupts take 77 % of the time and a pass lasts 35 to 47 ms. [simulator, table in <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#processor_load" title="fcc_findings">stock_findings.md]</a> New work in the main loop therefore delays spark and fuel corrections, new work in the crank interrupt or in the 1.9 ms tick makes lost crank edges more likely.
+</p>
+<p>
+<code>LoopTimeWorst</code> (RAM $0454) keeps the longest pass since the start in units of 256 timer ticks (0.512 ms); $15 is a full slot. Reading that byte over the DRB link (<code>$15 $04 $54</code>) is the way to measure it on a real controller; the simulator gives $1B at idle, $27 after 3000 and $57 after 6000 rpm for 5007033.
+</p>
+<p>
+Time can be gained from the code that is called but does nothing useful in a given car (automatic transmission, cruise control, factory break-in, secondary air), from the 1.9 ms tick and from the table lookups.
+</p>
+</div>
+
+</div>
+<div class="archive-note" style="margin-top:2em;padding:.6em 1em;border-top:1px solid #ddd;color:#777;font-size:90%">
+Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017). Original content by Rob Lloyd and the wiki contributors; preserved after BoostButton closed.
+</div>
+</div>
+
+<aside class="col-sm-3 col-sm-pull-9" id="dokuwiki__aside">
+<div class="sidebar-page">
+<p>
+<a class="media" href="_media/wiki/slide3small.png" rel="noopener" target="_blank" title="wiki:slide3small.png"><img alt="" class="media" loading="lazy" src="_media/wiki/slide3small_300x.png" width="300"/></a>
+</p>
+<ul>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="turbonator_and_mptune" href="turbonator_and_mptune.html" title="turbonator_and_mptune">What are Turbonator and MP Tune</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="how_do_i" href="how_do_i.html" title="how_do_i">Tuning How-To</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="advanced" href="advanced.html" title="advanced">Advanced Tuning Topics</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="faq" href="faq.html" title="faq">FAQ</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="other_info" href="other_info.html" title="other_info">Other Tech Info</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="glossary" href="glossary.html" title="glossary">Glossary</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" data-wiki-id="tuning_links" href="tuning_links.html" title="tuning_links">Tuning Links</a></div>
+</li>
+
+</ul>
+<p>
+<br/>
+<sub><a class="wikilink1" data-wiki-id="wiki:syntax" href="wiki.syntax.html" title="wiki:syntax">wiki syntax</a></sub> <br/>
+
+</p>
+</div>
+</aside>
+</section>
+
+<footer class="hidden-print" id="dokuwiki__footer">
+<ul class="doc breadcrumb pull-right">
+<li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
+<li><bdi>fcc_editing.txt</bdi> · Last modified: <time datetime="2026-12-24T09:30:39+0000">2026/12/24 09:30</time> by <bdi>127.0.0.1</bdi></li>
+</ul>
+</footer>
+</div>
+</div></div>
+<div class="no"></div>
+
+<script src="_static/lib/tpl/starterbootstrap/js/jquery-1.9.1.min.js" type="text/javascript"></script>
+<script type="text/javascript">
+    var jQNew = $.noConflict(true);
+</script>
+<script src="_static/lib/tpl/starterbootstrap/js/bootstrap.min.js" type="text/javascript"></script>
+<script src="_static/lib/tpl/starterbootstrap/js/sorttable.js" type="text/javascript"></script>
+<script src="_static/lib/tpl/starterbootstrap/js/script.js" type="text/javascript"></script>
+</body>
+</html>

@@ -15,6 +15,7 @@ Links marked "private … repository" lead to DDex89 repositories that are not p
 | `wiki/` | Full DokuWiki site for PHP hosting: editing, search, login, and revision history |
 | `static/` | Read-only HTML mirror; works on static hosting and offline in a browser |
 | `tools/export_static.py` | Rebuilds the static mirror from the DokuWiki source |
+| `tools/sync_fcc.py` | Rebuilds the FCC pages from the documentation of neon-fcc-firmware |
 | `.github/workflows/pages.yml` | GitHub Pages deployment workflow |
 | `publish-to-github.ps1` | Optional Windows helper for initial Git publication |
 
@@ -24,14 +25,20 @@ The `starterbootstrap` template was adapted for newer PHP. The `wrap` and `captc
 
 ## FCC and SBEC3 firmware documentation
 
-The wiki includes nine additional reference pages based on these open-source projects:
+The wiki includes eleven additional reference pages based on these open-source projects:
 
-- **[neon-fcc-firmware](https://github.com/DDex89/neon-fcc-firmware)** — 1995 Neon FCC (68HC11): architecture, calibration variants, SCI/DRB communication, fault codes, and tuning notes.
+- **[neon-fcc-firmware](https://github.com/DDex89/neon-fcc-firmware)** — 1995 Neon FCC (68HC11): architecture, calibration variants, editing with TunerPro, SCI/DRB communication and OBD-II, fault codes, tuning notes, and errors found in the original.
 - **[neon-sbec3-firmware](https://github.com/DDex89/neon-sbec3-firmware)** — SBEC3 (68HC16): memory layout, calibration formats, tuning resources, and reflashing background.
 
 The original **FCCFlash** flashing instructions have also been added to the wiki's `flash_an_fcc` page, with references to the existing USB-to-SCI cable setup documentation (`cable_setup` and `manual_ftdi_setup`).
 
-The firmware repositories remain the primary source for detailed, evolving data such as generated address tables, RAM maps, and disassembly annotations. Wiki content is not automatically synchronized with them.
+The firmware repositories remain the primary source for detailed, evolving data such as generated address tables, RAM maps, and disassembly annotations. The seven `fcc_*` pages are built from the Markdown files of neon-fcc-firmware and are overwritten by the script below, so correct the text there. The SBEC3 pages are written by hand.
+
+```bash
+python tools/sync_fcc.py --repo ../neon-fcc-firmware
+```
+
+Rebuild the static mirror afterwards.
 
 ## Running the live wiki
 
@@ -87,6 +94,8 @@ This is an **archival community project**. Original material remains attributed 
 
 Добавлены разделы по **FCC (1995 Neon, 68HC11)** и **SBEC3 (1996+ Neon, 68HC16)**: архитектура прошивок, калибровки, диагностика, настройка и перепрошивка. Основа этих разделов — репозитории [neon-fcc-firmware](https://github.com/DDex89/neon-fcc-firmware) и [neon-sbec3-firmware](https://github.com/DDex89/neon-sbec3-firmware).
 
+Семь страниц `fcc_*` собираются из документации neon-fcc-firmware скриптом `tools/sync_fcc.py`, поэтому исправлять текст нужно там; страницы SBEC3 написаны вручную.
+
 В частности, страница `flash_an_fcc` дополнена инструкцией по FCCFlash и ссылками на настройку кабеля USB-to-SCI.
 
 ### Развёртывание
@@ -100,4 +109,4 @@ This is an **archival community project**. Original material remains attributed 
 
 ## ECU research consolidation
 
-[Central research register](https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md) (private bench repository) and [DokuWiki source index](wiki/data/pages/ecu_research_register.txt). Architecture-specific source evidence; static export not regenerated in this documentation-only batch.
+[Central research register](https://github.com/DDex89/ECU-Test-Bench/blob/main/RESEARCH_REGISTER.md) (private bench repository) and [DokuWiki source index](wiki/data/pages/ecu_research_register.txt). Architecture-specific source evidence.

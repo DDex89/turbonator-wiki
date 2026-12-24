@@ -58,6 +58,7 @@
 <div class="hidden-print panel-collapse collapse in" id="toc_contents"><div class="panel-body"><li class="level3"><a href="#sci_bus_technical_info">SCI bus technical info</a></li>
 <li class="level3"><a href="#chrysler_sci_data_format">Chrysler SCI data format</a></li>
 <li class="level3"><a href="#to_do_list">TO DO LIST</a></li>
+<li class="level3"><a href="#sbec3_128_kib_sci_pit_research_black_death_dev_2026-11-26">SBEC3 128 KiB SCI/PIT research (Black Death Dev., 2026-11-26)</a></li>
 </div></div></div>
 
 <div class="page" role="main">
@@ -137,9 +138,17 @@ Observing on an oscilloscope, a 0x12 byte on the SCI bus would appear as follows
 </li>
 </ul>
 </div>
+<h3 class="sectionedit5" id="sbec3_128_kib_sci_pit_research_black_death_dev_2026-11-26">SBEC3 128 KiB SCI/PIT research (Black Death Dev., 2026-11-26)</h3>
+<div class="level3">
+<p>
+New reverse-engineering supplement, separate from the archived community material. In stock 04887050 (1996) and 05293013AC (1997), SCI receives bytes and PIT can dispatch the buffered request on the 13th allowed service call after the last byte, subject to the other gates. Both have nominal IPL 3. A conditional shared Scratch0 conflict exists between foreground OBD fault processing and PIT diagnostic clear in the reviewed code; isolated exact-ROM simulation passed, but physical handshake, actual interrupt overlap and hardware behavior remain unproven. This does not establish the same issue in FCC or other SBEC3 ROMs. No firmware fix is claimed.
+</p>
+<p>
+See <a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/blob/e7c7329f2c03d9ffae708ece49685af59bead037/docs/en/sci-obd-128k.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/blob/e7c7329f2c03d9ffae708ece49685af59bead037/docs/en/sci-obd-128k.md">stock SCI/OBD technical note</a> and <a class="urlextern" href="https://github.com/DDex89/recore-sbec3/actions/runs/45710722294" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/recore-sbec3/actions/runs/45710722294">ReCore machine-test CI</a> (private ReCore repository).
+</p>
+</div>
 
 </div>
-<section class="recore-research-note"><h3 id="sbec3_128k_sci_pit_research">SBEC3 128 KiB SCI/PIT research (Black Death Dev., 2026-11-26)</h3><p>New reverse-engineering supplement, separate from the archived community material. In stock 04887050 (1996) and 05293013AC (1997), SCI receives bytes and PIT can dispatch the buffered request on the 13th allowed service call after the last byte, subject to the other gates. Both have nominal IPL 3. A conditional shared Scratch0 conflict exists between foreground OBD fault processing and PIT diagnostic clear in the reviewed code; isolated exact-ROM simulation passed, but physical handshake, actual interrupt overlap and hardware behavior remain unproven. This does not establish the same issue in FCC or other SBEC3 ROMs. No firmware fix is claimed.</p><p><a href="https://github.com/DDex89/neon-sbec3-firmware/blob/e7c7329f2c03d9ffae708ece49685af59bead037/docs/en/sci-obd-128k.md">Stock SCI/OBD technical note</a> · <a href="https://github.com/DDex89/recore-sbec3/actions/runs/45710722294">ReCore machine-test CI</a> (private ReCore repository)</p></section>
 <div class="archive-note" style="margin-top:2em;padding:.6em 1em;border-top:1px solid #ddd;color:#777;font-size:90%">
 Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017). Original content by Rob Lloyd and the wiki contributors; preserved after BoostButton closed.
 </div>
@@ -179,7 +188,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>sci_tech_info.txt</bdi> · Last modified: <time datetime="2026-11-23T18:27:54+0000">2026/11/23 18:27</time> (external edit)</li>
+<li><bdi>sci_tech_info.txt</bdi> · Last modified: <time datetime="2026-12-24T06:17:30+0000">2026/12/24 06:17</time> (external edit)</li>
 </ul>
 </footer>
 </div>

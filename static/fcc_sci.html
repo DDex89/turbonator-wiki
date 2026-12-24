@@ -59,14 +59,29 @@
 <ul class="">
 <li class="level1"><a href="#neon_fccdiagnostics_and_communication">'95 Neon FCC: diagnostics and communication</a>
 <ul class="">
-<li class="level2"><a href="#serial_settings">Serial settings</a></li>
-<li class="level2"><a href="#drb_protocol">DRB protocol</a></li>
-<li class="level2"><a href="#actuator_tests_command_13">Actuator tests (command $13)</a></li>
-<li class="level2"><a href="#obd-ii_monitors_dormant_in_the_two_calibrations_in_this_repository">OBD-II monitors (dormant in the two calibrations in this repository)</a></li>
-<li class="level2"><a href="#iso_9141_sae_j1979_generic_obd-ii">ISO 9141 / SAE J1979 (generic OBD-II)</a></li>
-<li class="level2"><a href="#lamps">Lamps</a></li>
+<li class="level2"><a href="#diagnostics_and_communication">Diagnostics and communication</a>
+<ul class="">
+<li class="level3"><a href="#serial_settings">Serial settings</a></li>
+<li class="level3"><a href="#drb_protocol">DRB protocol</a></li>
+<li class="level3"><a href="#actuator_tests_command_13">Actuator tests (command $13)</a></li>
+<li class="level3"><a href="#obd-ii_monitors">OBD-II monitors</a></li>
+<li class="level3"><a href="#iso_9141_sae_j1979_generic_obd-ii">ISO 9141 / SAE J1979 (generic OBD-II)</a></li>
+<li class="level3"><a href="#lamps">Lamps</a></li>
+<li class="level3"><a href="#related_sbec3_research_different_controller">Related SBEC3 research (different controller)</a></li>
+</ul>
+</li>
+<li class="level2"><a href="#obd-ii_monitorswhat_they_need_and_what_stops_them">OBD-II monitors: what they need and what stops them</a>
+<ul class="">
+<li class="level3"><a href="#which_image_runs_which_monitor">Which image runs which monitor</a></li>
+<li class="level3"><a href="#drive_cycle">Drive cycle</a></li>
+<li class="level3"><a href="#what_stops_a_monitor">What stops a monitor</a></li>
+</ul>
+</li>
 <li class="level2"><a href="#companion_chip_link_and_ccd_bus">Companion chip link and CCD bus</a>
 <ul class="">
+<li class="level3"><a href="#timing">Timing</a></li>
+<li class="level3"><a href="#byte_handshake">Byte handshake</a></li>
+<li class="level3"><a href="#header_byte">Header byte</a></li>
 <li class="level3"><a href="#frame_types">Frame types</a></li>
 <li class="level3"><a href="#ccd_messages_sent">CCD messages sent</a></li>
 <li class="level3"><a href="#ccd_messages_received">CCD messages received</a></li>
@@ -82,21 +97,32 @@
 <div class="level1">
 <hr/>
 <p>
-This complements <a class="wikilink1" data-wiki-id="sci_tech_info" href="sci_tech_info.html" title="sci_tech_info">SCI bus technical info</a> with the FCC side of the protocol: the DRB commands, the actuator tests, the OBD-II monitors, ISO 9141 / J1979, and the separate link to the I/O companion chip and the CCD bus. Source: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware">neon-fcc-firmware</a>.
+This complements <a class="wikilink1" data-wiki-id="sci_tech_info" href="sci_tech_info.html" title="sci_tech_info">SCI bus technical info</a> with the FCC side: DRB commands, actuator tests, OBD-II monitors with their drive cycle, ISO 9141 / J1979, the companion chip and the CCD bus.
 </p>
 <p>
-The controller has two diagnostic links on the same SCI port (connector pins 9 receive and 30
-transmit). One is the Chrysler DRB protocol, used by the DRB II/III scan tool, MP Scan-type loggers
-and code download. The other is ISO 9141 for generic OBD-II scan tools. The fault codes themselves are
-listed in <a class="wikilink1" data-wiki-id="fcc_fault_codes" href="fcc_fault_codes.html" title="fcc_fault_codes">fault_codes.md</a>.
+This page is built from the documentation of <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware">neon-fcc-firmware</a>, whose source assembles back into the original ROM images byte for byte. <strong>[code]</strong> read in the program, <strong>[sim]</strong> seen in the simulator, <strong>[inferred]</strong> likely; nothing here has been confirmed on a real controller unless it says so.
+</p>
+<ul>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#diagnostics_and_communication" title="fcc_sci ↵">Diagnostics and communication</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#obd-ii_monitorswhat_they_need_and_what_stops_them" title="fcc_sci ↵">OBD-II monitors: what they need and what stops them</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#companion_chip_link_and_ccd_bus" title="fcc_sci ↵">Companion chip link and CCD bus</a></div>
+</li>
+</ul>
+</div>
+<h2 class="sectionedit2" id="diagnostics_and_communication">Diagnostics and communication</h2>
+<div class="level2">
+<p>
+The controller has two diagnostic links on the same SCI port (connector pins 9 receive and 30 transmit). One is the Chrysler DRB protocol, used by the DRB II/III scan tool, MP Scan-type loggers and code download. The other is ISO 9141 for generic OBD-II scan tools. The fault codes themselves are listed in <a class="wikilink1" data-wiki-id="fcc_fault_codes" href="fcc_fault_codes.html#fault_codes" title="fcc_fault_codes">fault_codes.md</a>.
 </p>
 <p>
 Confidence: <strong>[code]</strong> = follows directly from the code, <strong>[inferred]</strong> = likely, not yet confirmed.
 </p>
 </div>
-<h2 class="sectionedit2" id="serial_settings">Serial settings</h2>
-<div class="level2">
-<div class="table sectionedit3"><table class="inline">
+<h3 class="sectionedit3" id="serial_settings">Serial settings</h3>
+<div class="level3">
+<div class="table sectionedit4"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Mode </th><th class="col1"> <code>BAUD</code> </th><th class="col2"> Rate (8 <abbr title="Megahertz">MHz</abbr> crystal, E = 2 <abbr title="Megahertz">MHz</abbr>) </th><th class="col3 leftalign"> </th>
@@ -116,43 +142,40 @@ Confidence: <strong>[code]</strong> = follows directly from the code, <strong>[i
 The rates match the known Chrysler SCI and ISO 9141-2 rates, which also confirms the 8 <abbr title="Megahertz">MHz</abbr> crystal.
 </p>
 </div>
-<h2 class="sectionedit4" id="drb_protocol">DRB protocol</h2>
-<div class="level2">
+<h3 class="sectionedit5" id="drb_protocol">DRB protocol</h3>
+<div class="level3">
 <p>
-<code>DRBIISerialCommunications_MM</code> ($4FDB) runs from the main loop. It echoes every received byte. A
-command byte from <code>$10</code> to <code>$25</code> is kept in <code>DRBPointer1</code>. <code>DRBSerialToggles</code> says how many parameter
-bytes follow (one or two), and these go to <code>DRBPointer2</code> and <code>DRBPointer3</code>. <code>DRBIIOuput_MM</code> ($5061) then
-calls <code>DRBFunctionTable[command - $10]</code>.
+<code>DRBIISerialCommunications_MM</code> ($4FDB) runs from the main loop. It echoes every received byte. A command byte from <code>$10</code> to <code>$25</code> is kept in <code>DRBPointer1</code>. <code>DRBSerialToggles</code> says how many parameter bytes follow (one or two), and these go to <code>DRBPointer2</code> and <code>DRBPointer3</code>. <code>DRBIIOuput_MM</code> ($5061) then calls <code>DRBFunctionTable[command - $10]</code>.
 </p>
-<div class="table sectionedit5"><table class="inline">
+<div class="table sectionedit6"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Cmd </th><th class="col1"> Handler </th><th class="col2"> Function </th><th class="col3 leftalign"> </th>
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> <code>$10</code> </td><td class="col1"> <code>OutputErrorCodes</code> </td><td class="col2"> Sends the stored fault list (<code>$001B</code>-<code>$0022</code>, flash codes), <code>$FE</code> marks the end </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$10</code> </td><td class="col1"> <code>OutputErrorCodes</code> </td><td class="col2"> Sends the stored fault list (<code>$001B</code>-<code>$0022</code>, flash codes), then <code>$FE</code> and the sum </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row2">
-<td class="col0"> <code>$11</code> </td><td class="col1"> <code>OutputErrorBits</code> </td><td class="col2"> Sends fault bitmap bytes </td><td class="col3"> [inferred] </td>
+<td class="col0"> <code>$11</code> </td><td class="col1"> <code>OutputErrorBits</code> </td><td class="col2"> Sends the two faults that are maturing (<code>FaultMaturingSlot0</code>, <code>FaultMaturingSlot1</code>) </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row3">
 <td class="col0"> <code>$12</code> </td><td class="col1"> <code>SetupHiSpeedDataTransfer</code> </td><td class="col2"> Switches the SCI to 62500 baud for fast logging </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row4">
-<td class="col0"> <code>$13</code> </td><td class="col1"> <code>SetupATM</code> </td><td class="col2"> Starts actuator test <em>n</em> (parameter, up to <code>$40</code>); refused while the engine runs </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$13</code> </td><td class="col1"> <code>SetupATM</code> </td><td class="col2"> Starts actuator test <em>n</em> (parameter, up to <code>$40</code>); only with a stopped engine. A number without an output is answered with zero </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row5">
-<td class="col0"> <code>$14</code> </td><td class="col1"> <code>SendDiagnosticDataToSCI</code> </td><td class="col2"> Sends a live data value by ID (parameter below <code>$40</code>) </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$14</code> </td><td class="col1"> <code>SendDiagnosticDataToSCI</code> </td><td class="col2"> Sends a live data value by ID: below <code>$40</code> from the pointer table at $4F39, <code>$40</code>-<code>$4A</code> from handlers. ID <code>$10</code> also starts the minimum idle air mode (throttle closed, no gear engaged) </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row6">
-<td class="col0"> <code>$15</code> </td><td class="col1"> <code>SendECUIDToSCI</code> </td><td class="col2"> Reads an EEPROM byte (address from the two parameters) </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$15</code> </td><td class="col1"> <code>SendECUIDToSCI</code> </td><td class="col2"> Reads one byte at a 16-bit address (including RAM and ROM); <code>$B600</code>-<code>$B7FF</code> waits until no EEPROM write runs (PPROG bit 1) </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row7">
-<td class="col0"> <code>$16</code> </td><td class="col1"> <code>SendConstValues</code> </td><td class="col2"> Constant / EEPROM values; parameter <code>$80</code> checks <code>PPROG</code> </td><td class="col3"> [inferred] </td>
+<td class="col0"> <code>$16</code> </td><td class="col1"> <code>SendConstValues</code> </td><td class="col2"> Sends four identification bytes and their sum: <code>$80</code> part number (from EEPROM when <code>$B7EF</code> = <code>$55</code>), <code>$81</code> and <code>$82</code> the other identification groups </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row8">
-<td class="col0"> <code>$17</code> </td><td class="col1"> <code>ClearErrorCodes</code> </td><td class="col2"> Clears the stored faults and the freeze frame </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$17</code> </td><td class="col1"> <code>ClearErrorCodes</code> </td><td class="col2"> Clears the stored faults and the freeze frame; engine stopped, the request must be repeated until <code>$E0</code> comes back </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row9">
 <td class="col0"> <code>$18</code>, <code>$19</code>, <code>$24</code> </td><td class="col1"> <code>DRB_Return</code> </td><td class="col2"> No function </td><td class="col3"> [code] </td>
@@ -164,33 +187,34 @@ calls <code>DRBFunctionTable[command - $10]</code>.
 <td class="col0"> <code>$1B</code> </td><td class="col1"> <code>InitByteModeDownload</code> </td><td class="col2"> Enters byte-mode code download </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row12">
-<td class="col0"> <code>$1C</code> </td><td class="col1"> <code>DRB_ResetEMR</code> </td><td class="col2"> Stores an address for a later write (answers <code>$E2</code>); the original name says emission maintenance reminder reset </td><td class="col3"> [inferred] </td>
+<td class="col0"> <code>$1C</code> </td><td class="col1"> <code>DRB_ResetEMR</code> </td><td class="col2"> Queues one EEPROM write: offset from <code>$B600</code>, value. Answers <code>$E2</code>, or 0 when a write is pending. The original name says emission maintenance reminder reset </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row13">
 <td class="col0"> <code>$1D</code>, <code>$1E</code> </td><td class="col1"> <code>DRB_UseRAM…SpecialProgramRoutine</code> </td><td class="col2"> Writes a byte into RAM at an offset from <code>$0000</code> or <code>$0438</code> (answers <code>$E5</code>) </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row14">
-<td class="col0"> <code>$1F</code>, <code>$20</code> </td><td class="col1"> <code>L52E9</code>, <code>L5312</code> </td><td class="col2"> Builds and checks a block at <code>$021C</code> (<code>DrbRamBuffer</code>, <code>$021E</code> in B559) with a sum; part of the RAM program loader </td><td class="col3"> [inferred] </td>
+<td class="col0"> <code>$1F</code>, <code>$20</code> </td><td class="col1"> <code>DRB_WriteProgramBuffer</code>, <code>DRB_RunProgramBuffer</code> </td><td class="col2"> <code>$1F</code> writes a program into RAM at <code>$021C</code> (<code>DrbRamBuffer</code>, <code>$021E</code> in B559); <code>$20</code> checks its length and sum, wants <code>$39</code> (RTS) as the last byte and runs it </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row15">
-<td class="col0"> <code>$21</code>, <code>$22</code> </td><td class="col1"> <code>DRB_Special1</code>, <code>DRB_Special2</code> </td><td class="col2"> Requests a special mode; <code>$21</code> answers <code>$02</code> (refused) with the throttle open, <code>$03</code> when <code>BitFlags_AIS</code> bit 3 is set, otherwise <code>$01</code> </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$21</code> </td><td class="col1"> <code>DRB_SetTimingMode</code> </td><td class="col2"> Basic timing mode on or off (parameter 0 = off). Answers <code>$01</code> accepted, <code>$02</code> throttle open, <code>$03</code> gear engaged </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row16">
-<td class="col0"> <code>$23</code> </td><td class="col1"> <code>L53AB</code> </td><td class="col2"> Sub-commands <code>$01</code>-<code>$04</code>, <code>$0B</code>, engine stopped only; function not decoded </td><td class="col3 leftalign"> </td>
+<td class="col0"> <code>$22</code> </td><td class="col1"> <code>DRB_SendWordValue</code> </td><td class="col2"> Sends a 16-bit value: <code>$01</code> engine speed, <code>$02</code> injector pulse width, <code>$03</code> target idle speed </td><td class="col3"> [code] </td>
 </tr>
 <tr class="row17">
-<td class="col0"> <code>$25</code> </td><td class="col1"> <code>L54E4</code> </td><td class="col2"> Output override: target 1-4 in <code>DrbOverrideTarget</code>, state in <code>DrbOverrideState</code>. Target 1 is the output in <code>$00EE</code> bit 7, target 3 is the purge solenoid </td><td class="col3"> [code] </td>
+<td class="col0"> <code>$23</code> </td><td class="col1"> <code>DRB_ResetLearnedValues</code> </td><td class="col2"> Engine stopped only: <code>$01</code> clear fault codes, <code>$02</code> clear the adaptive fuel cells and cylinder trims, <code>$03</code> reset the idle valve position counter, <code>$04</code> reset the lowest throttle value, <code>$0B</code> clear the learned camshaft offset (EEPROM <code>$B61D</code>). Answers <code>$F0</code> done, <code>$02</code> EEPROM busy, <code>$01</code> unknown </td><td class="col3"> [code] </td>
+</tr>
+<tr class="row18">
+<td class="col0"> <code>$25</code> </td><td class="col1"> <code>DRB_OverrideOutput</code> </td><td class="col2"> Output override: target in <code>DrbOverrideTarget</code> (1 purge valve, 3 secondary air, 4 EGR; 2 is refused), state in <code>DrbOverrideState</code> (0 normal, 1 on, 2 off). Ends by itself after <code>$AE</code> passes without a new command </td><td class="col3"> [code] </td>
 </tr>
 </table></div>
 </div>
-<h2 class="sectionedit6" id="actuator_tests_command_13">Actuator tests (command $13)</h2>
-<div class="level2">
+<h3 class="sectionedit7" id="actuator_tests_command_13">Actuator tests (command $13)</h3>
+<div class="level3">
 <p>
-The test number is the parameter of command <code>$13</code>. <code>ActuatorTestMode_MM</code> ($552D) uses entry <em>n − 1</em>
-of <code>ATMFunctionTable</code> and toggles the output at a few hertz until the test times out. The output bits
-are listed in the <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html" title="fcc_overview">input / output map</a>.
+The test number is the parameter of command <code>$13</code>. <code>ActuatorTestMode_MM</code> ($552D) uses entry <em>n − 1</em> of <code>ATMFunctionTable</code> and toggles the output at a few hertz until the test times out. The output bits are listed in the <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#input_output_map" title="fcc_overview">input / output map</a>.
 </p>
-<div class="table sectionedit7"><table class="inline">
+<div class="table sectionedit8"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Test </th><th class="col1"> Output </th><th class="col2 leftalign"> </th>
@@ -203,70 +227,67 @@ are listed in the <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_ove
 <td class="col0"> <code>$02</code> </td><td class="col1"> Ignition coil on OC3 (PA5), single spark </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row3">
-<td class="col0"> <code>$04</code>, <code>$05</code>, <code>$06</code>, <code>$1D</code> </td><td class="col1"> Injector cylinder 4, 3, 2, 1 (500 µs pulse) </td><td class="col2"> [code] </td>
+<td class="col0"> <code>$04</code>, <code>$05</code>, <code>$06</code>, <code>$1D</code> </td><td class="col1"> Injector cylinder 4, 3, 2, 1 (2 ms pulse) </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row4">
 <td class="col0"> <code>$07</code> </td><td class="col1"> AIS motor, open / close </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row5">
-<td class="col0"> <code>$08</code> </td><td class="col1"> Radiator fan relay </td><td class="col2"> [code] </td>
+<td class="col0"> <code>$08</code> </td><td class="col1"> Radiator fan relay A </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row6">
 <td class="col0"> <code>$09</code> </td><td class="col1"> A/C clutch relay </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row7">
-<td class="col0"> <code>$0A</code> </td><td class="col1"> ASD relay (coil outputs forced off) </td><td class="col2"> [inferred] </td>
+<td class="col0"> <code>$0A</code>, <code>$40</code> </td><td class="col1"> ASD relay, cycling / on without cycling (coil outputs forced off with <code>$0A</code>) </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row8">
-<td class="col0"> <code>$0C</code> </td><td class="col1"> Speed control servo, vacuum and vent sequence </td><td class="col2"> [code] </td>
+<td class="col0"> <code>$0B</code> </td><td class="col1"> EVAP purge valve at 50 % duty; the test number is read by <code>ControlPurgeSolenoid_MM</code>, so it does nothing in B4CC </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row9">
-<td class="col0"> <code>$0D</code> </td><td class="col1"> Output on <code>$0400</code> bit 2, latched by a pulse on <code>$0402</code> bit 2 </td><td class="col2"> [code], output unknown </td>
+<td class="col0"> <code>$0C</code> </td><td class="col1"> Speed control servo, vacuum, hold and vent sequence </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row10">
-<td class="col0"> <code>$0E</code> </td><td class="col1"> Tachometer </td><td class="col2"> [code] </td>
+<td class="col0"> <code>$0D</code> </td><td class="col1"> Alternator field (<code>$0400</code> bit 2 with the strobe <code>$0402</code> bit 2) </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row11">
-<td class="col0"> <code>$0F</code>, <code>$17</code> </td><td class="col1"> TCC / PTU solenoid (<code>$00EE</code> bit 5) </td><td class="col2"> [code] </td>
+<td class="col0"> <code>$0E</code> </td><td class="col1"> Tachometer </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row12">
-<td class="col0"> <code>$10</code> </td><td class="col1"> EGR solenoid </td><td class="col2"> [code] </td>
+<td class="col0"> <code>$0F</code>, <code>$17</code> </td><td class="col1"> TCC / PTU solenoid (<code>$00EE</code> bit 5) </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row13">
-<td class="col0"> <code>$14</code> </td><td class="col1"> All solenoids and relays together </td><td class="col2"> [code] </td>
+<td class="col0"> <code>$10</code> </td><td class="col1"> EGR solenoid </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row14">
-<td class="col0"> <code>$15</code> </td><td class="col1"> Purge solenoid </td><td class="col2"> [inferred] </td>
+<td class="col0"> <code>$14</code>, <code>$18</code> </td><td class="col1"> All solenoids and relays together, with the idle valve and the alternator field </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row15">
-<td class="col0"> <code>$1A</code>, <code>$1B</code> </td><td class="col1"> Speed control solenoids, one at a time </td><td class="col2"> [code] </td>
+<td class="col0"> <code>$15</code> </td><td class="col1"> Secondary air output (<code>OutputDriverBits</code> bit 5) </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row16">
-<td class="col0"> <code>$1C</code> </td><td class="col1"> Clears <code>OutputDriverBits</code> bit 4 (fuel pump relay) </td><td class="col2"> [inferred] </td>
+<td class="col0"> <code>$1A</code>, <code>$1B</code> </td><td class="col1"> Speed control solenoids, one at a time </td><td class="col2"> [code] </td>
 </tr>
 <tr class="row17">
+<td class="col0"> <code>$1C</code>, <code>$33</code> </td><td class="col1"> Fuel pump relay, on without cycling / cycling </td><td class="col2"> [code] </td>
+</tr>
+<tr class="row18">
+<td class="col0"> <code>$2E</code>, <code>$2F</code> </td><td class="col1"> Fan relay A alone / both fan relays </td><td class="col2"> [code] </td>
+</tr>
+<tr class="row19">
 <td class="col0"> other </td><td class="col1"> No output </td><td class="col2"> [code] </td>
 </tr>
 </table></div>
 </div>
-<h2 class="sectionedit8" id="obd-ii_monitors_dormant_in_the_two_calibrations_in_this_repository">OBD-II monitors (dormant in the two calibrations in this repository)</h2>
-<div class="level2">
+<h3 class="sectionedit9" id="obd-ii_monitors">OBD-II monitors</h3>
+<div class="level3">
 <p>
-The code contains a complete set of OBD-II monitors driven from a table, <code>ObdMonitorTable</code> at $E939: ten
-records of 14 bytes. Each record holds the monitor routine, its status byte in RAM, a scheduling mask, the
-fault descriptor it reports and three calibration pointers for its enable conditions. <code>ObdMonitorScheduler</code>
-($E9C5) walks the table, checks the enable conditions and calls each monitor whose status byte allows it.
-<code>ObdMonitorInit</code> ($E8EA) prepares the status bytes; it is called (from <code>StoreMAPVoltsAndCalcMAPValue</code>). [code]
+The code contains a complete set of OBD-II monitors driven from a table, <code>ObdMonitorTable</code> at $E939: ten records of 14 bytes. Each record holds the monitor routine, its status byte in RAM, a scheduling mask, the fault descriptor it reports and three calibration pointers for its enable conditions. <code>ObdMonitorScheduler</code> ($E9C5) walks the table, checks the enable conditions and calls each monitor whose status byte allows it. <code>ObdMonitorInit</code> ($E8EA) prepares the status bytes; it is called (from <code>StoreMAPVoltsAndCalcMAPValue</code>). [code]
 </p>
 <p>
-<strong>Nothing calls <code>ObdMonitorScheduler</code> in B4CC.</strong> There is no JSR, JMP or pointer to $E9C5 anywhere
-in the ROM, so in 5269718 and 5007033 none of these monitors runs, although most of their fault descriptors
-are enabled. [code] The factory code bases B559, B4F3 and B4C2 call it from MainSubLoop on every pass, so in the
-factory 1995 calibrations the monitors do run; see <a class="wikilink1" data-wiki-id="fcc_calibration" href="fcc_calibration.html" title="fcc_calibration">code_bases.md</a>. [code] The one exception is the O2 heater test, which runs from the key-off sequence;
-its result is stored but never processed into a code. This is the main piece of work for an OBD-II “Enhanced Edition”: the monitors exist,
-they only need to be scheduled, checked against the calibration and tested.
+<strong>Nothing calls <code>ObdMonitorScheduler</code> in B4CC.</strong> There is no JSR, JMP or pointer to $E9C5 anywhere in the ROM, so in 5269718 and 5007033 none of these monitors runs, although most of their fault descriptors are enabled. [code] The factory code bases B559, B4F3 and B4C2 call it from MainSubLoop on every pass, so in the factory 1995 calibrations the monitors do run; see <a class="wikilink1" data-wiki-id="fcc_calibration" href="fcc_calibration.html#b559_compared_with_b4cc" title="fcc_calibration">code_bases.md</a>. [code] The one exception is the O2 heater test, which runs from the key-off sequence; its result is stored but never processed into a code. This is the main piece of work for an OBD-II “Enhanced Edition”: the monitors exist, they only need to be scheduled, checked against the calibration and tested.
 </p>
-<div class="table sectionedit9"><table class="inline">
+<div class="table sectionedit10"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> # </th><th class="col1"> Routine </th><th class="col2"> Address </th><th class="col3"> Monitor </th><th class="col4"> Fault </th><th class="col5"> Status byte </th>
@@ -307,83 +328,48 @@ they only need to be scheduled, checked against the calibration and tested.
 <h4 id="how_the_obd-ii_executive_works">How the OBD-II executive works</h4>
 <div class="level4">
 <p>
-Each monitor's status byte uses the same bits: 7 enabled this trip, 6 completed, 4 failed once
-(pending), 5 confirmed, 3 failed this trip, 2 test running, 0 fault to report. [code]
+Each monitor's status byte uses the same bits: 7 enabled this trip, 6 completed, 4 failed once (pending), 5 confirmed, 3 failed this trip, 2 test running, 0 fault to report. [code]
 </p>
 <ul>
-<li class="level1"><div class="li"> <strong>Scheduling.</strong> <code>ObdMonitorScheduler</code> runs a monitor when its status bit 7 is set and its mask at</div>
+<li class="level1"><div class="li"> <strong>Scheduling.</strong> <code>ObdMonitorScheduler</code> runs a monitor when its status bit 7 is set and its mask at <code>$E931</code> allows this main-loop pass. Before each monitor it evaluates three condition lists from the calibration (<code>EvalConditionList</code>): the first suspends the monitor while the MIL is on, the other two set <code>ObdStatusFlags</code> bits 0 and 1 for the monitor to use.</div>
+</li>
+<li class="level1"><div class="li"> <strong>Two-trip confirmation</strong> (<code>ObdProcessMonitorResult</code>). A first failure sets the pending bit and stores a freeze frame with priority 1 (2 for misfire and fuel system). A second failure on a later trip turns the MIL on (<code>ObdStatusFlags</code> bit 7), stores the code through <code>ThrowNonCriticalError</code> and a freeze frame with priority 3 (4).</div>
+</li>
+<li class="level1"><div class="li"> <strong>Similar conditions.</strong> Misfire and fuel system faults keep the RPM, MAP and closed-loop state of the failure (records at <code>$0129</code> and <code>$012D</code>). They heal only when the engine runs under similar conditions again (<code>ObdSimilarConditions</code>: MAP within <code>$18</code>, RPM within <code>$0C</code>).</div>
+</li>
+<li class="level1"><div class="li"> <strong>Warm-up cycles.</strong> A trip counts as a warm-up cycle when coolant has risen by <code>$16</code> from the start value and reached <code>$C7</code> (<code>ObdWarmupCycleCheck</code>). After 40 warm-up cycles without the MIL the codes are erased (<code>ObdAutoClearCodes</code>).</div>
+</li>
+<li class="level1"><div class="li"> <strong>MIL off.</strong> After 3 good trips without a pending misfire or fuel system fault, the MIL goes off (<code>ObdMisfireMilLogic</code>). A catalyst-damaging misfire sets <code>ObdStatusFlags</code> bit 3 (blink).</div>
+</li>
+<li class="level1"><div class="li"> <strong>Readiness.</strong> <code>ObdUpdateReadiness</code> keeps <code>ObdMonitorsComplete</code> in J1979 PID <code>$01</code> order and clears a bit when its monitor completes.</div>
 </li>
 </ul>
-<p>
-<code>$E931</code> allows this main-loop pass. Before each monitor it evaluates three condition lists from the
-calibration (<code>EvalConditionList</code>): the first suspends the monitor while the MIL is on, the other
-two set <code>ObdStatusFlags</code> bits 0 and 1 for the monitor to use.
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Two-trip confirmation</strong> (<code>ObdProcessMonitorResult</code>). A first failure sets the pending bit and</div>
-</li>
-</ul>
-<p>
-stores a freeze frame with priority 1 (2 for misfire and fuel system). A second failure on a later
-trip turns the MIL on (<code>ObdStatusFlags</code> bit 7), stores the code through <code>ThrowNonCriticalError</code> and
-a freeze frame with priority 3 (4).
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Similar conditions.</strong> Misfire and fuel system faults keep the RPM, MAP and closed-loop state of</div>
-</li>
-</ul>
-<p>
-the failure (records at <code>$0129</code> and <code>$012D</code>). They heal only when the engine runs under similar
-conditions again (<code>ObdSimilarConditions</code>: MAP within <code>$18</code>, RPM within <code>$0C</code>).
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Warm-up cycles.</strong> A trip counts as a warm-up cycle when coolant has risen by <code>$16</code> from the start</div>
-</li>
-</ul>
-<p>
-value and reached <code>$C7</code> (<code>ObdWarmupCycleCheck</code>). After 40 warm-up cycles without the MIL the codes
-are erased (<code>ObdAutoClearCodes</code>).
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>MIL off.</strong> After 3 good trips without a pending misfire or fuel system fault, the MIL goes off</div>
-</li>
-</ul>
-<p>
-(<code>ObdMisfireMilLogic</code>). A catalyst-damaging misfire sets <code>ObdStatusFlags</code> bit 3 (blink).
-</p>
-<ul>
-<li class="level1"><div class="li"> <strong>Readiness.</strong> <code>ObdUpdateReadiness</code> keeps <code>ObdMonitorsComplete</code> in J1979 PID <code>$01</code> order and clears</div>
-</li>
-</ul>
-<p>
-a bit when its monitor completes.
-</p>
 </div>
 <h4 id="the_monitors">The monitors</h4>
 <div class="level4">
-<div class="table sectionedit10"><table class="inline">
+<div class="table sectionedit11"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Monitor </th><th class="col1"> Runs when </th><th class="col2"> Method </th><th class="col3"> Verdict </th>
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> O2 heaters (P0135, P0141) </td><td class="col1"> After key-off, power held (<code>ShutDownSubroutineA</code>) </td><td class="col2"> ASD on to heat the sensors; samples both sensors with and without a load switched onto the lines (<code>O2LoadTestSample</code>) </td><td class="col3"> Passes when the readings rise by <code>LCCA0</code>/<code>LCCA1</code>. This test <strong>does run</strong> at each key-off; in B4CC its result is never reported because the scheduler is dormant </td>
+<td class="col0"> O2 heaters (P0135, P0141) </td><td class="col1"> After key-off, power held (<code>KeyOffO2HeaterTest</code>), battery <code>LCC95</code>, engine ran for <code>LCC96</code> </td><td class="col2"> Heaters off: the sensors cool and their reading under a test load rises. Then ASD relay on: the heaters work and the reading must fall again </td><td class="col3"> Passes when the reading falls by <code>LCCA4</code>/<code>LCCA5</code> or in <code>LCCA6</code>/<code>LCCA7</code> samples. This test <strong>does run</strong> at each key-off, up to 5 minutes; in B4CC its result is never reported because the scheduler is dormant </td>
 </tr>
 <tr class="row2">
-<td class="col0"> O2 response (P0133) </td><td class="col1"> Warm engine, time at speed, adaptive cell <code>LCCB4</code>, closed loop, steady state, RPM window </td><td class="col2"> Counts large voltage steps (<code>LCCC1</code>) and lean/rich switches </td><td class="col3"> Pass on <code>LCCC2</code> steps or <code>LCCC4</code> switches; fail when <code>LCCC5</code> elapses first </td>
+<td class="col0"> O2 response (P0133) </td><td class="col1"> Warm engine, has driven above <code>LCCAD</code> for a while, then idle cell <code>LCCB4</code>, closed loop, rpm window, purge off </td><td class="col2"> Counts large voltage steps (<code>LCCC1</code>) and lean/rich switches with its own switching points </td><td class="col3"> Pass on <code>LCCC2</code> steps or <code>LCCC4</code> switches; fail when <code>LCCC5</code> elapses first </td>
 </tr>
 <tr class="row3">
-<td class="col0"> Catalyst (P0422) </td><td class="col1"> Warm engine, catalyst warm estimate (driving above <code>LCB6E</code>), MAP/RPM windows, closed loop </td><td class="col2"> Purge forced off, settle <code>LCB6C</code>, measure <code>LCB74</code> </td><td class="col3"> Result against <code>LCB76</code> (stricter after earlier fails) </td>
+<td class="col0"> Catalyst (P0422) </td><td class="col1"> Warm engine, catalyst warm estimate (driving with open throttle above <code>LCB6E</code>), MAP/RPM windows, closed loop </td><td class="col2"> Settle <code>LCB6C</code>, then count for <code>LCB74</code> how often the downstream and the upstream sensor switch </td><td class="col3"> Fails when downstream / upstream exceeds <code>LCB76</code>, which gets stricter after earlier failures. Several failed measurements make one failed trip </td>
 </tr>
 <tr class="row4">
-<td class="col0"> EGR flow (P0401) </td><td class="col1"> Warm engine, speed, closed loop, steady state, vacuum and MAP/TPS/RPM windows </td><td class="col2"> Short-term fuel trim averaged with EGR normal, then with EGR switched </td><td class="col3"> Difference inside the window at <code>$CB59/$CB5A</code> = flow; fault after <code>LCB5B</code> fails </td>
+<td class="col0"> EGR flow (P0401) </td><td class="col1"> Warm engine, speed, closed loop, EGR active, vacuum and MAP/TPS/RPM windows </td><td class="col2"> Mean short-term trim with EGR on, then the valve is closed and the trim is averaged again </td><td class="col3"> Flow is there when the trim rises by <code>$CB59</code> to <code>$CB5A</code> (+7 to +18 %); fault after <code>LCB5B</code> failed tries </td>
 </tr>
 <tr class="row5">
 <td class="col0"> EVAP purge flow (P0441) </td><td class="col1"> Idle in adaptive cell <code>LCD39</code>, stable battery and AIS loads </td><td class="col2"> Purge duty ramped up from closed </td><td class="col3"> Change in AIS position, O2 trim or RPM = flow; no change by duty <code>LCD35</code> = fail </td>
 </tr>
 <tr class="row6">
-<td class="col0"> Fuel system rich / lean (P0172, P0171) </td><td class="col1"> Closed loop, steady state </td><td class="col2"> (short-term + adaptive trim) / 2 against coolant-dependent limits <code>TABLEcd00</code> / <code>TABLEcd1e</code>; per-cylinder trims </td><td class="col3"> Fail after <code>LCD2A</code> / <code>LCD28</code> passes beyond the limit; heals under similar conditions </td>
+<td class="col0"> Fuel system rich / lean (P0172, P0171) </td><td class="col1"> Closed loop, steady state </td><td class="col2"> (1 + short-term trim) x (1 + long-term trim) against coolant-dependent limits: in most images 0.71 rich, 1.40 lean on a warm engine </td><td class="col3"> Lean: fails after <code>LCD28</code> passes. Rich: the short-term trim is set to 0 and must run away again (<code>LCD2C</code> readings below the limit of 0.75 within <code>LCD2B</code> passes). Heals under similar conditions </td>
 </tr>
 <tr class="row7">
 <td class="col0"> Misfire (P0300-P0304) </td><td class="col1"> Not during a cold start </td><td class="col2"> Crank-synchronous code counts misfires per 100 crank events </td><td class="col3"> More than <code>LCBD2</code> per 100 = catalyst damaging (blink); more than <code>LCBD3</code> per 500 = emission failure </td>
@@ -393,24 +379,30 @@ a bit when its monitor completes.
 </tr>
 </table></div>
 <p>
-The variables of each monitor are named in the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/ram_map.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/ram_map.md">RAM map</a> (<code>Cat…</code>, <code>Evap…</code>, <code>Egr…</code>,
-<code>O2Resp…</code>, <code>FuelSys…</code>, <code>Misfire…</code>). Thresholds are calibration bytes in the <code>$CB44</code>-<code>$CD41</code> range;
-most have no MP Tune name yet.
+The variables of each monitor are named in the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/ram_map.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/ram_map.md">RAM map</a> (<code>Cat…</code>, <code>Evap…</code>, <code>Egr…</code>, <code>O2Resp…</code>, <code>FuelSys…</code>, <code>Misfire…</code>). Thresholds are calibration bytes in the <code>$CB44</code>-<code>$CD41</code> range; most have no MP Tune name.
+</p>
+<p>
+<strong><a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html#obd-ii_monitorswhat_they_need_and_what_stops_them" title="fcc_sci">obd_monitors.md</a></strong> lists the drive cycle and what blocks each monitor, for every image. No monitor runs while the <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#fuel_level" title="fcc_overview">fuel level</a> reads “nearly empty”.
 </p>
 </div>
-<h2 class="sectionedit11" id="iso_9141_sae_j1979_generic_obd-ii">ISO 9141 / SAE J1979 (generic OBD-II)</h2>
-<div class="level2">
+<h4 id="the_mileage_record">The mileage record</h4>
+<div class="level4">
 <p>
-<code>HanldeISODiagnosticComs</code> ($1ABA) is a state machine of 20 steps (<code>DiagnosticRoutineTable</code>). At the
-start of a session it sets the SCI to 10.4 kbaud, forces OC4 (PA4) high and sends <code>$55</code>, the
-ISO 9141-2 sync byte. Requests are collected in a buffer at <code>$048E</code>. [code]
+The images with monitors also keep the mileage. Every 65,536 pulses of the speed sensor (8.192 miles) <code>OdometerInitAndEmrCheck_MM</code> writes the next number into a ring of eight words in the internal EEPROM, <code>$B600</code>-<code>$B60F</code>; the newest is the highest one whose predecessor is one lower. Read it with DRB command <code>$15 $B6 $00</code> … <code>$0F</code>; number x 8.192 = miles, x 13.18 = kilometres. At 7,324, 10,071 and 14,648 (60,000, 82,500 and 120,000 miles) the emission maintenance reminder is set. A blank or damaged ring stores code 62. 5269718 and 5007033 do not count. [code, sim]
+</p>
+</div>
+<h3 class="sectionedit12" id="iso_9141_sae_j1979_generic_obd-ii">ISO 9141 / SAE J1979 (generic OBD-II)</h3>
+<div class="level3">
+<p>
+<code>HanldeISODiagnosticComs</code> ($1ABA) is a state machine of 20 steps (<code>DiagnosticRoutineTable</code>). At the start of a session it sets the SCI to 10.4 kbaud, forces OC4 (PA4) high and sends <code>$55</code>, the ISO 9141-2 sync byte. Requests are collected in a buffer at <code>$048E</code>. [code]
 </p>
 <p>
-<code>IsoValidateRequest</code> ($1E18) accepts a request only with the J1979 header <code>$68 $6A $Fx</code>, a correct
-sum checksum and the right length for the service. <code>IsoBuildResponse</code> ($1EEB) answers with the header
-<code>$48 $6B $40</code>. [code]
+Start of a session (checked in the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#results_of_the_original_firmware_in_the_simulator" title="fcc_findings">simulator</a>): the tester sends address <code>$33</code> at 5 baud, the controller answers <code>$55 $08 $08</code>, the tester returns <code>$F7</code>, the controller confirms with <code>$CC</code>. Without requests the session ends after about 5 s. While an ISO tester holds the K-line high (<code>$040E</code> bit 3 = 0), DRB commands are not received.
 </p>
-<div class="table sectionedit12"><table class="inline">
+<p>
+<code>IsoValidateRequest</code> ($1E18) accepts a request only with the J1979 header <code>$68 $6A $Fx</code>, a correct sum checksum and the right length for the service. <code>IsoBuildResponse</code> ($1EEB) answers with the header <code>$48 $6B $40</code>. [code]
+</p>
+<div class="table sectionedit13"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Service </th><th class="col1"> Function </th><th class="col2"> Conditions </th>
@@ -435,7 +427,7 @@ sum checksum and the right length for the service. <code>IsoBuildResponse</code>
 <p>
 Service <code>$01</code> PIDs (handlers <code>ObdPid…</code>):
 </p>
-<div class="table sectionedit13"><table class="inline">
+<div class="table sectionedit14"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> PID </th><th class="col1"> Value </th><th class="col2"> Source </th>
@@ -491,40 +483,221 @@ Service <code>$01</code> PIDs (handlers <code>ObdPid…</code>):
 </tr>
 </table></div>
 <p>
-Service <code>$02</code> (freeze frame) supports PIDs <code>$00</code>, <code>$02</code> (code that stored the frame), <code>$03</code>-<code>$07</code>,
-<code>$0B</code> and <code>$0C</code>, read from the frame that <code>CaptureFreezeFrame</code> keeps at <code>$011E</code>. [code]
+Service <code>$02</code> (freeze frame) supports PIDs <code>$00</code>, <code>$02</code> (code that stored the frame), <code>$03</code>-<code>$07</code>, <code>$0B</code> and <code>$0C</code>, read from the frame that <code>CaptureFreezeFrame</code> keeps at <code>$011E</code>. [code]
 </p>
 <p>
-The calibration declares which monitors PID <code>$01</code> reports as supported: <code>$B81F</code> = <code>$07</code> (misfire,
-fuel system, components) and <code>$B820</code> = <code>$61</code> (catalyst, O2 sensor, O2 heater) in 5269718; <code>$00</code> and
-<code>$E1</code> (adds EGR) in 5007033. In B4CC the monitors themselves are dormant (see above), so a scan tool would
-never see them complete. [code]
+The calibration declares which monitors PID <code>$01</code> reports as supported: <code>$B81F</code> = <code>$07</code> (misfire, fuel system, components) and <code>$B820</code> = <code>$61</code> (catalyst, O2 sensor, O2 heater) in 5269718; <code>$00</code> and <code>$E1</code> (adds EGR) in 5007033. In B4CC the monitors themselves are dormant (see above), so a scan tool would never see them complete. [code]
 </p>
 </div>
-<h2 class="sectionedit14" id="lamps">Lamps</h2>
-<div class="level2">
-<p>
-The check-engine lamp (pin 36) and the charge indicator lamp (pin 37) are controlled through bits 6
-and 4 of <code>$00EE</code> (<code>OutputBits2</code>, called <code>StartupSwitchMirror2</code> in the original disassembly). Flash codes are
-blinked by toggling bit 6, so bit 6 is the check-engine lamp. [inferred] Bit 4 is set from <code>$0070</code> bit 7,
-which only charging-system faults set (flag bit 5), so bit 4 is most likely the charge lamp.
-[inferred] <code>$00EE</code> is sent to the I/O companion chip in the register frame with header <code>$50</code>; see
-ccd_and_link.md.
-</p>
-</div>
-<h2 class="sectionedit15" id="companion_chip_link_and_ccd_bus">Companion chip link and CCD bus</h2>
-<div class="level2">
-<p>
-Besides the SPI output driver, the HC11 talks over SPI to an <strong>I/O companion chip</strong>. That chip
-handles the CCD bus to the instrument cluster and body modules, drives the idle air stepper, the
-lamps and the TCC solenoid, and returns the switch inputs. The chip itself is not identified; all of
-this is reconstructed from the HC11 side. Confidence: <strong>[code]</strong> = follows directly from the code,
-<strong>[inferred]</strong> = likely.
-</p>
-</div>
-<h3 class="sectionedit16" id="frame_types">Frame types</h3>
+<h3 class="sectionedit15" id="lamps">Lamps</h3>
 <div class="level3">
-<div class="table sectionedit17"><table class="inline">
+<p>
+The check-engine lamp (pin 36) and the charge indicator lamp (pin 37) are controlled through bits 6 and 4 of <code>$00EE</code> (<code>OutputBits2</code>, called <code>StartupSwitchMirror2</code> in the original disassembly). Flash codes are blinked by toggling bit 6, so bit 6 is the check-engine lamp. [inferred] Bit 4 is set from <code>$0070</code> bit 7, which only charging-system faults set (flag bit 5), so bit 4 is most likely the charge lamp. [inferred] <code>$00EE</code> is sent to the I/O companion chip in the register frame with header <code>$50</code>; see <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html#companion_chip_link_and_ccd_bus" title="fcc_sci">ccd_and_link.md</a>.
+</p>
+</div>
+<h3 class="sectionedit16" id="related_sbec3_research_different_controller">Related SBEC3 research (different controller)</h3>
+<div class="level3">
+<p>
+<a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/blob/e7c7329f2c03d9ffae708ece49685af59bead037/docs/en/sci-obd-128k.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/blob/e7c7329f2c03d9ffae708ece49685af59bead037/docs/en/sci-obd-128k.md">1996/1997 SBEC3 SCI/PIT audit</a> documents a conditional Scratch0 conflict in stock 68HC16 ROMs 04887050 and 05293013AC. It is not evidence of the same issue in 68HC11 FCC: different SCI/DRB implementation and memory map. No FCC code or labels changed on this basis.
+</p>
+<hr/>
+</div>
+<h2 class="sectionedit17" id="obd-ii_monitorswhat_they_need_and_what_stops_them">OBD-II monitors: what they need and what stops them</h2>
+<div class="level2">
+<p>
+Generated by <code>python3 tools/gen_monitor_docs.py</code> from the condition lists of the images; do not edit by hand. Which methods the monitors use is described in <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html#the_monitors" title="fcc_sci">diagnostics.md</a>. The monitors belong to the 15 factory images (B559, B4F3, B4C2); in 5269718 and 5007033 nothing calls them.
+</p>
+<p>
+What the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#results_of_the_original_firmware_in_the_simulator" title="fcc_findings">simulator</a> confirms, in the 12 images that run all monitors:
+</p>
+<ul>
+<li class="level1"><div class="li"> A healthy car passes the O2 response, the catalyst and both heater monitors within two trips and stores nothing. 5269646, the one image that uses it, also passes the purge monitor with a simulated vapour flow.</div>
+</li>
+<li class="level1"><div class="li"> EGR was run separately, with throttle and speed held at a fixed point inside its window. With flow it passed in three starts of three in ten images and in two of three in 4874154 and 4874155; without flow it failed every time. The result lies close to the limit in the simple engine model, so it says nothing about the margin of a real engine.</div>
+</li>
+<li class="level1"><div class="li"> Single faults were tried in four images (4874154, 4874156, 5269712, 5269646): a missing EGR flow, a dead catalyst, dead O2 heaters, a slow sensor, a lean and a rich mixture give P0401, P0422, P0135, P0141, P0133, P0171 and P0172, each on the second failed trip (the O2 heaters at the next start, because their test runs after key-off).</div>
+</li>
+</ul>
+<p>
+Misfire is not modelled, and nothing was checked on a car. [code, sim]
+</p>
+</div>
+<h3 class="sectionedit18" id="which_image_runs_which_monitor">Which image runs which monitor</h3>
+<div class="level3">
+<p>
+A monitor runs only when its fault descriptor is enabled (byte 3, bit 7); <code>ObdMonitorInit</code> copies that bit into the status byte. So a monitor can be switched on or off in the calibration.
+</p>
+<div class="table sectionedit19"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Images </th><th class="col1"> Monitors that run </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 4874154, 4874155, 4874156, 4874157, 4874158, 4874159, 4874162, 4874165, 5013113, 5269709, 5269712 </td><td class="col1"> all except Secondary air, Purge flow </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 4874160, 4874161, 5269738 </td><td class="col1"> only Fuel system rich, Fuel system lean </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 5269646 </td><td class="col1"> all except Secondary air </td>
+</tr>
+<tr class="row4">
+<td class="col0"> 5269718, 5007033 </td><td class="col1"> all except Secondary air, Purge flow (enabled, but never called) </td>
+</tr>
+</table></div>
+</div>
+<h3 class="sectionedit20" id="drive_cycle">Drive cycle</h3>
+<div class="level3">
+<p>
+The order in which one trip can finish everything according to the condition lists; warm engine, tank not nearly empty. Not driven as one trip in the simulator or on a car:
+</p>
+<ol>
+<li class="level1"><div class="li"> <strong>EGR:</strong> after 4 to 5 minutes of running, steady throttle inside the EGR window for half a minute. The monitor waits for 47 counts of the run time; that is 129 s nominal, but the time stretches with the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#processor_load" title="fcc_findings">processor load</a>, at 2300 rpm to about 250 s.</div>
+</li>
+<li class="level1"><div class="li"> <strong>Catalyst:</strong> the same for the catalyst window, about one minute. Before that the car must have been driven for about 1.5 minutes with open throttle. In the images for the automatic this window lies lower than that of EGR.</div>
+</li>
+<li class="level1"><div class="li"> <strong>O2 response:</strong> after 1.5 minutes above the speed in the last column, idle with a closed throttle for 1 to 2 minutes; automatic: in D with the brake pressed.</div>
+</li>
+<li class="level1"><div class="li"> <strong>O2 heaters:</strong> switch the ignition off. The controller stays on for up to 5 minutes and tests them by itself. The battery must have 10.1 V, the engine must have run for 5 minutes.</div>
+</li>
+</ol>
+<div class="table sectionedit21"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Image </th><th class="col1"> EGR: rpm </th><th class="col2"> EGR: MAP, kPa </th><th class="col3"> EGR: speed from, km/h </th><th class="col4"> Catalyst: rpm </th><th class="col5"> Catalyst: MAP, kPa </th><th class="col6"> O2 response: idle rpm </th><th class="col7"> Gear at idle </th><th class="col8"> Speed before, km/h </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 4874154, 4874155, 4874157, 4874160, 4874161, 5269709 </td><td class="col1"> 1952-2400 </td><td class="col2"> 46-62 </td><td class="col3"> 64 </td><td class="col4"> 1248-2400 </td><td class="col5"> 40-64 </td><td class="col6"> 608-992 </td><td class="col7"> N </td><td class="col8"> 39 </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 4874156, 4874158, 5269712, 5269738 </td><td class="col1"> 2240-2688 </td><td class="col2"> 46-62 </td><td class="col3"> 64 </td><td class="col4"> 1248-1952 </td><td class="col5"> 40-62 </td><td class="col6"> 768-992 </td><td class="col7"> D </td><td class="col8"> 39 </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 4874159 </td><td class="col1"> 2112-2816 </td><td class="col2"> 50-73 </td><td class="col3"> 77 </td><td class="col4"> 1088-2208 </td><td class="col5"> 40-56 </td><td class="col6"> 544-992 </td><td class="col7"> D </td><td class="col8"> 39 </td>
+</tr>
+<tr class="row4">
+<td class="col0"> 4874162 </td><td class="col1"> 2176-2784 </td><td class="col2"> 51-63 </td><td class="col3"> 64 </td><td class="col4"> 1248-1984 </td><td class="col5"> 32-64 </td><td class="col6"> 768-992 </td><td class="col7"> N </td><td class="col8"> 39 </td>
+</tr>
+<tr class="row5">
+<td class="col0"> 4874165 </td><td class="col1"> 2240-2848 </td><td class="col2"> 39-50 </td><td class="col3"> 64 </td><td class="col4"> 1248-1984 </td><td class="col5"> 28-60 </td><td class="col6"> 768-992 </td><td class="col7"> D </td><td class="col8"> 39 </td>
+</tr>
+<tr class="row6">
+<td class="col0"> 5013113 </td><td class="col1"> 2048-2624 </td><td class="col2"> 43-62 </td><td class="col3"> 45 </td><td class="col4"> 1568-2464 </td><td class="col5"> 36-52 </td><td class="col6"> 704-928 </td><td class="col7"> N </td><td class="col8"> 39 </td>
+</tr>
+<tr class="row7">
+<td class="col0"> 5269646 </td><td class="col1"> 1952-2400 </td><td class="col2"> 46-62 </td><td class="col3"> 64 </td><td class="col4"> 1248-2400 </td><td class="col5"> 40-64 </td><td class="col6"> 608-896 </td><td class="col7"> N </td><td class="col8"> 39 </td>
+</tr>
+</table></div>
+</div>
+<h3 class="sectionedit22" id="what_stops_a_monitor">What stops a monitor</h3>
+<div class="level3">
+<p>
+<strong>Lamp on for:</strong> with the check-engine lamp on, the monitor is switched off for the trip when one of these faults is stored. <strong>Waits while:</strong> the monitor does not start or breaks off, but tries again on the same trip. <strong>Lower rank:</strong> it runs, but a failure is not counted while the condition holds.
+</p>
+<p>
+So one stored fault silences others: with P0401 the mixture monitors stay off, with a coolant sensor code almost all. After a repair the lamp fault has to be cleared, or the rest will never be tested.
+</p>
+<div class="table sectionedit23"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Monitor </th><th class="col1"> Code </th><th class="col2"> Lamp on for </th><th class="col3"> Waits while </th><th class="col4"> Lower rank </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> O2 heater, upstream </td><td class="col1"> P0135 </td><td class="col2"> 42 (ASD relay / supply), P0203, P0202, P0201, P0204 </td><td class="col3"> tank nearly empty </td><td class="col4"> — </td>
+</tr>
+<tr class="row2">
+<td class="col0"> O2 heater, downstream </td><td class="col1"> P0141 </td><td class="col2"> 42 (ASD relay / supply), P0203, P0202, P0201, P0204 </td><td class="col3"> tank nearly empty </td><td class="col4"> — </td>
+</tr>
+<tr class="row3">
+<td class="col0"> O2 response </td><td class="col1"> P0133 </td><td class="col2"> P0300, P0301, P0302, P0303, P0304, P0135, P0134, P0500, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P1899, P0132, P0121 </td><td class="col3"> Fuel system rich: test running; run time below 58 s; Misfire: fault pending; power steering pressure; O2 heater, upstream: fault pending; tank nearly empty; Purge flow: test running </td><td class="col4"> — </td>
+</tr>
+<tr class="row4">
+<td class="col0"> Secondary air </td><td class="col1"> P0411 </td><td class="col2"> — </td><td class="col3"> always (condition that is never false) </td><td class="col4"> — </td>
+</tr>
+<tr class="row5">
+<td class="col0"> Purge flow </td><td class="col1"> P0441 </td><td class="col2"> P0300, P0301, P0302, P0303, P0304, P0133, P0172, P0171, P0401, P0443, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121 </td><td class="col3"> EGR flow: fault pending; Fuel system rich: test running; Fuel system rich: fault pending; Misfire: test running; Misfire: fault pending; Fuel system lean: fault pending; run time below 58 s; O2 response: test running; O2 response: fault pending; tank nearly empty; battery temperature at most -18 °C; rpm from 992; car moves </td><td class="col4"> — </td>
+</tr>
+<tr class="row6">
+<td class="col0"> Catalyst </td><td class="col1"> P0422 </td><td class="col2"> P0139, P0141, P0300, P0301, P0302, P0303, P0304, P0133, P0135, P0172, P0171, P0134, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121, P0132, P0138 </td><td class="col3"> EGR flow: test running; Fuel system rich: test running; Purge flow: test running; run time below 58 s; Misfire: fault pending; O2 response: fault pending; O2 heater, upstream: fault pending; O2 heater, downstream: fault pending; Fuel system rich: fault pending; Fuel system lean: fault pending; tank nearly empty </td><td class="col4"> O2 response: not finished yet </td>
+</tr>
+<tr class="row7">
+<td class="col0"> EGR flow </td><td class="col1"> P0401 </td><td class="col2"> P0300, P0301, P0302, P0303, P0304, P0133, P0135, P0172, P0171, P0132, P0134, P0500, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121, P0403, P0340, P0335 </td><td class="col3"> Fuel system rich: test running; battery temperature at most 1 °C; Catalyst: test running; run time below 58 s; Misfire: fault pending; O2 response: fault pending; O2 heater, upstream: fault pending; Fuel system rich: fault pending; Fuel system lean: fault pending; tank nearly empty </td><td class="col4"> O2 response: not finished yet </td>
+</tr>
+<tr class="row8">
+<td class="col0"> Fuel system rich </td><td class="col1"> P0172 </td><td class="col2"> P0300, P0301, P0302, P0303, P0304, P0441, P0135, P0335, P0401, P0134, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121, P0340, P0403, P0443, P0132 </td><td class="col3"> Misfire: fault pending; Purge flow: fault pending; O2 heater, upstream: fault pending; EGR flow: fault confirmed; deceleration; tank nearly empty </td><td class="col4"> — </td>
+</tr>
+<tr class="row9">
+<td class="col0"> Fuel system lean </td><td class="col1"> P0171 </td><td class="col2"> P0300, P0301, P0302, P0303, P0304, P0441, P0135, P0335, P0401, P0134, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121, P0340, P0403, P0443, P0132 </td><td class="col3"> Misfire: fault pending; Purge flow: fault pending; O2 heater, upstream: fault pending; EGR flow: fault confirmed; deceleration; tank nearly empty </td><td class="col4"> — </td>
+</tr>
+<tr class="row10">
+<td class="col0"> Misfire </td><td class="col1"> P0300-P0304 </td><td class="col2"> P0500, P0107, P0108, P1297, P0122, P0123, P0117, P0118, P0121, P0340, P0335 </td><td class="col3"> Fuel system rich: test running; Purge flow: test running; EGR flow: test running; tank nearly empty; throttle closed </td><td class="col4"> — </td>
+</tr>
+</table></div>
+<p>
+Differences:
+</p>
+<ul>
+<li class="level1"><div class="li"> 4874156, 4874158, 4874159, 4874162, 4874165, 5269712: Catalyst (wait): -Purge flow: test running +throttle closed</div>
+</li>
+<li class="level1"><div class="li"> 4874160, 4874161, 5269709, 5269712, 5269738, 5269646: EGR flow (wait): -battery temperature at most 1 °C +battery temperature at most -18 °C</div>
+</li>
+<li class="level1"><div class="li"> 5013113: Purge flow (wait): -battery temperature at most -18 °C -rpm from 992 +battery temperature at most -9 °C +rpm from 896</div>
+</li>
+<li class="level1"><div class="li"> 5013113: EGR flow (wait): -battery temperature at most 1 °C +battery temperature at most 0 °C</div>
+</li>
+<li class="level1"><div class="li"> 5013113: Misfire (wait): +rolling idle (closed throttle, car moving slowly)</div>
+</li>
+<li class="level1"><div class="li"> 5269646: Purge flow (wait): -rpm from 992 -car moves</div>
+</li>
+</ul>
+<hr/>
+</div>
+<h2 class="sectionedit24" id="companion_chip_link_and_ccd_bus">Companion chip link and CCD bus</h2>
+<div class="level2">
+<p>
+Besides the SPI output driver, the HC11 talks over SPI to an <strong>I/O companion chip</strong>. That chip handles the CCD bus to the instrument cluster and body modules, drives the idle air stepper, the lamps and the TCC solenoid, and returns the switch inputs. The chip itself is not identified; all of this is reconstructed from the HC11 side. Confidence: <strong>[code]</strong> = follows directly from the code, <strong>[inferred]</strong> = likely.
+</p>
+</div>
+<h3 class="sectionedit25" id="timing">Timing</h3>
+<div class="level3">
+<p>
+The link runs at the end of the periodic TOC1 interrupt (about every 1.9 ms): <code>Isr_TOC1_Periodic</code> → alternator control → DRB fast-logging byte → <code>AisDriveRoutine</code>, which makes at most one AIS step and exchanges <strong>one frame</strong>, then returns from the interrupt. A long frame is skipped in favour of the 1-byte frame if a crank event is pending (TFLG1 IC1F), so the link never delays crank processing. [code]
+</p>
+</div>
+<h3 class="sectionedit26" id="byte_handshake">Byte handshake</h3>
+<div class="level3">
+<p>
+Each byte waits until <code>$0400</code> bit 3 is clear (chip ready, up to 10 tries), is written to SPDR, clocked with a pulse on <code>$0402</code> bit 3, and the byte shifted back is read from SPDR. PD5 is low for the whole frame. [code]
+</p>
+</div>
+<h3 class="sectionedit27" id="header_byte">Header byte</h3>
+<div class="level3">
+<div class="table sectionedit28"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Bits </th><th class="col1"> Meaning </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 7-6 </td><td class="col1"> Frame type: <code>10</code> command frame, <code>11</code> CCD frame (<code>$D0</code>/<code>$D8</code>), <code>01</code> register frame (<code>$48</code>/<code>$50</code>/<code>$58</code>) </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 5-3 </td><td class="col1"> Command or register field </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 2-0 </td><td class="col1"> Complement of bits 5-3 (check bits); in long frames they carry the low bits of the current stepper command </td>
+</tr>
+</table></div>
+<p>
+The reply header is checked the same way: its bits 2-0 must be the complement of bits 5-3. Bits 7-6 of the reply go to <code>LinkStatusFlags</code> bits 2-3. [code]
+</p>
+</div>
+<h3 class="sectionedit29" id="frame_types">Frame types</h3>
+<div class="level3">
+<div class="table sectionedit30"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Frame </th><th class="col1"> Sent when </th><th class="col2"> Bytes out </th><th class="col3"> Bytes back </th>
@@ -540,29 +713,26 @@ this is reconstructed from the HC11 side. Confidence: <strong>[code]</strong> = 
 <td class="col0"> Register (4 bytes) </td><td class="col1"> <code>LinkRequestFlags</code> bit 6 (<code>LinkRegisterUpdate</code>) </td><td class="col2"> <code>$48</code>, <code>$50</code> or <code>$58</code>, 16-bit value, check </td><td class="col3"> 16-bit value of the register </td>
 </tr>
 <tr class="row4">
-<td class="col0"> Frame C (4 bytes) </td><td class="col1"> <code>LinkRequestFlags</code> bit 5 (<code>CODE1265</code>) </td><td class="col2"> <code>LinkFrameCHeader</code>, 2 data bytes, check </td><td class="col3"> 2 bytes; purpose not decoded </td>
+<td class="col0"> Frame C (4 bytes) </td><td class="col1"> <code>LinkRequestFlags</code> bit 5 (<code>LinkSendInitFrame</code>) </td><td class="col2"> <code>LinkFrameCHeader</code>, 2 data bytes, check </td><td class="col3"> 2 bytes; purpose not decoded </td>
 </tr>
 </table></div>
 <p>
-The check byte is the complement of the sum of the bytes before it; the reply is checked the same
-way. After ten failed exchanges in a row <code>LinkError</code> pulses <code>$0409</code> bit 3, which most likely resets
-the chip. [code]
+The check byte is the complement of the sum of the bytes before it; the reply is checked the same way. After ten failed exchanges in a row <code>LinkError</code> pulses <code>$0409</code> bit 3, which most likely resets the chip. [code]
 </p>
 </div>
 <h4 id="register_frames">Register frames</h4>
 <div class="level4">
 <p>
-<code>LinkRegisterUpdate</code> cycles the header through <code>$50</code>, <code>$58</code> and <code>$48</code>. The data sent with each header
-and the use of each reply:
+<code>LinkRegisterUpdate</code> cycles the header through <code>$50</code>, <code>$58</code> and <code>$48</code>. The data sent with each header and the use of each reply:
 </p>
-<div class="table sectionedit18"><table class="inline">
+<div class="table sectionedit31"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Header </th><th class="col1"> Data sent </th><th class="col2"> Reply used as </th>
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> <code>$50</code> </td><td class="col1"> <code>OutputBits2</code> and <code>$00EF</code>: lamps, TCC solenoid, O2 heater test switches (<a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html" title="fcc_overview">io_map.md</a>) </td><td class="col2"> <code>LinkInputWordHi/Lo</code> ($00F0/$00F1) </td>
+<td class="col0"> <code>$50</code> </td><td class="col1"> <code>OutputBits2</code> and <code>$00EF</code>: lamps, TCC solenoid, O2 heater test switches (<a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#companion_chip_outputsoutputbits2_00ee" title="fcc_overview">io_map.md</a>) </td><td class="col2"> <code>LinkInputWordHi/Lo</code> ($00F0/$00F1) </td>
 </tr>
 <tr class="row2">
 <td class="col0"> <code>$58</code> </td><td class="col1"> <code>$0176</code>/<code>$0177</code> </td><td class="col2"> not used </td>
@@ -572,19 +742,15 @@ and the use of each reply:
 </tr>
 </table></div>
 <p>
-A reply is decoded against <code>LinkRegLastAddress</code>, the header of the frame before, so the chip answers
-one frame late (a pipelined SPI read). Which header means “write” and which register is read is
-therefore not certain; the table shows how the code pairs them. [code]
+A reply is decoded against <code>LinkRegLastAddress</code>, the header of the frame before, so the chip answers one frame late (a pipelined SPI read). Which header means “write” and which register is read is therefore not certain; the table shows how the code pairs them. [code]
 </p>
 </div>
-<h3 class="sectionedit19" id="ccd_messages_sent">CCD messages sent</h3>
+<h3 class="sectionedit32" id="ccd_messages_sent">CCD messages sent</h3>
 <div class="level3">
 <p>
-<code>PrepareCCDDataForXmit_MM_1</code> walks a 128-slot schedule (<code>CCDDataStream_1</code>, index <code>CcdTxSlot</code>). Each
-slot routine returns the message ID and two data bytes; the first message after start is <code>$E0</code> with
-zero data. [code]
+<code>PrepareCCDDataForXmit_MM_1</code> walks a 128-slot schedule (<code>CCDDataStream_1</code>, index <code>CcdTxSlot</code>). Each slot routine returns the message ID and two data bytes; the first message after start is <code>$E0</code> with zero data. [code]
 </p>
-<div class="table sectionedit20"><table class="inline">
+<div class="table sectionedit33"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> ID </th><th class="col1"> Slots of 128 </th><th class="col2"> Routine </th><th class="col3"> Data byte 1 </th><th class="col4"> Data byte 2 </th>
@@ -600,7 +766,7 @@ zero data. [code]
 <td class="col0"> <code>$42</code> </td><td class="col1"> 8 </td><td class="col2"> <code>CCD_ThrottlePos</code> </td><td class="col3"> Throttle (<code>TPSOverMINTHR</code>) </td><td class="col4"> Cruise set speed / 2 </td>
 </tr>
 <tr class="row4">
-<td class="col0"> <code>$A4</code> </td><td class="col1"> 8 </td><td class="col2"> <code>CCD_SwitchState</code> </td><td class="col3"> Status bits: cruise, P/N (<code>SwitchInputs</code> bit 6), A/C clutch, check-engine lamp </td><td class="col4"> Speed control state bits </td>
+<td class="col0"> <code>$A4</code> </td><td class="col1"> 8 </td><td class="col2"> <code>CCD_SwitchState</code> </td><td class="col3"> Status bits: 0 speed control switch signal valid, 2 brake (<code>SwitchInputs</code> bit 6), 3 A/C clutch, 5 check-engine lamp, 6 gear engaged </td><td class="col4"> Speed control state bits </td>
 </tr>
 <tr class="row5">
 <td class="col0"> <code>$D4</code> </td><td class="col1"> 2 </td><td class="col2"> <code>CCD_BatVolts</code> </td><td class="col3"> Battery voltage </td><td class="col4"> Target charging voltage </td>
@@ -615,7 +781,7 @@ zero data. [code]
 <td class="col0"> <code>$EC</code> </td><td class="col1"> 1 </td><td class="col2"> <code>CCD_ToggleFlags</code> </td><td class="col3"> Warning flags from the fault state </td><td class="col4"> Calibration bits (<code>CCDCF3</code>) </td>
 </tr>
 <tr class="row9">
-<td class="col0"> <code>$CC</code> </td><td class="col1"> 1 </td><td class="col2"> <code>CCD_EEPromData</code> </td><td class="col3"> EEPROM word 1 × 4 </td><td class="col4"> Target idle speed × 4 </td>
+<td class="col0"> <code>$CC</code> </td><td class="col1"> 1 </td><td class="col2"> <code>CCD_EEPromData</code> </td><td class="col3"> Odometer: EEPROM word 1 × 4, high byte </td><td class="col4"> Target idle speed × 4 </td>
 </tr>
 <tr class="row10">
 <td class="col0"> <code>$AC</code> </td><td class="col1"> 1 </td><td class="col2"> <code>CCD_ConfigConst1</code> </td><td class="col3"> Calibration word <code>CCDCFG</code> (vehicle configuration) </td><td class="col4 leftalign"> </td>
@@ -625,36 +791,32 @@ zero data. [code]
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit21" id="ccd_messages_received">CCD messages received</h3>
+<h3 class="sectionedit34" id="ccd_messages_received">CCD messages received</h3>
 <div class="level3">
 <p>
-<code>PrepareCCDDataForXmit_MM_2</code> calls a handler by the <strong>low nibble</strong> of the received ID
-(<code>CCDDataStream_2[CcdRxId &amp; $0F]</code>). [code]
+<code>PrepareCCDDataForXmit_MM_2</code> calls a handler by the <strong>low nibble</strong> of the received ID (<code>CCDDataStream_2[CcdRxId &amp; $0F]</code>). [code]
 </p>
-<div class="table sectionedit22"><table class="inline">
+<div class="table sectionedit35"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> ID low nibble </th><th class="col1"> Handler </th><th class="col2"> Action </th>
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> 1 </td><td class="col1"> <code>CcdRx_1</code> </td><td class="col2"> Theft alarm input (sets <code>CCDFlags5</code> bit 6, <code>CCDFlags4</code> bit 4) </td>
+<td class="col0"> 1 </td><td class="col1"> <code>CcdRx1_TheftAlarm</code> </td><td class="col2"> Theft alarm input (sets <code>CCDFlags5</code> bit 6, <code>CCDFlags4</code> bit 4) </td>
 </tr>
 <tr class="row2">
-<td class="col0"> 4 </td><td class="col1"> <code>CcdRx_4</code> </td><td class="col2"> Stores data byte 1 in <code>CcdRxValueA</code>, restarts the CCD time-out </td>
+<td class="col0"> 4 </td><td class="col1"> <code>CcdRx4_TcmLoad</code> </td><td class="col2"> From the transmission controller. Data byte 1 goes to <code>TcmLoadByte</code>: bit 7 set = the idle control uses the base value <code>LC7DC</code> and, when bits 0-6 are zero, the minimum idle speed <code>LC5EB</code>; with the brake pressed and a closed throttle bits 0-6 × 2 limit the target idle speed. Data byte 2 with bit 3 clear restarts the gear message timer. Restarts the CCD time-out </td>
 </tr>
 <tr class="row3">
-<td class="col0"> 8 </td><td class="col1"> <code>CcdRx_8</code> </td><td class="col2"> Stores data byte 1 in <code>CcdRxValueB</code> </td>
+<td class="col0"> 8 </td><td class="col1"> <code>CcdRx8_TcmGear</code> </td><td class="col2"> From the transmission controller. Data byte 1 goes to <code>TcmGearByte</code>: value 2 gives the minimum idle speed <code>LC5EA</code>; bits 0 and 2 = 01 mean that the gear change is finished </td>
 </tr>
 <tr class="row4">
 <td class="col0"> other </td><td class="col1"> — </td><td class="col2"> Ignored </td>
 </tr>
 </table></div>
 <p>
-If no message with low nibble 4 arrives, <code>CcdRxTimeout</code> counts up and at <code>$75</code> fault code 66 (“no
-CCD messages”) is reported. <code>CCD_HandleAlarm</code> keeps the theft alarm state in EEPROM4 bits 0-1 and
-is skipped when CONFIG bit 2 (alarm disable) is set. Which module sends IDs ending in 4 and 8, and what
-<code>CcdRxValueA/B</code> mean, is not decoded yet. [code] / [inferred]
+If no message with low nibble 4 arrives, <code>TcmMessageTimeout</code> counts up and at <code>$75</code> fault code 66 (“no CCD messages”, P1698) is reported and <code>TcmLoadByte</code> becomes <code>$80</code>; the check runs only with a gear engaged and the engine running. <code>CCD_HandleAlarm</code> keeps the theft alarm state in EEPROM4 bits 0-1 and is skipped when CONFIG bit 2 (alarm disable) is set. The names of these two messages come from the fault text and from what the code does with the bytes; the message format of the transmission controller itself is not documented here. [code] / [inferred]
 </p>
 </div>
 
@@ -698,7 +860,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_sci.txt</bdi> · Last modified: <time datetime="2026-11-23T18:27:54+0000">2026/11/23 18:27</time> (external edit)</li>
+<li><bdi>fcc_sci.txt</bdi> · Last modified: <time datetime="2026-12-24T09:16:04+0000">2026/12/24 09:16</time> (external edit)</li>
 </ul>
 </footer>
 </div>

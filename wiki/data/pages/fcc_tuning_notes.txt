@@ -4,127 +4,136 @@
 ====== '95 Neon FCC: engine control and tuning notes ======
 ----
 
-What the firmware actually computes, table by table, based on [[https://github.com/DDex89/neon-fcc-firmware|neon-fcc-firmware]]. Routine names refer to the published source; table names to [[fcc_calibration|the calibration reference]]. Parts marked //(from names)// follow the original disassembly's names and have not been checked against the code instruction by instruction yet.
+What the firmware actually computes, table by table. The tables themselves: [[fcc_calibration|calibration]].
 
-===== Units of the main inputs =====
-The J1979 PIDs convert the internal values to the units fixed by SAE J1979, so they give the exact
-internal scaling. [code]
+This page is built from the documentation of [[https://github.com/DDex89/neon-fcc-firmware|neon-fcc-firmware]], whose source assembles back into the original ROM images byte for byte. **[code]** read in the program, **[sim]** seen in the simulator, **[inferred]** likely; nothing here has been confirmed on a real controller unless it says so.
+
+===== Engine control algorithms =====
+
+This page explains what the firmware computes and which calibration tables are involved. Routine names refer to the source; table names to the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/calibration_tables.md|calibration reference]]. Parts marked //(from names)// follow the names in the original disassembly and still need to be checked against the code.
+
+==== Engine position and event scheduling ====
+
+//Roles inferred from the code; to be confirmed with a scope on a running engine.//
+
+  * **Crank sensor -> TIC1 (PA2)** (''%%Isr_TIC1_CrankEvent%%''). Every edge is time-stamped. Together with input capture 3 on the other edge (PA0) the firmware measures the slot width and the period, which identifies the reference slots. Once synchronised, each edge increments ''CrankEventCounter'' ($0449) and calls one of four handlers (''CrankPickupIntrAddressTable''), chosen by the event phase: ''%%CrankInterrupt_FallingEdge%%'', ''%%..._HandleCamSensorRisingEdgeA/B%%'' and ''%%CrankInterrupt_CalculateFuel%%''.
+  * **Cam sensor -> PAI (PA7)** (''%%Isr_PAI_CamPhase%%''). Both edges are caught by flipping the PAI edge select. The level of the crank signal at that moment tells which half of the 720 degree cycle it is, and sets the phase in ''CrankEventCounter'' and the sync flags (''SyncFlags74'', ''SyncFlags75'').
+  * **Ignition:** two coils in wasted-spark mode, driven straight from **OC3 (PA5)** and **OC5 (PA3)**. ''ScheduleIgnitionCoils'' writes the compare times and the TCTL1 pin actions (dwell start, then fire); ''%%Interrupt_DwellTimerA/B%%'' chain the next action.
+  * **Injectors:** sequential, but **not** timed by the HC11. ''IncludeInjectorLatency'' writes the final pulse width (4 us per count, latency included) into the external I/O device: ''$0424'' cylinder 1, ''$0428'' cylinder 2, ''$042C'' cylinder 3, ''$0430'' cylinder 4. ''InjCylinderMask'' selects the cylinders (bit 0 = cyl 4, bit 1 = cyl 2, bit 2 = cyl 1, bit 3 = cyl 3, firing order 1-3-4-2), and the write itself starts the pulse. Writing ''$04'' to ''$0410'' clears the "turn-off seen" event that the driver check looks at once the injectors are off again.
+  * **The four crank event handlers** run in a fixed sequence (event phase = low two bits of ''SyncFlags75''):
+
+^ Phase ^ Handler ^ Main jobs ^
+| 0 | ''%%CrankInterrupt_FallingEdge%%'' | period and slot-width bookkeeping, rev limiter, MAP plausibility checks, idle spark scatter, injector hand-off |
+| 1 | ''%%CrankInterrupt_HandleCamSensorRisingEdgeA%%'' | injector scheduling for the next cylinders |
+| 2 | ''%%CrankInterrupt_HandleCamSensorRisingEdgeB%%'' | injector scheduling, adaptive retard index, running-time counters |
+| 3 | ''%%CrankInterrupt_CalculateFuel%%'' | RPM, MAP sampling, knock window, coil forcing, running fuel, shared knock-retard accumulator |
+
+(The "CamSensorRisingEdge" names are historical; all four run from the crank interrupt.)
+  * **MAP** is sampled at a fixed crank angle: phase 3 starts an A/D scan of channels 0-3 (''ADCTL = $10'').
+  * **Knock window:** phase 3 sets ''%%TOC4 = edge time + 2 x tooth time x factor / 256%%'', a fixed fraction of the tooth period after the edge, and ''%%Isr_TOC4_KnockSample%%'' reads the knock sensor when it expires.
+  * **Sensor signals** (scope captures at idle, about 880 rpm; one from the project owner's car, one published reference capture): \\ {{:fcc_crank_cam_scope_owner.jpg?600|Crank and cam signals, owner's car}} \\ //Owner's car at idle: CH1 crank, CH2 cam, 10 ms/div.// \\ {{:fcc_crank_cam_reference_capture.jpg?600|Reference capture}} \\ //Published reference capture: red crank, blue cam, green ignition/injector reference.// \\ {{:fcc_crank_cam_sequence_chart.jpg?600|Crankshaft and camshaft sequence chart}} \\ //Chrysler sequence chart for the 2.0 SOHC (420A/420H), annotated by Dex (neon-club.ru).//
+
+    * **Crank:** one group of four pulses every 180 degrees of crankshaft (one group per cylinder event, about 34 ms apart at idle). Inside a group the rising edges are about 3.8 ms apart, which is roughly 20 degrees. In every second group the first pulse is wide (it starts about 60 degrees earlier), which marks the two halves of a revolution.
+    * **Cam:** windows of two different lengths, roughly 0.83 and 1.17 times the group spacing, arranged long - short - short - long over 720 degrees, so four cam edges per cycle.
+    * **Match with the code:** IC1 sees the four rising edges of each group, which are the four event phases, so the four handlers are the four slots of one cylinder event. The long low time before the first rising edge of a group is what the slot-width check in ''%%Isr_TIC1_CrankEvent%%'' detects. Doing the MAP sample and the knock window in phase 3 (the last slot, closest to TDC) fits this picture. ''%%Isr_PAI_CamPhase%%'' reads the crank level at each cam edge: some cam edges fall inside a wide crank pulse (level high), others in a gap (level low), which identifies the cylinder.
+    * **Angles** (Chrysler service manual, "Crankshaft and Camshaft Sequence Chart", 2.0 SOHC 420A/420H): the four slots of each group are at **69, 49, 29 and 9 degrees BTDC**; the wide 60 degree reference window comes before the groups of cylinders 1 and 4 (every 360 degrees); the cam windows are 105 / 75 / 75 / 105 cam degrees (210 / 150 / 150 / 210 crank degrees). The firing order is 1-3-4-2. All of this agrees with the scope measurements above.
+    * With phase 0 = first slot of the group (the edge after the long gap), the phases are **0 = 69, 1 = 49, 2 = 29, 3 = 9 degrees BTDC**. Phase 3, where MAP is sampled and the knock window is armed, is the 9 degree BTDC slot.
+    * **Polarity at the HC11 pins:** the crank signal is low during a slot, so IC1 sees the rising edge at its end, at 69, 49, 29 and 9 degrees; the cam signal is high in its windows. With this geometry it is the only combination that the firmware accepts: with the cam signal inverted the engine does not start, with the crank signal inverted P0335 and P1391 are stored. //[inferred, from the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md|simulator]], ''%%probe_findings.py polarity%%'']//
+    * **Coils:** PA3 (OC5) fires cylinders 1 and 4, PA5 (OC3) cylinders 2 and 3. //[inferred, same run]//
+
+==== Units of the main inputs ====
+
+The J1979 PIDs convert the internal values to the units fixed by SAE J1979, so they give the exact internal scaling. [code]
 
 ^ Value ^ Unit ^ From ^
 | ''CoolantTemp'', ''ChargeTemp'', ''AmbientAirTemp'', ''BatteryTemp'' and the temperature axes of the calibration | °C = count − 128 (0 = −128 °C, $80 = 0 °C, $FF = 127 °C) | PIDs $05/$0F send count − $58, J1979 defines A − 40 °C |
-| ''EngineRpm'' (16 bit) | 1/8 rpm; ''EngineRpm_HB'' = 32 rpm per count | PID $0C sends ''EngineRpm'' / 2, J1979 unit 1/4 rpm |
+| ''EngineRpm'' (16 bit) | 1/8 rpm; ''%%EngineRpm_HB%%'' = 32 rpm per count | PID $0C sends ''EngineRpm'' / 2, J1979 unit 1/4 rpm |
 | ''VehicleSpeed'' (16 bit) | 1/64 mph | PID $0D |
 | ''VehicleSpeedScaled'' | 0.5 mph | PID $0D sends it × $CE / 256 = km/h |
 | ''ObdMapValue'' | 105/256 = 0.41 kPa | PID $0B sends it × $69 / 256 |
 | ''AdvanceTemporary'' | 0.5° signed | PID $0E sends it + $80, J1979 unit 0.5° − 64° |
 | ''MaxRPMxMaxMAPFraction'' | 0-255 = 0-100 % load | PID $04 |
 
-The temperature lookup tables (''TMPTL1''/''TMPTL2'' for coolant with the two pull-up ranges, ''TMPAMB''
-for the ambient / battery sensor) output this unit directly. MP Tune shows it as "raw × 1.797 − 200 °F",
-which is the same scale rounded ((count − 128) × 1.8 + 32 = 1.8 × count − 198.4). For example
-''CLTEMP'' $94 = 20 °C. When the ambient / battery sensor fails, both temperatures are set to $88 = 8 °C. [code]
+The temperature lookup tables (''TMPTL1''/''TMPTL2'' for coolant with the two pull-up ranges, ''TMPAMB'' for the ambient / battery sensor) output this unit directly. MP Tune shows it as "raw × 1.797 − 200 °F", which is the same scale rounded %%((%%count − 128) × 1.8 + 32 = 1.8 × count − 198.4). For example ''CLTEMP'' $94 = 20 °C. When the ambient / battery sensor fails, both temperatures are set to $88 = 8 °C. [code]
 
-''CoolantTempUnfiltered'' / ''ChargeTempUnfiltered'' ($021A/$021B, ''CoolantTempVolts'' / ''ChargeTempVolts'' in the
-original names) hold the table result before filtering; ''CoolantTemp'' follows it by at most one count
-per update. [code]
+''CoolantTempUnfiltered'' / ''ChargeTempUnfiltered'' ($021A/$021B, ''CoolantTempVolts'' / ''ChargeTempVolts'' in the original names) hold the table result before filtering; ''CoolantTemp'' follows it by at most one count per update. [code]
 
-===== Input coordinates =====
+==== Input coordinates ====
+
 Most maps are 3D tables whose axes are 0-255 coordinates produced by transfer curves:
 
 ^ Curve ^ Input -> output ^ Used by ^
 | ''RPMSCL'' | engine RPM -> column coordinate (''RPMRescaledfor3D'') | all RPM x MAP maps |
-| ''MAPHI'' | MAP -> row coordinate (''MAPRescaledfor3D'') | PRTTBL, HOTMRP, WOTMRP |
-| ''MAPWOT'' | MAP -> row coordinate for WOT enrichment | WOTENR |
+| ''MAPHI'' | MAP -> row coordinate (''MAPRescaledfor3D'') | PRTTBL, HOTMRP |
+| ''MAPWOT'' | MAP -> row coordinate for WOT enrichment / advance | WOTENR, WOTMRP |
 | ''MAPPTE'' | MAP -> row coordinate for part-throttle enrichment | PTEADJ |
 | ''MAPHIP'', ''MAPHII'' | MAP -> row coordinate, off idle / idle | CLDLDP, CLDLDI |
 | ''MAPMOD'' | MAP -> coordinate for the cold/base advance map | BASADV |
 | ''TIMESC'' | time since start -> coordinate | CURV3D |
 
-The breakpoints of a map are therefore set by its transfer curve. In 5007033, for example, Mopar
-changed the low end of ''RPMSCL'', which moves the first columns of every RPM x MAP map.
+The breakpoints of a map are therefore set by its transfer curve. In 5007033, for example, Mopar changed the low end of ''RPMSCL'', which moves the first columns of every RPM x MAP map.
 
-===== Fuel =====
+==== Fuel ====
+
 === Where it is computed ===
 
 ^ When ^ Routine ^ Result ^
-| Main loop, every 10.75 ms | ''CalculateSumOfAllFuelModifiers_MM'' | ''SumOfFuelModifiers'': cold, after-start, baro, charge-air and closed-loop factors |
-| Main loop | ''CalculatePartThrottleEnrichmentAndLatency_MM'' | ''ThrottleEnrichmentFactor'' (part throttle / WOT) and ''InjectorLatencyPW'' |
+| Main loop, every 10.75 ms | ''%%CalculateSumOfAllFuelModifiers_MM%%'' | ''SumOfFuelModifiers'': cold, after-start, baro, charge-air and closed-loop factors |
+| Main loop | ''%%CalculatePartThrottleEnrichmentAndLatency_MM%%'' | ''ThrottleEnrichmentFactor'' (part throttle / WOT) and ''InjectorLatencyPW'' |
 | Main loop | ''CalculatePartThrottleTransientFuel'' | additive pump-shot pulse, decel lean-out factors, AIS step enrichment |
-| Main loop | ''CalculateInjectorPulsewidthForStarting_MM'' | cranking pulse width and the start-to-run decay rate |
-| Main loop | ''HandleO2Processing_MM'' | O2 controller and adaptive memory |
-| Crank event, phase 3 (9 deg BTDC) | ''CrankInterrupt_CalculateFuel'' -> ''CalculateInjectorPulsewidthForEngineRunning'' -> ''HandleTransitionFromStartToRun'' -> ''IncludeInjectorLatency'' | final pulse width, written to the injector registers of the I/O device |
+| Main loop | ''%%CalculateInjectorPulsewidthForStarting_MM%%'' | cranking pulse width and the start-to-run decay rate |
+| Main loop | ''%%HandleO2Processing_MM%%'' | O2 controller and adaptive memory |
+| Crank event, phase 3 (9 deg BTDC) | ''%%CrankInterrupt_CalculateFuel%%'' -> ''CalculateInjectorPulsewidthForEngineRunning'' -> ''HandleTransitionFromStartToRun'' -> ''IncludeInjectorLatency'' | final pulse width, written to the injector registers of the I/O device |
 
-So the slow factors are refreshed every 10.75 ms, while the final pulse width uses the MAP value
-sampled at the same crank angle and is computed once per cylinder event.
+So the slow factors are refreshed once per pass of the main loop (10.75 ms at best, 35 ms at 6000 rpm, see [[fcc_findings#processor_load|stock_findings.md]]), while the final pulse width uses the MAP value sampled at the same crank angle and is computed once per cylinder event.
 
 === Running ===
 
 <code>
-air      = (MAP - MAPMIN) x DFPART / 2
-base_pw  = air + air x PRTTBL(rpm, map) / 256
+T        = max(MAP - MAPMIN, 0) x DFPART
+base_pw  = min(65535, floor(T/2) + round(T x PRTTBL(rpm, map) / 256))
 pw       = base_pw x throttle_enrichment x SumOfFuelModifiers  (+ knock enrichment)
          + pump-shot pulse
-pw       = max(pw, decaying start pulse)        while the start flag is set
-pw_total = pw x fuel-pressure factor + InjectorLatencyPW x 4      (microseconds)
+pw       = start-to-run selection (see Cranking below)
+pw_total = pw x fuel-pressure factor + InjectorLatencyPW x 4      (counts of 4 us)
 </code>
 
-  * ''PRTTBL'' is the main fuel map: a correction over the MAP-proportional base, similar to a
-volumetric-efficiency table.
-  * **Throttle enrichment** (''CalculatePartThrottleEnrichmentAndLatency_MM''): part-throttle map
-''PTEADJ'' (RPM x ''MAPPTE'') or WOT map ''WOTENR'' (RPM x ''MAPWOT''), selected with the ''RPMMAP'' switch
-point. The factor moves towards its target in steps (''PTENRP'', ''PTENRN'', ''PTENRD''), so enrichment
-ramps in and out instead of jumping.
-  * **''SumOfFuelModifiers''** (''CalculateSumOfAllFuelModifiers_MM'') is the product of:
+The unit is not written anywhere in the code. 4 us per count (16 us per count of ''InjectorLatencyPW'', table ''BATOFF'') is //[inferred]//: only with it the dead time at 14 V becomes a normal 0.72 ms, and the engine model of the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md|simulator]] needs that amount of fuel in all driving conditions.
+
+  * ''PRTTBL'' is the main fuel map: a correction over the MAP-proportional base, similar to a volumetric-efficiency table.
+  * **Throttle enrichment** (''%%CalculatePartThrottleEnrichmentAndLatency_MM%%''): part-throttle map ''PTEADJ'' (RPM x ''MAPPTE'') or WOT map ''WOTENR'' (RPM x ''MAPWOT''), selected with the ''RPMMAP'' switch point. The factor moves towards its target in steps (''PTENRP'', ''PTENRN'', ''PTENRD''), so enrichment ramps in and out instead of jumping.
+  * **''SumOfFuelModifiers''** (''%%CalculateSumOfAllFuelModifiers_MM%%'') is the product of:
     * cold-engine enrichment ''CLDLDP'' / ''CLDLDI'' (coolant x load, off idle / idle);
-    * after-start enrichment ''CURV3D'' (coolant x time since start), with a heat-soak correction after a
-short stall (''RUNTMP'', ''RUNLMT'');
+    * after-start enrichment ''CURV3D'' (coolant x time since start), with a heat-soak correction after a short stall (''RUNTMP'', ''RUNLMT'');
     * barometric compensation ''BAROCP'' and enrichment ''BARENR x BARMAP x BARRPM'';
     * charge-air temperature enrichment ''AIRTMP x AIRMAP x AIRRPM'';
-    * the O2 closed-loop and adaptive memory factor.
+    * the O2 closed-loop and adaptive memory factor: ''%%1 + (short + long term trim) / 512%%'', so each trim covers -25 to +24.8 %.
   * ''KNNRCH'' / ''MAXKNR'' add fuel in proportion to the total knock retard.
-  * ''TweakInjectorPW'' lets the diagnostic link override the pulse width (enabled by calibration byte
-''$D03E''); it is inactive in normal operation.
+  * ''%%DebugMode_InjectorOverride%%'' lets the diagnostic link override the pulse width (enabled by calibration byte ''$D03E''). The byte is ''$00'' in 5269718 and in the other factory images with this layout, but ''$01'' in 5007033: there the development mode can be entered over the serial link, and then ''%%DebugMode_SparkOverride%%'' and ''%%DebugMode_InjectorOverride%%'' take their values from ''$04BF''-''$04C2''. Without that link session the overrides stay off.
 
-=== Cranking (''CalculateInjectorPulsewidthForStarting_MM'') ===
+=== Cranking (CalculateInjectorPulsewidthForStarting_MM) ===
 
 <code>
 start_pw = [STRTFL^2 x (1 - STFBAR - STFTMP) x EPPMUL + BATOFF x 4] x 4 us
 </code>
 
-''STRTFL'' vs coolant temperature (not colder than ''STRLMT''), reduced for altitude (''STFBAR'') and as
-the engine warms (''STFTMP'', ''STFTM2''). ''EPPMUL'' tapers the fuel with the number of engine position
-pulses since cranking began, and ''STFLID'' / ''STFLOI'' scale it with RPM for closed / open throttle.
-Opening the throttle more than ''UNLOAD'' above the learned minimum cuts cranking fuel ("clear flood").
-After start, ''HandleTransitionFromStartToRun'' keeps the larger of the running pulse and the start
-pulse decaying at the ''SFDCAY'' rate, then switches to running fuel only.
+''STRTFL'' vs coolant temperature (not colder than ''STRLMT''), reduced for altitude (''STFBAR'') and as the engine warms (''STFTMP'', ''STFTM2''). ''EPPMUL'' tapers the fuel with the number of engine position pulses since cranking began, and ''STFLID'' / ''STFLOI'' scale it with RPM for closed / open throttle. Opening the throttle more than ''UNLOAD'' above the learned minimum cuts cranking fuel ("clear flood"). After start, ''HandleTransitionFromStartToRun'' blends the decaying starting reference with the running reference. The [[https://github.com/DDex89/ECU-Test-Bench/blob/c6c72473a5b01928a7b0938ca6e8010ded3a78db/validation/nominal_2026-12-06/fcc_adc_reference_suite/results-start-run-selection.json|qualified nominal selection model]] (private bench repository) shows that the comparison is based on the high bytes rather than a full-word maximum; at equal compared values the running reference is selected. This is a single-step arithmetic result, not proof of the full system lifecycle, measured transition time or final delivered fuel.
 
-=== Transient fuel (''CalculatePartThrottleTransientFuel'') ===
+=== Transient fuel (CalculatePartThrottleTransientFuel) ===
 
-  * **Tip-in:** MAP and TPS are compared with filtered averages (time constants ''AETIME'', ''THRTCN''
-vs coolant). A rise above ''MAPTRG'' / ''POSTRG'', limited by ''MAPMAX'' / ''THRMAX'', gives an additive
-pulse of ''delta x AESLOP'' or ''delta x POSSLP'' (vs coolant).
-  * **Tip-out:** a fall gives lean-out factors (''LOTTHR'', ''NEGSL2'', triggers ''LOTTRG'', ''LOTRG2'',
-''DECTRG'' with hysteresis, time constants ''LMAPTC'', ''LOTIME'', minimum RPM ''LOTRPM'') and holds the O2
-controller for ''DCELTM'' afterwards.
-  * **AIS steps:** opening or closing the idle air motor adds a small enrichment or enleanment pulse
-(''AISPL1'', ''AISPL2'', ''AISNLC''), so the idle mixture follows the air change.
-  * **Deceleration fuel cut-off** (''DecideToUseDecelFuelCut''): closed throttle, RPM between ''DCLRPL''
-and ''DCLRPH'' relative to the target idle speed, coolant above ''DCLMCT'', running time above ''DCLMER''.
+  * **Tip-in:** MAP and TPS are compared with filtered averages (time constants ''AETIME'', ''THRTCN'' vs coolant). A rise above ''MAPTRG'' / ''POSTRG'', limited by ''MAPMAX'' / ''THRMAX'', gives an additive pulse of ''delta x AESLOP'' or ''delta x POSSLP'' (vs coolant).
+  * **Tip-out:** a fall gives lean-out factors (''LOTTHR'', ''NEGSL2'', triggers ''LOTTRG'', ''LOTRG2'', ''DECTRG'' with hysteresis, time constants ''LMAPTC'', ''LOTIME'', minimum RPM ''LOTRPM'') and holds the O2 controller for ''DCELTM'' afterwards.
+  * **AIS steps:** when the idle valve has to open by at least ''POSTIG'' steps, extra fuel is added at once: ''%%16 x (AISPL2 x LC43A / 64 + AISPL2)%%'' counts of 4 us (''AISPL2'' over coolant, ''LC43A'' over the number of steps). It falls by ''AISNLC'' counts (over coolant) at every ignition event. At 21 °C and 9 steps this is 3.1 ms on top of 2 ms, gone after 24 events. A closing valve does not lean the mixture.
+  * **Deceleration fuel cut-off** (''DecideToUseDecelFuelCut''): closed throttle, RPM between ''DCLRPL'' and ''DCLRPH'' relative to the target idle speed, coolant above ''DCLMCT'', running time above ''DCLMER''.
 
-=== Closed loop and adaptive memory (''HandleO2Processing_MM'') ===
+=== Closed loop and adaptive memory (HandleO2Processing_MM) ===
 
-  * Narrow-band O2. The controller kicks the mixture rich or lean in steps until the sensor toggles.
-The kick sizes come from ''PRIRMP'' (primary ramp) and ''SECRMP'' (secondary ramp), per **ramp cell**:
-3 RPM bands x 3 MAP bands (''DetermineRampCellFromRPMandMAP''), plus an idle cell.
-  * The secondary ramp also teaches the **adaptive memory** (''AdaptiveMemory_*''): **cells 0-11** =
-six MAP bands (''MP1''..''MP5'', hysteresis ''DLTMAP'') x two RPM bands (''R1'', hysteresis ''DLTRPM''), plus
-**idle cells 12 and 13** for closed throttle below target idle + ''IDLOFS'' (cell 13 when a second
-idle load state is active). The cells are in RAM ''AutoCalCell0''..''AutoCalCellEnd'' and survive warm
-restarts.
-  * ''MAPLIM'', ''MAPDEC'', ''RPMLIM'', ''PWMIN'' define where cells are not updated (open loop at high load);
-''O2LIMH''/''O2LIML'' and ''AMLIMH''/''AMLIML'' limit the correction.
+  * Narrow-band O2. The controller kicks the mixture rich or lean in steps until the sensor toggles. The kick sizes come from ''PRIRMP'' (primary ramp) and ''SECRMP'' (secondary ramp), per **ramp cell**: 3 RPM bands x 3 MAP bands (''DetermineRampCellFromRPMandMAP''), plus an idle cell.
+  * The secondary ramp also teaches the **adaptive memory** (''%%AdaptiveMemory_*%%''): **cells 0-11** = six MAP bands (''MP1''..''MP5'', hysteresis ''DLTMAP'') x two RPM bands (''R1'', hysteresis ''DLTRPM''), plus **idle cells 12 and 13** for closed throttle below target idle + ''IDLOFS'' (cell 13 when a second idle load state is active). The cells are in RAM ''AutoCalCell0''..''AutoCalCellEnd'' and survive warm restarts.
+  * ''MAPLIM'', ''MAPDEC'', ''RPMLIM'', ''PWMIN'' define where cells are not updated (open loop at high load); ''O2LIMH''/''O2LIML'' and ''AMLIMH''/''AMLIML'' limit the correction.
 
-===== Spark =====
+==== Spark (CalculateSparkAdvance_MM, main loop) ====
+
 ''BitFlags65'' bit 7 (throttle open, the same flag that selects the idle O2 cell) chooses the path.
 
 **Off idle** (''LookupNormalAdvance''):
@@ -136,254 +145,110 @@ main       = WOTMRP(rpm, MAPWOT)                         at wide open throttle (
 advance    = main + correction + ADVNGM(vacuum vs baro)
            - adaptive retard (ARRPM + ARMAP) x AdaptiveRetardIndex
            - TPS retard (TPSRT1 / TPSRT2) - speed retard (RETSPD) - delta-RPM retard
-           limited by MaxAdvanceLookup and by the minimum-advance clamp
+           with signed-byte saturation in the stock calculation
 </code>
 
-''MaxAdvanceLookup'' is the WOT map value; at part throttle with MAP at or above the ''RPMMAP'' switch
-point it is lowered to the part-throttle value. Every step saturates to a signed byte.
+''MaxAdvanceLookup'' is the WOT map value; at part throttle with MAP at or above the ''RPMMAP'' switch point it is lowered to the part-throttle value if the unsigned comparison allows it. The RAM cross-reference shows no separate reader enforcing this as a final ignition ceiling.
 
-**Idle** (''CalculateIdleAdvance''): ''HOTMRP'' + charge-air / MAP correction ''IDLIAT x ILDMAP'' + coolant
-corrections ''IDLADV'' / ''IDLAD2'' + a closed-loop trim from the O2 feedback counter (''ADO2C1'',
-''ADO2C2'', limits ''ADO2CL'', ''ADO2CH'').
+**Idle** (''CalculateIdleAdvance''): ''HOTMRP'' + charge-air / MAP correction ''IDLIAT x ILDMAP'' + coolant corrections ''IDLADV'' / ''IDLAD2'' + a closed-loop trim from the O2 feedback counter (''ADO2C1'', ''ADO2C2'', limits ''ADO2CL'', ''ADO2CH'').
 
-**Idle spark scatter** (''HandleSparkScatter'', in the crank interrupt): idle speed is held mainly by
-small, fast spark changes (''SPKADD''/''SPKAD2'' when RPM is below target, ''SPKRET''/''SPKRT2'' above,
-vs the RPM error); the AIS motor makes the slower corrections.
+**Idle spark scatter** (''HandleSparkScatter'', in the crank interrupt): idle speed is held mainly by small, fast spark changes (''SPKADD''/''SPKAD2'' when RPM is below target, ''SPKRET''/''SPKRT2'' above, vs the RPM error); the AIS motor makes the slower corrections.
 
 **Knock:**
-  * The sensor is sampled at the end of the window timed by OC4 (''Isr_TOC4_KnockSample'').
-  * ''CalculateKnockRetard_MM'' (main loop) declares knock when the sample exceeds the background average
-(''CalculateAverageKnockVolts_SM'') by ''DLTKNK'' (vs RPM), above ''KNKMAP'' and ''KNKRPM''; total retard
-is limited by ''RETMAX'' (vs MAP).
-  * The per-cylinder retard is updated in the crank interrupt
-(''CALC_SPARK_RETARD_BASED_ON_KNOCK_VOLT''): rate ''RTRDRT'', recovery ''INCSRT'', limit ''MAXRTD'' (vs MAP).
-  * The long-term **adaptive retard** (''ARMAP'', ''ARRPM'') is learned from repeated knock; ''ARMPIC = $FF''
-disables it. The total knock retard also enriches the fuel (''KNNRCH'', ''MAXKNR'').
+  * The sensor is sampled at the end of the window timed by OC4 (''%%Isr_TOC4_KnockSample%%'').
+  * ''%%CalculateKnockRetard_MM%%'' builds a threshold from the background average plus DLTKNK (RPM), saturating at 255; it sets the applied-retard ceiling from RETMAX or KNKLIM and decrements the shared accumulator according to INCSRT.
+  * The crank interrupt tests sensor excess, KNKMAP, KNKRPM and throttle state; RTRDRT uses the voltage excess. INNBNK/INNBSK scale the increment, and MAXRTD caps the single shared accumulator at $00C9. No separate per-cylinder retard storage is demonstrated. At ignition scheduling min($00C9,$00CA) is subtracted.
+  * The long-term **adaptive retard** (''ARMAP'', ''ARRPM'') is learned from repeated knock; ''ARMPIC'' is a minimum MAP gate; $FF can still pass at MAP=$FF. The shared knock-retard accumulator can also enrich the fuel (''KNNRCH'', ''MAXKNR'').
 
-Advance values are signed bytes in 0.5 degree steps (''raw / 2'' = degrees BTDC).
+Advance values are signed bytes in 0.5 degree steps (''%%raw / 2%%'' = degrees BTDC).
 
-===== Idle =====
-  * Target idle speed vs coolant temperature: ''AISPN'' (park / neutral or manual) and ''AISCLD'' (drive,
-automatic), plus time- and load-dependent adders (for example the decel curve ''TIMED2'').
+==== Idle (CalculateTargetIdleSpeed_MM, ControlAIS_MM) ====
+
+  * Target idle speed vs coolant temperature: ''AISPN'' (park / neutral or manual) and ''AISCLD'' (drive, automatic), plus time- and load-dependent adders (for example the decel curve ''TIMED2'').
   * AIS steps are compensated in the fuel (see transient fuel) and idle speed is trimmed by spark scatter.
 
-''ControlAIS_MM'' keeps the AIS state in the low nibble of ''AISSubIndex'' and runs one state routine
-per pass (''AISSubroutineTable''). While the engine is not running it forces state 0 or 1 by RPM
-(''BYTEc581''); a MAP sensor failure forces state 15. In the running states,
-''SelectAisStateA''/''SelectAisStateB'' choose between throttle open, throttle closed and speed control.
+''%%ControlAIS_MM%%'' keeps the AIS state in the low nibble of ''AISSubIndex'' and runs one state routine per pass (''AISSubroutineTable''). While the engine is not running it forces state 0 or 1 by RPM (''BYTEc581''); a MAP sensor failure forces state 15. In the running states, ''SelectAisStateA''/''SelectAisStateB'' choose between throttle open, throttle closed and speed control.
 
 ^ State ^ Routine ^ When ^ What it does ^
-| 0 | ''AisState0_EngineStopped'' | Key on, engine stopped | Holds ''BYTEc580'' + ''CALPOS'' (baro compensated), goes to 1 when RPM reaches ''BYTEc581'' |
-| 1 | ''AisState1_Cranking'' | Cranking / start | ''AISTRT''(coolant) + ''CALPOS'', baro compensated; hands over to a running state when the motor is in position |
-| 4, 12 | ''AisState4_ThrottleOpen'', ''AisState12_ThrottleOpen'' | Throttle open | Position from speed (''MPHPOS''), RPM (''RPMPOS''), a 3D table, cold (''CLDPOS'') and throttle (''THRPOS''), the largest wins |
-| 5, 13 | ''AisState5_ClosedThrottle'', ''AisState13_ClosedThrottle'' | Throttle closed | Closed-loop idle speed control towards the target, A/C compensation, decel fuel cut decision |
-| 6, 14 | ''AisState6_SpeedControl'', ''AisState14_SpeedControl'' | Speed control engaged (flag set by the cruise servo routine) | Holds the position for cruise |
-| 15 | ''AisState15_MapLimpIn'' | MAP sensor failure | Fixed position, 32 steps |
-| 2, 3, 7-11 | ''AisState_Unused'' | — | Not used, return to state 0 |
+| 0 | ''%%AisState0_EngineStopped%%'' | Key on, engine stopped | Holds ''BYTEc580'' + ''CALPOS'' (baro compensated), goes to 1 when RPM reaches ''BYTEc581'' |
+| 1 | ''%%AisState1_Cranking%%'' | Cranking / start | ''AISTRT''(coolant) + ''CALPOS'', baro compensated; hands over to a running state when the motor is in position |
+| 4, 12 | ''%%AisState4_ThrottleOpen%%'', ''%%AisState12_ThrottleOpen%%'' | Throttle open | Position from speed (''MPHPOS''), RPM (''RPMPOS''), a 3D table, cold (''CLDPOS'') and throttle (''THRPOS''), the largest wins |
+| 5, 13 | ''%%AisState5_ClosedThrottle%%'', ''%%AisState13_ClosedThrottle%%'' | Throttle closed | Closed-loop idle speed control towards the target, A/C compensation, decel fuel cut decision |
+| 6, 14 | ''%%AisState6_SpeedControl%%'', ''%%AisState14_SpeedControl%%'' | Throttle closed above ''MPHREF'', or cruise control engaged | The valve follows a manifold pressure (''CalculateDecelMapReference'') instead of a speed, so that the engine is caught softly |
+| 15 | ''%%AisState15_MapLimpIn%%'' | MAP sensor failure | Fixed position, 32 steps |
+| 2, 3, 7-11 | ''%%AisState_Unused%%'' | — | Not used, return to state 0 |
 
-The 12-14 versions also apply the **load-step records** (''AisLoadStepRecords'', eight 10-byte
-records at $37DE) through ''AdjustAISPosition_A/B''. Each record adds or removes a step from a
-calibration byte when its conditions match, and remembers that in ''AisLoadFlagsA''. Which state set
-is used depends on whether ''AisLoadFlagsA'' and ''AisLoadFlagsB'' agree. [code] Which load each record
-stands for (A/C, fan, power steering …) is not decoded yet.
+=== How exactly the idle speed is held ===
 
-===== Limiters =====
+''UpdateIdleRpmDelta'' works in steps of 16 rpm. The error (''LC6CD'' in P/N or with a manual gearbox, ''LC6EC'' with a gear engaged) and the speed change of the last events are added up; when the sum exceeds ''LC71A''(MAP) + ''LC70B''(coolant), one correction is made, ''LC729'' x ''LC738'' steps opening or ''LC747'' x ''LC756'' steps closing. [code]
+
+The product is rounded to whole steps, so for small errors nothing happens: a **dead band**, different in every calibration (table in [[fcc_findings#results_of_the_original_firmware_in_the_simulator|emulation_results.md]]; 8 to 24 rpm in most manual ones, 40 in the automatic ones, up to 88 in 4874159). Inside it there is a second, fine correction, but only above ''LB9D2'' (66 °C in most images) and with the car at rest: each time the spark moves by 0.5°, and after more than 3° the valve makes one step. [code] Consequences: [sim]
+
+  * Warm engine: the target is reached within 5 to 8 rpm, but slowly, one valve step in about ten seconds.
+  * Cold engine: the speed may stay off the target by the whole dead band. A cold idle that is 40 rpm too high in an automatic is normal.
+  * 5013113 has ''LB9D2'' = 255, so the fine correction never works there.
+
+The 12-14 versions also apply the **load-step records** (''AisLoadStepRecords'', eight 10-byte records at $37DE for an open throttle and twelve at $3DA9 for a closed one) through ''%%AdjustAISPosition_A/B%%''. Each record adds or removes a step from a calibration byte when its conditions match, and remembers that in ''AisLoadFlagsRequested''. Which state set is used depends on whether ''AisLoadFlagsRequested'' and ''AisLoadFlagsApplied'' agree. [code]
+
+A record holds: state of the consumer that it belongs to, flags that must be clear, flags that must be set, new flag bits, address of the routine that gives the steps, address of the delay, address of the delay counter. The flags in both bytes: bit 3 gear engaged, bit 4 power steering, bit 5 A/C clutch, bits 6-7 fan (''$80'' relay A, ''$C0'' both or B). [code]
+
+^ Load ^ Steps, throttle closed ^ Steps, throttle open ^ Delay ^
+| A/C clutch on / off | table ''LC77D'' / ''LC78C'' over the learned ''AISACCompensation'' | position includes it / ''LC6AC'' x ''LC6C0'' over speed | ''LC767'', ''LC768'' / ''LC766'' |
+| Fan: relay A, B, both on | ''LC76D'', ''LC76E'', ''LC76F'' | ''LC773'', ''LC774'', ''LC775'' | ''LC76A'', ''LC76B'', ''LC76C'' |
+| Fan: one stage down, off | ''LC770'', ''LC771'', ''LC772'' | ''LC776'', ''LC777'', ''LC778'' | same |
+| Power steering on / off | ''LC77A'' / ''LC77B'' | - | 0 |
+| Gear engaged / P-N | tables ''LC628'' / ''LC619'' over coolant | position includes it | 0 |
+
+The consumer (fan, clutch) switches only after its step has been made and the delay has run out, so the air is there before the load.
+
+==== Limiters (ControlEngineCutout_MM, CalculateVariableRevLimit_MM) ====
+
 Fuel is cut for whole engine revolutions:
 
   * **Rev limiter:** ''REVLMT5'' / ''REVLMT6'' (RPM / 32).
   * **Speed limiter:** ''SPDLMH'' / ''SPDLML''.
   * **Limp-mode limits** when the MAP or TPS signal is bad (''REVLMT'' .. ''REVLMT4'').
-  * **MAP / "overboost" cut-off** (''MPSHFT'', ''MPSHFA'', ''TRNTIM''), inherited from the turbo code.
+  * **MAP / "overboost" cut-off** (''MPSHFT'', ''MPSHFA'', ''TRNTIM''), inherited from the turbo code. The tested difference is MAP - BARO: below MPSHFT the timer reloads; above MPSHFT + MPSHFA the cut is immediate (strict comparison); otherwise the TRNTIM countdown decrements until zero.
 
-===== Emissions =====
-  * **EGR** (''ExhGasRecirc_MM''): the solenoid is enabled when RPM, MAP (depending on baro), coolant
-temperature and time since start are inside the ''EGR21''..''EGR27'' windows, and only if
-configuration bit $B811.6 is set.
-  * **Canister purge**: two paths. The routine at $B290 switches output bit 5 of ''OutputDriverBits''
-on and off with coolant, MAP and rpm windows ($CAB6-$CAC5) and a delay. ''ControlPurgeSolenoid_MM''
-($9C6A) works out the purge duty and sends on/off times to the companion chip in register frame
-$58 (''OutputBits2'' bit 7 forces it). Which path drives the solenoid at pin 16 is not confirmed.
-B4CC never calls ''ControlPurgeSolenoid_MM''; the factory code bases do (see [[fcc_calibration|code_bases.md]]).
-  * **Downstream O2** sensor monitor (''VerifyOperationOfDownstreamO2Sensor_MM''), not called in B4CC.
-  * **OBD-II monitors (dormant).** The code contains ten OBD-II monitors (O2 heaters, O2 response,
-secondary air, EVAP purge flow, catalyst, EGR flow, fuel system rich / lean, misfire) with their
-scheduler ''ObdMonitorScheduler'' ($E9C5), but nothing calls the scheduler in B4CC, so none
-of them runs there (B559, B4F3 and B4C2 call it). See [[fcc_sci|diagnostics.md]].
+==== Emissions ====
 
-===== Other outputs =====
-  * **Radiator fan** (''ControlFan_MM'', ''FANTMP*'').
-  * **A/C clutch** (''ControlAirConditioning_MM''), with a WOT cut-out.
-  * **ASD relay** (''ControlAsdRelay_MM''): fuel pump, injectors and coils power.
+  * **EGR** (''%%ExhGasRecirc_MM%%''): the solenoid is enabled when RPM, MAP (depending on baro), coolant temperature and time since start are inside the ''EGR21''..''EGR27'' windows. Configuration bit $B811.6 marks a car with EGR, but no instruction of any of the 17 images reads it. [code] All 15 factory images have open windows, so all of them drive the solenoid, add spark (''ADVNGM'') and take away fuel (''PEFMUL''); in 5269718 and 5007033 the windows are out of reach.
+  * **Canister purge** (''%%ControlPurgeSolenoid_MM%%'', $9C6A): duty from the air flow (pulse width x rpm), the vacuum and a learned factor that follows the short-term trim. The on and off times go to the companion chip in register frame $58; ''OutputBits2'' bit 7 closes the valve. In the adaptive cells of cylinders 1 to 3 purge alternates with the learning of the cylinder trims. B4CC never calls ''%%ControlPurgeSolenoid_MM%%''; the factory code bases do (see [[fcc_calibration#b559_compared_with_b4cc|code_bases.md]]).
+  * **Secondary air pump** (''%%ControlSecondaryAir_MM%%'', $B290): ''OutputDriverBits'' bit 5, with coolant, MAP and rpm windows ($CAB6-$CAC5) and a run time after the start. The run times are zero in both B4CC images, so the output is on for one pass after the start and then stays off. An earlier version of these documents took it for the purge output; the fault table of the driver says code 36, P0412.
+  * **Downstream O2** sensor monitor (''%%VerifyOperationOfDownstreamO2Sensor_MM%%''), not called in B4CC.
+  * **OBD-II monitors (dormant).** The code contains ten OBD-II monitors (O2 heaters, O2 response, secondary air, EVAP purge flow, catalyst, EGR flow, fuel system rich / lean, misfire) with their scheduler ''ObdMonitorScheduler'' ($E9C5), but nothing calls the scheduler in B4CC, so none of them runs there (B559, B4F3 and B4C2 call it). See [[fcc_sci#obd-ii_monitors|diagnostics.md]].
+
+==== Other outputs ====
+
+  * **Radiator fan** (''%%ControlFan_MM%%''): a state machine with 32 states in ''FanState'' ($01FB), bit 4 = engine running. Three coolant bands (''FANTMP1''-''FANTMP6''), two speed bands ($C899-$C8A0) and the A/C state select off, relay A, relay B or both. Before a relay switches, the idle control adds its load step, and the fan state waits for it. Relay A is ''OutputDriverBits'' bit 3; relay B is ''OutputBits2'' bit 4 (CONFIG2 bit 6) or ''OutputBits2Lo'' bit 7 (CONFIG2 bit 5). On a car with one relay both stages give the same fan.
+  * **A/C clutch** (''%%ControlAirConditioning_MM%%''): a state machine with 16 states in ''AcState'' ($01FC). Request switch, minimum off time (''LC8C0''), rpm window for switching on (''LC8BB'', ''LC8BD''), cut-out at full throttle (''LC8C6'', time ''LC8C8'') and at launch (''LC8C2''-''LC8C4''). The clutch also waits for the idle load step.
+  * **ASD relay** (''%%ControlAsdRelay_MM%%''): fuel pump, injectors and coils power.
   * **Alternator field** (''ControlAlternator''): the controller regulates the charging voltage itself.
-  * **Torque converter lock-up** (''ControlPTU_MM''): automatic transmission only.
-  * **Cruise control servo** (''ControlCruiseServo0_MM'', ''ControlCruiseServo1_MM'').
+  * **Torque converter lock-up** (''%%ControlPTU_MM%%''): automatic transmission only.
+  * **Speed control** (''%%ControlCruiseServo0_MM%%'' reads the buttons, ''%%CruiseSwitch_NoButton%%'' and the code after it hold the speed). The five buttons share one analog input (AN7, pin 31), each button gives its own voltage:
 
-===== Free space for an "Enhanced Edition" =====
+^ Voltage (5007033) ^ Meaning ^ Handler ^
+| up to 0.61 V | switched off | ''%%CruiseSwitch_Off%%'' |
+| 0.61-1.94 V | cancel | ''%%CruiseSwitch_Cancel%%'' |
+| 1.94-3.20 V | set / coast | ''%%CruiseSwitch_SetCoast%%'' |
+| 3.20-4.14 V | resume / accelerate | ''%%CruiseSwitch_ResumeAccel%%'' |
+| 4.14-4.73 V | on / off | ''%%CruiseSwitch_OnOffButton%%'' |
+| above 4.73 V | no button | ''%%CruiseSwitch_NoButton%%'' |
 
-This is the starting point for changing the firmware: where new code, tables and variables can go
-without moving anything that exists. Addresses are for B4CC unless stated; the other code bases
-are listed where they differ. "No direct access" means no instruction uses the address as a
-direct or extended operand; accesses through an index register are not counted, so each region
-below was also checked against the index bases the code loads.
+A reading counts after four equal passes. The servo has a vacuum and a vent solenoid (''OutputDriverBits'' bits 6 and 7: both 0 = vacuum, both 1 = vent, ''$80'' = hold). ''CruiseOffReason'' ($3F) holds in the low nibble the condition that is checked last, in the high nibble the one that switched the control off:
 
-This is the starting point for changing the firmware: where new code, tables and variables can go
-without moving anything that exists. Addresses are for B4CC unless stated; the other code bases
-are listed where they differ. "No direct access" means no instruction uses the address as a
-direct or extended operand; accesses through an index register are not counted, so each region
-below was also checked against the index bases the code loads.
+^ Code ^ Condition ^
+| 0 | switched off with the button |
+| 1 | speed below ''CRUZ21'' (40 km/h) |
+| 2 | engine speed above ''CRUZ22'' (6016 rpm) |
+| 3 | brake pressed |
+| 4 | automatic: no gear engaged |
+| 5 | manual: speed / rpm ratio outside ''SCNVLO''-''SCNVHI'' (clutch open or gear too low) |
+| 6 | vehicle speed jumped by 23 % or more between two measurements |
+| 7 | output driver fault |
+| 8, 9, $A | no reason: ready, holding, button held |
+| $D | cancel pressed |
 
-===== ROM =====
+==== Diagnostics and communication ====
 
-^ Region ^ Size ^ Contents now ^ Notes ^
-| $B4CD-$B5FF | 307 bytes | $FF after the last routine of code part 1 (''RescaleEngineRPM_MM'') | B4F3: $B4F4-$B5FF (268), B4C2: $B4C3-$B5FF (317), B559: $B55A-$B5FF (166). Counted by the checksum. [code] |
-| $DA0C-$DFFF | 1,524 bytes | $FF between the end of the fault descriptor table area and the tables at $E000 | B559: $DA12-$DFFF (1,518). No code reference points into it; ''ldx #$DDD0'' in the cruise code is a constant (a divisor), not an address. Counted by the checksum. [code] |
-| $FDDA-$FFA2 | 457 bytes | $FF after ''VarRevLimit_Return'', before the copyright text | The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. [code] |
-| $FFC0-$FFD5 | 22 bytes | $FF between the copyright text and the vectors | [code] |
-
-Together about 2.3 KB. Code part 2 and the calibration area are reached with 16-bit addresses like
-everything else, so a new routine can live in any of them; the 68HC11 has no banking here.
-
-Earlier versions of these annotations decoded $FEFD-$FFA2 as code because the table at $8D04 was
-taken for code pointers. It holds the injector clear masks FE FD FB F7 FE FD
-(''InjCylinderClearMasks''), so that area is plain filler. [code]
-
-===== RAM =====
-
-^ Region ^ Size ^ Use ^ Notes ^
-| $0220-$03FF | 480 bytes | No direct access in normal running | ''DrbRamBuffer'' ($021C) is the DRB RAM-program download buffer; a download may fill it up to $0437. So this RAM is free while no DRB RAM program is loaded. In B559 the buffer starts at $021E, so the free part is $0222-$03FF. [code] |
-| $04C4-$04FF | 60 bytes | Stack | The reset code sets the stack pointer to $04FF; the deepest stack use is not measured yet. Not free. [code] |
-| $000D-$0010, $0012-$0018, $002A-$002D | 15 bytes | No direct access | Direct-page bytes are worth having for bit instructions, but $000D, $002A and $002D are loaded as index bases, so check before using them. |
-| $0464-$0467 | 4 bytes | No direct access |  |
-
-The RAM fault bitmap at $0135-$0148 has no direct access either, but it is used through the fault
-descriptors (offset from $0135), so it is not free. A warm start keeps RAM only if the 16-bit sum of
-$0005-$0036 and $0100-$014D matches the stored copy (''CountRamValuesFrom05to38''); a variable placed
-in those ranges either has to be included in that sum or not be kept over a warm start. [code]
-
-===== EEPROM ($B600-$B7FF, 512 bytes) =====
-
-Bytes used by the code: $B600-$B611 (''EEPROM1''-''EEPROM3'', including the emission maintenance
-reminder records), $B612-$B618 (''EEPROM4''-''EEPROM7a'', configuration and checks read at reset and by
-the CCD code), $B61D (''EEPROM8'', read by the crank / fuel code), $B7E0, $B7E1 and $B7EF (''EEPROM10''-
-''EEPROM12'') and the part number at $B7F0-$B7F3. Nothing in the code accesses **$B61E-$B7DF** (450
-bytes) directly. DRB command $15 can read any EEPROM byte, so a scan tool may still look there.
-EEPROM is outside the checksum. Writing it needs the PPROG sequence and about 10 ms per byte, and its
-endurance is limited, so it suits learned values saved at key-off rather than live data. [code]
-
-===== Processor time =====
-
-The main loop runs every 10.75 ms and records its longest pass in ''LoopTimeWorst'' (RAM $0454, in
-units of 256 timer ticks, so $15 would mean a full slot). Reading that byte over the DRB link on a
-running engine is the simplest way to see how much time is left before adding work to the main
-loop. Work in the interrupt handlers (fuel and spark scheduling) is not covered by this number.
-
-This is the starting point for changing the firmware: where new code, tables and variables can go
-without moving anything that exists. Addresses are for B4CC unless stated; the other code bases
-are listed where they differ. "No direct access" means no instruction uses the address as a
-direct or extended operand; accesses through an index register are not counted, so each region
-below was also checked against the index bases the code loads.
-
-===== ROM =====
-
-^ Region ^ Size ^ Contents now ^ Notes ^
-| $B4CD-$B5FF | 307 bytes | $FF after the last routine of code part 1 (''RescaleEngineRPM_MM'') | B4F3: $B4F4-$B5FF (268), B4C2: $B4C3-$B5FF (317), B559: $B55A-$B5FF (166). Counted by the checksum. [code] |
-| $DA0C-$DFFF | 1,524 bytes | $FF between the end of the fault descriptor table area and the tables at $E000 | B559: $DA12-$DFFF (1,518). No code reference points into it; ''ldx #$DDD0'' in the cruise code is a constant (a divisor), not an address. Counted by the checksum. [code] |
-| $FDDA-$FFA2 | 457 bytes | $FF after ''VarRevLimit_Return'', before the copyright text | The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. [code] |
-| $FFC0-$FFD5 | 22 bytes | $FF between the copyright text and the vectors | [code] |
-
-Together about 2.3 KB. Code part 2 and the calibration area are reached with 16-bit addresses like
-everything else, so a new routine can live in any of them; the 68HC11 has no banking here.
-
-Earlier versions of these annotations decoded $FEFD-$FFA2 as code because the table at $8D04 was
-taken for code pointers. It holds the injector clear masks FE FD FB F7 FE FD
-(''InjCylinderClearMasks''), so that area is plain filler. [code]
-
-===== RAM =====
-
-^ Region ^ Size ^ Use ^ Notes ^
-| $0220-$03FF | 480 bytes | No direct access in normal running | ''DrbRamBuffer'' ($021C) is the DRB RAM-program download buffer; a download may fill it up to $0437. So this RAM is free while no DRB RAM program is loaded. In B559 the buffer starts at $021E, so the free part is $0222-$03FF. [code] |
-| $04C4-$04FF | 60 bytes | Stack | The reset code sets the stack pointer to $04FF; the deepest stack use is not measured yet. Not free. [code] |
-| $000D-$0010, $0012-$0018, $002A-$002D | 15 bytes | No direct access | Direct-page bytes are worth having for bit instructions, but $000D, $002A and $002D are loaded as index bases, so check before using them. |
-| $0464-$0467 | 4 bytes | No direct access |  |
-
-The RAM fault bitmap at $0135-$0148 has no direct access either, but it is used through the fault
-descriptors (offset from $0135), so it is not free. A warm start keeps RAM only if the 16-bit sum of
-$0005-$0036 and $0100-$014D matches the stored copy (''CountRamValuesFrom05to38''); a variable placed
-in those ranges either has to be included in that sum or not be kept over a warm start. [code]
-
-===== EEPROM ($B600-$B7FF, 512 bytes) =====
-
-Bytes used by the code: $B600-$B611 (''EEPROM1''-''EEPROM3'', including the emission maintenance
-reminder records), $B612-$B618 (''EEPROM4''-''EEPROM7a'', configuration and checks read at reset and by
-the CCD code), $B61D (''EEPROM8'', read by the crank / fuel code), $B7E0, $B7E1 and $B7EF (''EEPROM10''-
-''EEPROM12'') and the part number at $B7F0-$B7F3. Nothing in the code accesses **$B61E-$B7DF** (450
-bytes) directly. DRB command $15 can read any EEPROM byte, so a scan tool may still look there.
-EEPROM is outside the checksum. Writing it needs the PPROG sequence and about 10 ms per byte, and its
-endurance is limited, so it suits learned values saved at key-off rather than live data. [code]
-
-===== Processor time =====
-
-The main loop runs every 10.75 ms and records its longest pass in ''LoopTimeWorst'' (RAM $0454, in
-units of 256 timer ticks, so $15 would mean a full slot). Reading that byte over the DRB link on a
-running engine is the simplest way to see how much time is left before adding work to the main
-loop. Work in the interrupt handlers (fuel and spark scheduling) is not covered by this number.
-
-This is the starting point for changing the firmware: where new code, tables and variables can go
-without moving anything that exists. Addresses are for B4CC unless stated; the other code bases
-are listed where they differ. "No direct access" means no instruction uses the address as a
-direct or extended operand; accesses through an index register are not counted, so each region
-below was also checked against the index bases the code loads.
-
-===== ROM =====
-
-^ Region ^ Size ^ Contents now ^ Notes ^
-| $B4CD-$B5FF | 307 bytes | $FF after the last routine of code part 1 (''RescaleEngineRPM_MM'') | B4F3: $B4F4-$B5FF (268), B4C2: $B4C3-$B5FF (317), B559: $B55A-$B5FF (166). Counted by the checksum. [code] |
-| $DA0C-$DFFF | 1,524 bytes | $FF between the end of the fault descriptor table area and the tables at $E000 | B559: $DA12-$DFFF (1,518). No code reference points into it; ''ldx #$DDD0'' in the cruise code is a constant (a divisor), not an address. Counted by the checksum. [code] |
-| $FDDA-$FFA2 | 457 bytes | $FF after ''VarRevLimit_Return'', before the copyright text | The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. [code] |
-| $FFC0-$FFD5 | 22 bytes | $FF between the copyright text and the vectors | [code] |
-
-Together about 2.3 KB. Code part 2 and the calibration area are reached with 16-bit addresses like
-everything else, so a new routine can live in any of them; the 68HC11 has no banking here.
-
-Earlier versions of these annotations decoded $FEFD-$FFA2 as code because the table at $8D04 was
-taken for code pointers. It holds the injector clear masks FE FD FB F7 FE FD
-(''InjCylinderClearMasks''), so that area is plain filler. [code]
-
-===== RAM =====
-
-^ Region ^ Size ^ Use ^ Notes ^
-| $0220-$03FF | 480 bytes | No direct access in normal running | ''DrbRamBuffer'' ($021C) is the DRB RAM-program download buffer; a download may fill it up to $0437. So this RAM is free while no DRB RAM program is loaded. In B559 the buffer starts at $021E, so the free part is $0222-$03FF. [code] |
-| $04C4-$04FF | 60 bytes | Stack | The reset code sets the stack pointer to $04FF; the deepest stack use is not measured yet. Not free. [code] |
-| $000D-$0010, $0012-$0018, $002A-$002D | 15 bytes | No direct access | Direct-page bytes are worth having for bit instructions, but $000D, $002A and $002D are loaded as index bases, so check before using them. |
-| $0464-$0467 | 4 bytes | No direct access |  |
-
-The RAM fault bitmap at $0135-$0148 has no direct access either, but it is used through the fault
-descriptors (offset from $0135), so it is not free. A warm start keeps RAM only if the 16-bit sum of
-$0005-$0036 and $0100-$014D matches the stored copy (''CountRamValuesFrom05to38''); a variable placed
-in those ranges either has to be included in that sum or not be kept over a warm start. [code]
-
-===== EEPROM ($B600-$B7FF, 512 bytes) =====
-
-Bytes used by the code: $B600-$B611 (''EEPROM1''-''EEPROM3'', including the emission maintenance
-reminder records), $B612-$B618 (''EEPROM4''-''EEPROM7a'', configuration and checks read at reset and by
-the CCD code), $B61D (''EEPROM8'', read by the crank / fuel code), $B7E0, $B7E1 and $B7EF (''EEPROM10''-
-''EEPROM12'') and the part number at $B7F0-$B7F3. Nothing in the code accesses **$B61E-$B7DF** (450
-bytes) directly. DRB command $15 can read any EEPROM byte, so a scan tool may still look there.
-EEPROM is outside the checksum. Writing it needs the PPROG sequence and about 10 ms per byte, and its
-endurance is limited, so it suits learned values saved at key-off rather than live data. [code]
-
-===== Processor time =====
-
-The main loop runs every 10.75 ms and records its longest pass in ''LoopTimeWorst'' (RAM $0454, in
-units of 256 timer ticks, so $15 would mean a full slot). Reading that byte over the DRB link on a
-running engine is the simplest way to see how much time is left before adding work to the main
-loop. Work in the interrupt handlers (fuel and spark scheduling) is not covered by this number.
-
-===== Building the firmware from source =====
-
-The source lives at [[https://github.com/DDex89/neon-fcc-firmware|neon-fcc-firmware]] and assembles back into the original ROM images byte for byte (checked by CI on every commit), so the Enhanced Edition above can start from a known-good baseline. Full build and regeneration instructions: [[https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/building.md|building.md]]. In short:
-
-<code>
-python tools/build.py            # all variants, checks SHA-256 against the originals
-python tools/build.py --base B559  # the eleven factory B559 images
-</code>
+The DRB and ISO 9141 protocols, the actuator tests, the lamps and the OBD-II monitors are described in [[fcc_sci#diagnostics_and_communication|diagnostics.md]], the fault descriptors in [[fcc_fault_codes#fault_codes|fault_codes.md]]. The CCD bus and the I/O companion chip that carries it are described in [[fcc_sci#companion_chip_link_and_ccd_bus|ccd_and_link.md]].
