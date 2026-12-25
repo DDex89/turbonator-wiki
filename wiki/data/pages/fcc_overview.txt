@@ -167,7 +167,7 @@ Two scan modes are used: ''ADCTL = $10'' converts AN0-AN3, ''ADCTL = $14'' conve
 ^ Channel ^ Signal ^ Stored in ^ Pin ^  ^
 | AN0 | MAP sensor (crank-synchronous scan) | ''MapVolts'' | 29 | [inferred] |
 | AN1 | Battery voltage | ''BatteryVolts'' | 11 (fused B+) | [code] signal, [inferred] pin |
-| AN2 | Upstream O2 sensor | ''O2SensorVolts'' | 8 | [code] |
+| AN2 | Upstream O2 sensor, 5/255 V per count, compared with 4.5 V in the key-off heater test as the downstream one below | ''O2SensorVolts'' | 8 | [code] |
 | AN3 | Knock signal, single conversion in ''%%Isr_TOC4_KnockSample%%'' (''ADCTL = $03''), probably after an interface circuit |  | 27 | [code] |
 | AN4, select ''00'' | Coolant temperature; the pull-up range is switched with ''$0400'' bit 7 | ''LastCoolantTempVolts'' ($016C) | 28 | [code] |
 | AN4, select ''01'' | Read but never used | ''%%AnalogMux01_AN4%%'' ($016E) | ? | [code] |
