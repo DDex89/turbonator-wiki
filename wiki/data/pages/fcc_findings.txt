@@ -14,6 +14,7 @@ This page is built from the documentation of [[https://github.com/DDex89/neon-fc
   * [[#map16_optionthe_full_pressure_in_16_bits_with_a_way_back|MAP16 option: the full pressure in 16 bits, with a way back]]
   * [[#fuel16_optionfuel_above_1046_kpa|FUEL16 option: fuel above 104.6 kPa]]
   * [[#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16 option: spark and knock retard above 104.6 kPa]]
+  * [[#rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa|RISE16 option: extra fuel while the pressure rises above 104.6 kPa]]
   * [[#test_with_a_real_controller|Test with a real controller]]
   * [[#results_of_the_original_firmware_in_the_simulator|Results of the original firmware in the simulator]]
 
@@ -522,6 +523,7 @@ Up to 104.6 kPa nothing changes: the same pulse as before for every pressure and
 | ''FUEL16PR'' | The pressure regulator of this engine works against the air outside, not against the manifold; the curve ''MAPFAC'' of the original shows it. With 100 kPa of boost less pressure is left across the injector and it gives 16 % less. The builder reads the fuel pressure out of ''MAPFAC'' (338 kPa = 49 psi in 5007033 and most others, 264 kPa in four images) and makes the curve. 5013113 has a flat curve, a regulator that follows the manifold: no correction |
 | Enrichment | Above 104.6 kPa always that of full throttle, at any throttle. The original waits with the part-throttle enrichment below a certain speed and lets closed loop hold lambda 1 meanwhile: not under boost |
 | Limit of the injectors | Above 111.6 kPa the fuel is cut, with code 45, when the injectors would have to be open for more than 85 % of the cycle. Beyond its limit an injector gives no more, whatever pulse is asked, and the mixture becomes lean without any sign. Below that pressure nothing is cut, as in the original |
+| Barometric pressure | Stays as it was when the ignition was switched on, however long the boost lasts. The original raises it while the engine runs as soon as the manifold pressure is higher; without a turbocharger that can only mean a lower road, under boost it is wrong. Now it goes up only below 1536 rpm, where a turbocharger makes no boost yet, and never above 104.6 kPa. Down it goes as before, at full throttle, but only after about a second per step, because the manifold of a turbocharged engine fills more slowly. With the original sensor everything stays as in the original |
 
 ==== Build ====
 
@@ -539,21 +541,25 @@ Result in ''%%build/oem-fast-fuel16/%%'': the image, a TunerPro definition with 
 | ''FUEL16DP'' | ''$DB2A'' | 111.6 kPa | ... above this pressure |
 | ''FUEL16PR'' | ''$DB2F'' | 0 to 62 % | Longer pulse over boost, 0 to 210 kPa |
 | ''FUEL16VE'' | ''$DB3B'' | 0 % | 7 x 17, the row 104.6 kPa should stay 0 |
+| ''FUEL16BR'' | ''$DBB2'' | 1536 rpm | Barometric pressure goes up only below this speed; 8160 = as in the original |
+| ''LCACA'' | ''$CACA'' | 64 instead of 1 | Passes of the main loop per step down of barometric pressure (''$CACE'' in B559) |
 
 After an edit in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE%%''.
 
 ==== What was checked ====
 
 ^ Check ^ Result ^
-| New machine code in the 68HC11 core against a model and against MAP16, all 17 images, two sensors ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/fuel16-option/fuel16_check.c|fuel16_check.c]]) | 4.3 million inputs per image, 0 differences. Up to 104.6 kPa every pressure with every speed gives the same pulse as before |
-| Does this check notice errors? Nine deliberately broken images per part number | all noticed |
-| The whole controller at 125, 150 and 180 kPa, 1500 to 4000 rpm, full and part throttle, five images from all code bases | mixture as the formula gives, within 1.7 %; with the table filled for the simulated engine the mixture of 104 kPa is kept within 1.6 % |
+| New machine code in the 68HC11 core against a model and against MAP16, all 17 images, two sensors ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/fuel16-option/fuel16_check.c|fuel16_check.c]]) | 5.8 million inputs per image, 0 differences. Up to 104.6 kPa every pressure with every speed gives the same pulse as before |
+| Does this check notice errors? Eleven deliberately broken images per part number | all noticed |
+| The whole controller at 125, 150 and 180 kPa, 1500 to 4000 rpm, full and part throttle, five images from all code bases | mixture as the formula gives, within 2.4 %; with the table filled for the simulated engine the mixture of 104 kPa is kept within 2.6 % |
 | The same without the option | lambda 0.86 to 0.94, 1.12 to 1.24 and 1.50 to 1.65; at 1500 rpm and part throttle closed loop holds lambda 1 at 125 kPa |
 | Pressure from 90 to 180 kPa within 0.6 s | lambda never above 0.83, without the option up to 1.58 |
-| 80 kPa outside, 150 kPa in the manifold | lambda 0.74 to 0.81, without the option 1.16 to 1.28 |
+| 80 kPa outside, 150 kPa in the manifold | lambda 0.67 to 0.76, without the option 1.16 to 1.28 |
+| 92 kPa outside: three minutes of boost, then 30 throttle openings | barometric value stays at 92 kPa; without the option it goes up to 104.6 kPa |
+| Air outside from 80 to 98 kPa while the car drives down | stays at 80 kPa above 1536 rpm, follows at the first wide throttle below it |
 | 6000 rpm and 170 kPa, more than the injectors can give | fuel cut, code 45, normal again at 90 kPa |
 | Switched off | like MAP16 |
-| Up to 104.6 kPa, the comparison of MAP16 with OEM Fast repeated (35 steady points, starts, sensor faults, diagnosis), one image per code base, two sensors | as with MAP16 alone: passed, with the one point of 4874159 that belongs to the [[fcc_findings#with_a_sensor_to_255_kpa|coarser step of a wide sensor]] |
+| Up to 104.6 kPa, the comparison of MAP16 with OEM Fast repeated (35 steady points, starts, sensor faults, diagnosis), one image per code base, two sensors | as with MAP16 alone: passed, with the one point of 4874159 that belongs to the [[fcc_findings#with_a_sensor_to_255_kpa|coarser step of a wide sensor]]. With a wide sensor the barometric value differs on purpose while the car drives up or down (''%%test_enhanced.py --slow-baro%%''), the torque agrees within 3 % |
 
 <code>
 python3 enhanced/fuel16-option/test_fuel16.py            # all images
@@ -564,13 +570,15 @@ The simulated engine breathes better with rising pressure than the formula assum
 
 === Cost ===
 
-392 bytes of ROM (''$DB20''-''$DCA7''), two bytes of RAM (''$0466''). The interrupts take 0.1 to 0.6 percentage points more, 1 point under boost. No crank edge was lost in the test runs because of it.
+427 bytes of ROM (''$DB20''-''$DCCA''), two bytes of RAM (''$0466''). The interrupts take 0.1 to 0.6 percentage points more, 1 point under boost. No crank edge was lost in the test runs because of it.
 
 ==== Limits ====
 
   * **Spark** is that of 104.6 kPa. [[fcc_findings#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16]] changes that.
-  * **Barometric pressure** is learned from the manifold pressure when that is higher. Under boost it therefore creeps up to 104.6 kPa. At sea level that means nothing; in the mountains some corrections are off after boost until the next start.
-  * **Rising pressure**: the extra fuel for the wall of the intake port is calculated by the original up to 104.6 kPa only. In the simulator, 90 to 180 kPa within 0.6 s, the mixture stays rich; a real port may need more.
+  * **Barometric pressure on a long climb under boost**: there is one pressure sensor, and under boost it cannot see the air outside. The stored value stays that of the start. 1000 m higher the mixture is then about 5 % leaner than it should be, until the throttle is opened fully without boost or the ignition is switched off and on. A second sensor would solve that.
+  * **After a climb at part throttle** the stored value comes down only while the throttle is wide open and there is no boost. After 1500 m, 100 to 85 kPa, the full-throttle mixture begins at lambda 0.78 to 0.79 instead of 0.75, after 3000 m at 0.82 to 0.85 instead of 0.73. It needs about a minute of full throttle, or the next start, to become right.
+  * **Down from the mountain**: the stored value stays low, and the mixture up to 6 % richer at full throttle, until the throttle is opened wide below 1536 rpm or until the next start.
+  * **Rising pressure**: the extra fuel for the wall of the intake port is calculated by the original up to 104.6 kPa only. In the simulator, 90 to 180 kPa within 0.6 s, the mixture stays rich; a real port may need more. [[fcc_findings#rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa|RISE16]] goes on above it.
   * **Injectors**: with the calibration of 5007033 at full throttle those of the original reach 85 % at about 195 kPa at 3000 rpm, 160 kPa at 4000 rpm and 120 kPa at 5000 rpm. At 6000 rpm they are there without any boost. More than a little boost needs larger ones, and with them a smaller ''DFPART'' and their own dead time (''BATOFF'').
 
 ==== Remove ====
@@ -621,12 +629,12 @@ python3 enhanced/spark16-option/build_spark16_option.py 5007033 --sensor ... --k
 Everything that the FUEL16 builder understands works here too (''%%--rail%%'', ''%%--ve%%'', ''%%--duty%%'', ''%%--cut%%'', ''%%--image%%''). Result in ''%%build/oem-fast-spark16/%%'': the image, a TunerPro definition with the categories of all three options, ''report.json''. ''0.5=0,4.5=250'' is an invented sensor for the tests, not a part number.
 
 ^ Item ^ Address ^ Value ^  ^
-| ''SPARK16SW'' | ''$DCB8'' | 1 | 0 = spark, knock retard and spark moment as without the option |
-| ''SPARK16KL'' | ''$DCB9'' | 8 degrees | Largest knock retard |
-| ''SPARK16KM'' | ''$DCBA'' | 0.10 V | A knock signal below this is none; 0 = no check |
-| ''SPARK16KF'' | ''$DCBB'' | 5 degrees | Retard without a signal |
-| ''SPARK16KD'' | ''$DCBF'' | 0.2 to 3.5 V | Knock threshold over the average signal, 17 speeds |
-| ''SPARK16AD'' | ''$DCD3'' | table above | 7 x 17, the row 104.6 kPa should stay 0 |
+| ''SPARK16SW'' | ''$DCE8'' | 1 | 0 = spark, knock retard and spark moment as without the option |
+| ''SPARK16KL'' | ''$DCE9'' | 8 degrees | Largest knock retard |
+| ''SPARK16KM'' | ''$DCEA'' | 0.10 V | A knock signal below this is none; 0 = no check |
+| ''SPARK16KF'' | ''$DCEB'' | 5 degrees | Retard without a signal |
+| ''SPARK16KD'' | ''$DCEF'' | 0.2 to 3.5 V | Knock threshold over the average signal, 17 speeds |
+| ''SPARK16AD'' | ''$DD03'' | table above | 7 x 17, the row 104.6 kPa should stay 0 |
 
 After an edit in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE%%''.
 
@@ -655,7 +663,7 @@ The simulated engine has no knock of its own. In the check with the knock limit 
 
 === Cost ===
 
-359 bytes of ROM (''$DCB0''-''$DE16''), no RAM. The interrupts take 0.1 to 1.2 percentage points more up to 6000 rpm, 1.4 at 7000 rpm and boost, where the main loop becomes up to 5 ms longer (39 to 43.5 ms in 4874154). No crank edge was lost in the test runs because of it.
+359 bytes of ROM (''$DCE0''-''$DE46''), no RAM. The interrupts take 0.1 to 1.2 percentage points more up to 6000 rpm, 1.4 at 7000 rpm and boost, where the main loop becomes up to 5 ms longer (39 to 43.5 ms in 4874154). No crank edge was lost in the test runs because of it.
 
 ==== Limits ====
 
@@ -663,11 +671,103 @@ The simulated engine has no knock of its own. In the check with the knock limit 
   * **The knock sensor under boost is unknown.** Whether its signal still stands out from the noise can only be seen on the engine.
   * **Learned knock retard**: the factory images learn a further retard from repeated knock (''ARMAP'' + ''ARRPM'', up to 7 degrees) and forget it slowly. That goes on under boost with the values of the original.
   * **Moment of the spark**: with the option within 1.5 degrees of the calculated angle, on average, up to 6000 rpm.
-  * **Barometric pressure, rising pressure, injectors**: see [[fcc_findings#limits|FUEL16]].
+  * **Barometric pressure, rising pressure, injectors**: see [[fcc_findings#limits|FUEL16]] and [[fcc_findings#rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa|RISE16]].
 
 ==== Remove ====
 
-''%%python3 tools/remove_option.py spark16%%'', then commit. FUEL16, MAP16 and everything below stay as they are ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). In a controller: ''SPARK16SW'' = 0, or the chip from before.
+''%%python3 tools/remove_option.py spark16 --all%%'', then commit. FUEL16, MAP16 and everything below stay as they are ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). In a controller: ''SPARK16SW'' = 0, or the chip from before.
+
+----
+
+===== RISE16 option: extra fuel while the pressure rises above 104.6 kPa =====
+
+25 December 2026. **Checked in the simulator only, not on a controller and not in a car.** No image is published; everybody builds from his own original.
+
+When the pressure rises, part of the injected fuel stays on the wall of the intake port, and the cylinder that is just being filled gets more air than the calculation knew of. The mixture becomes leaner for a moment, and under boost that moment brings knock. The original adds fuel for it: it compares MAP with a filtered MAP. Both end at 104.6 kPa, so above it the difference and the extra fuel run out while the pressure still rises. This option goes on from there. It lies on top of [[fcc_findings#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16]], for all 17 images.
+
+**The values fit the fuel film of the simulated engine, and that film is an assumption.** How much a real port needs only a wideband sensor on the engine can show. The fuel cut stays at 111.6 kPa until then.
+
+Up to 104.6 kPa, and at any pressure that stands still or falls, nothing changes.
+
+==== What it does ====
+
+Once per pass of the main loop (11 to 26 ms), above 104.6 kPa:
+
+  - ''%%lag = pressure - filtered pressure%%''. The filter starts with the filtered MAP of the original and follows by ''RISE16TC'' of the lag per pass.
+  - ''%%ahead = (lag - RISE16MN) x RISE16GN%%''. The 2 kPa of ''RISE16MN'' keep a trembling pressure from adding fuel. The fuel is calculated for a pressure that is higher by this amount. So the addition is large while the pressure rises fast and runs out by itself when it stands.
+  - The addition is at most ''RISE16MX'', 40 %, and never more than the reserve of the injectors. The fuel cut of FUEL16 at the limit of the injectors looks at the pulse without the addition, so the addition cannot cause it.
+
+Both rows go over coolant temperature: a cold port holds more fuel and gives it back more slowly.
+
+^ Coolant, °C ^ 0 ^ 32 ^ 64 ^ 96 ^
+| ''RISE16GN'', times the lag | 1.5 | 1.2 | 0.8 | 0.5 |
+| ''RISE16TC'', of 256 per pass | 6 | 9 | 16 | 24 |
+
+==== What it brings in the simulator ====
+
+Pressure from 95 to 180 kPa, 5007033. How much leaner than it should be at that pressure the mixture gets, at most, not counting the first two engine cycles ([[fcc_findings#limits|limits]]):
+
+^  ^ 0.2 s ^ 0.4 s ^ 0.8 s ^
+| Warm engine, 2000 rpm, without / with | 20 % / 10 % | 10 % / 3 % | 5 % / 0 |
+| Warm engine, 3000 rpm | 13 % / 6 % | 6 % / 0 | 3 % / 0 |
+| Warm engine, 4500 rpm | 11 % / 4 % | 6 % / 0 | 2 % / 0 |
+| 20 °C, 3000 rpm | 43 % / 18 % | 37 % / 13 % | 29 % / 10 % |
+
+A warm engine with a turbocharger that needs half a second or more does well without the option too: the full-throttle mixture is rich enough for 5 %. The option matters with a small, fast turbocharger, after a gear change and with an engine that is not yet warm.
+
+==== Build ====
+
+<code>
+python3 enhanced/rise16-option/build_rise16_option.py 5007033 --sensor 0.5=0,4.5=250      # two points of the data sheet of your sensor: volts = kPa absolute
+python3 enhanced/rise16-option/build_rise16_option.py 5007033 --sensor ... --ahead 1.6,1.6,1.6,1.6,1.5,1.2,0.8,0.5,0.5    # row RISE16GN, -128 to 128 degrees C in steps of 32
+</code>
+
+Everything that the builders of FUEL16 and SPARK16 understand works here too; ''%%--filter%%'' sets the row ''RISE16TC'', ''%%--largest%%'' the limit, ''%%--smallest%%'' the lag that does not count. Result in ''%%build/oem-fast-rise16/%%'': the image with all four options, a TunerPro definition, ''report.json''. ''0.5=0,4.5=250'' is an invented sensor for the tests, not a part number.
+
+^ Item ^ Address ^ Value ^  ^
+| ''RISE16SW'' | ''$DE57'' | 1 | 0 = fuel as with FUEL16 alone |
+| ''RISE16MX'' | ''$DE58'' | 40 % | Largest addition |
+| ''RISE16MN'' | ''$DE59'' | 2 kPa | Lag that does not count, two bytes |
+| ''RISE16TC'' | ''$DE5E'' | table above | Filter, 9 temperatures |
+| ''RISE16GN'' | ''$DE6A'' | table above | How far ahead, 9 temperatures |
+
+Calibrate it last, when ''FUEL16VE'' is right at standing pressure: too lean only while the pressure rises = more ''RISE16GN''; too rich for long afterwards = more ''RISE16TC''. After an edit in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE%%''.
+
+==== What was checked ====
+
+^ Check ^ Result ^
+| New machine code in the 68HC11 core against a model and against SPARK16, all 17 images, two sensors ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/rise16-option/rise16_check.c|rise16_check.c]]) | 4.6 million inputs per image, 0 differences. Up to 104.6 kPa the fuel is that of SPARK16; falling pressure never adds any |
+| Does this check notice errors? 15 deliberately broken images per part number | all noticed |
+| The whole controller, seven images from all code bases: 95 to 180 kPa within 0.2, 0.4 and 0.8 s, 2000 to 4500 rpm, 85 °C | from the third engine cycle on leaner than it should be by at most 11 %, 3 % and 1 %; without the option 21 %, 11 % and 5 % |
+| The same at 20 °C | 22 %, 14 % and 10 %; without 47 %, 38 % and 30 % |
+| Too rich while the pressure rises | by at most 19 %, after a gear change 22 % |
+| Gear change, 180 to 50 kPa and back within 0.3 s | at most 1 % leaner, without the option 3 to 12 % |
+| Standing pressure, 100, 125 and 180 kPa | same pulse as without the option, within 0.01 ms |
+| Pressure that trembles by one step of the A/D converter | at most 0.8 % more fuel |
+| Injectors near their limit, cold engine, 95 to 165 kPa within 0.2 s | no fuel cut because of the addition |
+| Pressure rises to 180 kPa, then falls to 110 kPa | up to 17 % more while it rises, nothing while it falls |
+| Up to 104.6 kPa, the comparison with OEM Fast (35 steady points, starts, sensor faults, diagnosis) and the check of the original functions, one image per code base, two sensors | passed, with the known point of 4874159 with a [[fcc_findings#with_a_sensor_to_255_kpa|wide sensor]] and the barometric pressure that [[fcc_findings#what_it_calculates|FUEL16 keeps on purpose]] (''%%--slow-baro%%'') |
+
+<code>
+python3 enhanced/rise16-option/test_rise16.py            # all images
+python3 enhanced/rise16-option/test_rise16.py 5007033    # one image
+</code>
+
+In the last check two cases of the diagnosis came out differently at the first attempt: a very slow oxygen sensor (5269712, the engine stalled at idle, so its test did not end) and a far too rich mixture (5269646, P0422 besides P0172). Neither has to do with the fuel of this option. In 5269712 the same happens in SPARK16 when a single instruction takes one cycle more, in 5269646 in SPARK16 with nothing but a short delay in the main loop. The test now tries a second, slightly different case.
+
+=== Cost ===
+
+288 bytes of ROM (''$DE50''-''$DF6F''), three bytes of RAM that nobody read: ''$01BE''-''$01BF'' (''IdleRpmDelta'', the original only writes it; the instruction is now three ''nop'') and ''$01EE''. The interrupts stay as they are. Above 104.6 kPa one pass of the main loop takes about 0.5 ms more on its own and up to 10 % more together with the interrupts: 24.7 to 26.5 ms at 6000 rpm and 110 kPa, 39.6 to 43.0 ms at 7000 rpm. The stack needs 41 of its 60 bytes at the deepest point.
+
+==== Limits ====
+
+  * **The first two engine cycles above 104.6 kPa** still have fuel that was calculated below it. With a jump from 95 kPa within 0.2 s they are up to 20 % leaner, with and without the option.
+  * **Injectors without a reserve** get no addition: near the limit ''FUEL16DC'' the mixture behaves as without the option.
+  * **One pass of the main loop late**: 13 ms at 3000 rpm, up to 26 ms at 6000 rpm.
+
+==== Remove ====
+
+''%%python3 tools/remove_option.py rise16%%'', then commit. The options below stay as they are ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). In a controller: ''RISE16SW'' = 0, or the chip from before.
 
 ----
 
