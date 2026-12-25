@@ -174,7 +174,7 @@ Two scan modes are used: ''ADCTL = $10'' converts AN0-AN3, ''ADCTL = $14'' conve
 | AN4, select ''10'' | Fuel level sensor, evaluated relative to the battery voltage. High voltage = tank empty (5013113: low voltage), see [[fcc_overview#fuel_level|below]] | ''FuelLevelVolts'' ($0170) | 13 | [code] use, [inferred] signal and pin |
 | AN4, select ''11'' | Read but never used | ''%%AnalogMux11_AN4%%'' ($0172) | ? | [code] |
 | AN5, select ''00'' | Intake air temperature (''ChargeTemp'' in the original names); the pull-up range is switched with PA6 | ''LastChargeTempVolts'' ($016D) | 6 | [code] signal, [inferred] pin |
-| AN5, select ''01'' | Downstream O2 sensor | ''DownstreamO2Volts'' ($016F) | 7 | [code] |
+| AN5, select ''01'' | Downstream O2 sensor, 5/255 V per count. The key-off heater test compares it with 4.5 V (''LCCA8''), so the converter must see more than the 1 V of the sensor; how far the board lets it rise is not measured | ''DownstreamO2Volts'' ($016F) | 7 | [code] |
 | AN5, select ''10'' | Temperature input checked by fault code 44 (''AmbientAirTempVolts'' in the original names) | ($0171) | 49? | [inferred] |
 | AN5, select ''11'' | Battery temperature (fault code 44) | ''BatteryTempVolts'' ($0173) | 49 | [inferred] |
 | AN6 | Throttle position (TPS) | ''LastTpsVolts'' ($0174) | 10 | [code] |

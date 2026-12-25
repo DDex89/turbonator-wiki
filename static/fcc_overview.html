@@ -451,7 +451,7 @@ Two scan modes are used: <code>ADCTL = $10</code> converts AN0-AN3, <code>ADCTL 
 <td class="col0"> AN5, select <code>00</code> </td><td class="col1"> Intake air temperature (<code>ChargeTemp</code> in the original names); the pull-up range is switched with PA6 </td><td class="col2"> <code>LastChargeTempVolts</code> ($016D) </td><td class="col3"> 6 </td><td class="col4"> [code] signal, [inferred] pin </td>
 </tr>
 <tr class="row10">
-<td class="col0"> AN5, select <code>01</code> </td><td class="col1"> Downstream O2 sensor </td><td class="col2"> <code>DownstreamO2Volts</code> ($016F) </td><td class="col3"> 7 </td><td class="col4"> [code] </td>
+<td class="col0"> AN5, select <code>01</code> </td><td class="col1"> Downstream O2 sensor, 5/255 V per count. The key-off heater test compares it with 4.5 V (<code>LCCA8</code>), so the converter must see more than the 1 V of the sensor; how far the board lets it rise is not measured </td><td class="col2"> <code>DownstreamO2Volts</code> ($016F) </td><td class="col3"> 7 </td><td class="col4"> [code] </td>
 </tr>
 <tr class="row11">
 <td class="col0"> AN5, select <code>10</code> </td><td class="col1"> Temperature input checked by fault code 44 (<code>AmbientAirTempVolts</code> in the original names) </td><td class="col2"> ($0171) </td><td class="col3"> 49? </td><td class="col4"> [inferred] </td>
@@ -946,7 +946,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_overview.txt</bdi> · Last modified: <time datetime="2026-12-24T09:16:03+0000">2026/12/24 09:16</time> (external edit)</li>
+<li><bdi>fcc_overview.txt</bdi> · Last modified: <time datetime="2026-12-25T18:31:39+0000">2026/12/25 18:31</time> (external edit)</li>
 </ul>
 </footer>
 </div>
