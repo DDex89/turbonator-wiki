@@ -105,6 +105,16 @@
 <li class="level3"><a href="#limits1">Limits</a></li>
 </ul>
 </li>
+<li class="level2"><a href="#map16_optionthe_full_pressure_in_16_bits_with_a_way_back">MAP16 option: the full pressure in 16 bits, with a way back</a>
+<ul class="">
+<li class="level3"><a href="#what_it_does">What it does</a></li>
+<li class="level3"><a href="#way_back">Way back</a></li>
+<li class="level3"><a href="#build2">Build</a></li>
+<li class="level3"><a href="#what_was_checked">What was checked</a></li>
+<li class="level3"><a href="#first_test_on_a_real_controller">First test on a real controller</a></li>
+<li class="level3"><a href="#what_comes_next">What comes next</a></li>
+</ul>
+</li>
 <li class="level2"><a href="#test_with_a_real_controller">Test with a real controller</a>
 <ul class="">
 <li class="level3"><a href="#what_is_at_stake">What is at stake</a></li>
@@ -134,7 +144,7 @@
 <div class="level1">
 <hr/>
 <p>
-What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Then two builds: one with the errors corrected, one that also computes faster.
+What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Then two builds: one with the errors corrected, one that also computes faster, and a first option on top of them: the full MAP pressure in 16 bits, removable.
 </p>
 <p>
 This page is built from the documentation of <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware">neon-fcc-firmware</a>, whose source assembles back into the original ROM images byte for byte. <strong>[code]</strong> read in the program, <strong>[sim]</strong> seen in the simulator, <strong>[inferred]</strong> likely; nothing here has been confirmed on a real controller unless it says so.
@@ -145,6 +155,8 @@ This page is built from the documentation of <a class="urlextern" href="https://
 <li class="level1"><div class="li"> <a class="wikilink1" href="#oem_bugfixthe_original_with_its_proven_errors_corrected" title="fcc_findings ↵">OEM Bugfix: the original with its proven errors corrected</a></div>
 </li>
 <li class="level1"><div class="li"> <a class="wikilink1" href="#oem_fastsame_results_more_processor_time" title="fcc_findings ↵">OEM Fast: same results, more processor time</a></div>
+</li>
+<li class="level1"><div class="li"> <a class="wikilink1" href="#map16_optionthe_full_pressure_in_16_bits_with_a_way_back" title="fcc_findings ↵">MAP16 option: the full pressure in 16 bits, with a way back</a></div>
 </li>
 <li class="level1"><div class="li"> <a class="wikilink1" href="#test_with_a_real_controller" title="fcc_findings ↵">Test with a real controller</a></div>
 </li>
@@ -770,7 +782,7 @@ The whole controller:
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> The checks of the original on the 17 images </td><td class="col1"> 791 checks, none failed </td>
+<td class="col0"> The checks of the original on the 17 images </td><td class="col1"> 791 checks, none failed; two monitor checks depend on the moment of the start, <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#monitors_that_count_passes" title="fcc_findings">see below</a> </td>
 </tr>
 <tr class="row2">
 <td class="col0"> The OEM Bugfix repairs in the faster images, five images </td><td class="col1"> all shown again </td>
@@ -817,12 +829,34 @@ The calculated angle itself agrees at all 25 speeds in 5007033 and at full throt
 The factory calibration was made with the slow program. If something in a real car depends on that slowness, it will show in the first minutes after a start and at idle. That is what to look at first.
 </p>
 </div>
-<h3 class="sectionedit49" id="enhanced_c4">Enhanced C4</h3>
+<h4 id="monitors_that_count_passes">Monitors that count passes</h4>
+<div class="level4">
+<p>
+<em>Found 25 December 2026, not repaired yet.</em> Two OBD-II monitors measure a reaction over a fixed number of main loop passes. With shorter passes the reaction has less time:
+</p>
+<div class="table sectionedit49"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Monitor </th><th class="col1"> What happens </th><th class="col2"> Images </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> EGR flow (P0401) </td><td class="col1"> It closes the valve and expects the mixture correction to change by 38 within 153 passes. These last 3.0 s in the original and 2.5 s here; the change reaches about 44 there and 32 here. With a working valve the test passes in 8 of 8 starts with the original, in <strong>4 of 8</strong> here: a possible false P0401 </td><td class="col2"> 5269709 and 5269646 at their test point of 2176 rpm. The ten other images with this monitor: 8 of 8, no difference </td>
+</tr>
+<tr class="row2">
+<td class="col0"> O2 sensor response (P0133) </td><td class="col1"> With a sensor slowed down by 2.5 s idle hunts and the test is interrupted. Finished on the first trip in 8 of 8 with the original, 15 of 24 here. A slow sensor is then recognised one trip later </td><td class="col2"> seen in 4874156 and 5269712 </td>
+</tr>
+</table></div>
+<p>
+The flow of a real EGR valve is not known, so how close a car comes to this limit is open. 5007033 and 5269718 do not run these monitors. The first check of this page had passed because its three starts happened to be good ones. The repair would be to lengthen these two times in the calibration by the gained share, 153 to about 184 passes; it is not in the images yet.
+</p>
+</div>
+<h3 class="sectionedit50" id="enhanced_c4">Enhanced C4</h3>
 <div class="level3">
 <p>
 <code>build_fast_experiment.py</code> puts the same code and the repairs into <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/engine-test/rev-c4-experiment/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/engine-test/rev-c4-experiment/README.md">Enhanced C4</a> with its atmospheric layer. C4 has used up the free ROM. The new code stands in <code>MonitorO2Response</code>, an OBD-II test that is contained in 5007033 but never called; 1,617 bytes of it remain free, and all code of this kind in the B4CC program together is <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#rom" title="fcc_editing">8.5 KB</a>.
 </p>
-<div class="table sectionedit50"><table class="inline">
+<div class="table sectionedit51"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> rpm </th><th class="col1"> Original </th><th class="col2"> C4 before </th><th class="col3"> C4 with OEM Fast </th>
@@ -848,7 +882,7 @@ The factory calibration was made with the slow program. If something in a real c
 C4 with its 16-bit pressure calculation is now faster than the original at every speed. It passes all 46 checks of the original, all 27 of the direct comparison (measured after the enrichment of the start has faded) and shows every OEM Bugfix repair. It stays an experiment, injection above 111.6 kPa is still blocked.
 </p>
 </div>
-<h3 class="sectionedit51" id="what_is_left">What is left</h3>
+<h3 class="sectionedit52" id="what_is_left">What is left</h3>
 <div class="level3">
 <ul>
 <li class="level1"><div class="li"> The external watchdog is served in the crank interrupt above 5504 rpm with a pulse of 35 us, and the alternator output needs a pulse of 45 us in every second tick. The program waits both out, 1 to 2 % of the time. How long these pulses must be is known only from the hardware, so they stay.</div>
@@ -862,14 +896,218 @@ C4 with its 16-bit pressure calculation is now faster than the original at every
 The edges and the accuracy of the spark are measured with <code>python3 emulator/probe_findings.py edges_fine spark --roms build/oem-fast/%s-OEM-FAST.bin</code>; without <code>--roms</code> it measures the original.
 </p>
 </div>
-<h3 class="sectionedit52" id="limits1">Limits</h3>
+<h3 class="sectionedit53" id="limits1">Limits</h3>
 <div class="level3">
 <p>
 The simulator executes the real instructions of the image with correct timing, but engine, companion chip and I/O device are models. Before an engine runs on it: bench, then a comparison with the original chip in the same car.
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit53" id="test_with_a_real_controller">Test with a real controller</h2>
+<h2 class="sectionedit54" id="map16_optionthe_full_pressure_in_16_bits_with_a_way_back">MAP16 option: the full pressure in 16 bits, with a way back</h2>
+<div class="level2">
+<p>
+25 December 2026. <strong>Checked in the simulator only, not on a controller and not in a car.</strong> No image is published; everybody builds from his own original.
+</p>
+<p>
+The original keeps manifold pressure in one byte that ends at 104.6 kPa. This option lies on top of <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#oem_fastsame_results_more_processor_time" title="fcc_findings">OEM Fast</a> and gives the program the real pressure, up to 255 kPa absolute, with whatever MAP sensor is fitted. It is the first function of step 5 of the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan">plan</a> and exists for all 17 images.
+</p>
+<p>
+<strong>It does not make the engine ready for boost.</strong> Fuel and spark are still calculated for 104.6 kPa at most. That is why the fuel is cut above 111.6 kPa, more than any natural air pressure.
+</p>
+</div>
+<h3 class="sectionedit55" id="what_it_does">What it does</h3>
+<div class="level3">
+<div class="table sectionedit56"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0 leftalign"> </th><th class="col1"> Original, OEM Fast </th><th class="col2"> With the option </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> Pressure </td><td class="col1"> <code>MapValue</code>, one byte, ends at 104.6 kPa </td><td class="col2"> also <code>MapPressure16</code> (<code>$0464</code>, two bytes, 0.41 kPa per count), up to 255 kPa. <code>MapValue</code> stays as it was, for everything that reads it </td>
+</tr>
+<tr class="row2">
+<td class="col0"> MAP sensor </td><td class="col1"> One line, fixed in the code </td><td class="col2"> Slope, zero point and end of range in the calibration </td>
+</tr>
+<tr class="row3">
+<td class="col0"> Overboost fuel cut </td><td class="col1"> Contained, but it compares the byte that ends at 104.6 kPa, so it never works </td><td class="col2"> Works: at once above <code>MAP16CUT</code>, 111.6 kPa. The original limits above barometric pressure (<code>MPSHFT</code>, <code>MPSHFA</code>, <code>TRNTIM</code>) see the full pressure too; they are left switched off </td>
+</tr>
+<tr class="row4">
+<td class="col0"> OBD-II PID <code>$0B</code> </td><td class="col1"> Ends at 105 kPa </td><td class="col2"> Up to 255 kPa. The freeze frame still ends at 105 kPa </td>
+</tr>
+<tr class="row5">
+<td class="col0"> Reading at the upper end (short to 5 V) </td><td class="col1"> Read as 104.6 kPa, drives on, rich </td><td class="col2"> The same. But after a real pressure above 104.6 kPa that value is held, so that a sensor at its end does not switch the fuel on again </td>
+</tr>
+<tr class="row6">
+<td class="col0"> Substitute value for a failed sensor </td><td class="col1"> From throttle and speed </td><td class="col2"> The same value, independent of the sensor that is fitted </td>
+</tr>
+</table></div>
+<p>
+With the original sensor nothing changes for the driver: every result is the same as in OEM Fast. That is the image to begin with.
+</p>
+</div>
+<h3 class="sectionedit57" id="way_back">Way back</h3>
+<div class="level3">
+<p>
+Nothing of what exists is replaced. If it does not work, take the first line that fits:
+</p>
+<div class="table sectionedit58"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0 leftalign"> </th><th class="col1"> How </th><th class="col2"> What you get </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> <strong>1. Other chip</strong> </td><td class="col1"> Put the OEM Fast or the original chip back, with the original sensor </td><td class="col2"> The state before. Those images are not touched by the option, their hashes are the same as before </td>
+</tr>
+<tr class="row2">
+<td class="col0"> <strong>2. Switch</strong> </td><td class="col1"> <code>python3 enhanced/map16-option/build_map16_option.py --switch off IMAGE</code>, or in TunerPro <code>MAP16SW</code> = 0 and then <code>fixcal.py</code>. Two bytes change: <code>$DA26</code> and the checksum byte <code>$FF50</code> </td><td class="col2"> The arithmetic of the original in the same program. For the original sensor. Tells whether the new arithmetic is to blame </td>
+</tr>
+<tr class="row3">
+<td class="col0"> <strong>3. Remove</strong> </td><td class="col1"> <code>python3 enhanced/map16-option/build_map16_option.py --revert IMAGE</code> </td><td class="col2"> OEM Fast, byte for byte, with the calibration of the image: tuning that was done in the meantime is kept </td>
+</tr>
+<tr class="row4">
+<td class="col0"> <strong>4. Repository</strong> </td><td class="col1"> Everything of the option is in this folder, <code>emulator/test_map16.py</code> and <code>emulator/map16_check.c</code>. The state before it is commit <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/tree/6d31dfc" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/tree/6d31dfc">6d31dfc</a> </td><td class="col2 leftalign"> </td>
+</tr>
+</table></div>
+<p>
+<strong>With another sensor only 1 and 3 are a way back, together with the original sensor.</strong> Switched off, the program reads the original sensor, whatever is plugged in; with a sensor for 250 kPa it would take 50 kPa for 35 and 100 kPa for 51 and run far too lean. The tool warns about it.
+</p>
+</div>
+<h3 class="sectionedit59" id="build2">Build</h3>
+<div class="level3">
+<pre class="code">python3 tools/build.py                                                            # originals, or put them into roms/
+python3 enhanced/map16-option/build_map16_option.py 5007033                       # original sensor; without a number: all 17
+python3 enhanced/map16-option/build_map16_option.py 5007033 --sensor 0.5=0,4.5=250   # two points of the data sheet: volts = kPa absolute
+python3 enhanced/map16-option/build_map16_option.py --image 5007033=my.bin        # an edited calibration on the original program</pre>
+<p>
+Result in <code>build/oem-fast-map16/</code>: the image, a TunerPro definition with the category <em>MAP16 option</em>, <code>report.json</code> with every changed place. <code>0.5=0,4.5=250</code> is an invented sensor for the tests, not a part number: take the two points from the data sheet of yours.
+</p>
+<div class="table sectionedit60"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Item </th><th class="col1"> Address </th><th class="col2"> Original sensor </th><th class="col3 leftalign"> </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> <code>MAP16SW</code> </td><td class="col1"> <code>$DA26</code> </td><td class="col2"> 1 </td><td class="col3"> 0 = arithmetic of the original </td>
+</tr>
+<tr class="row2">
+<td class="col0"> <code>MAP16SLP</code> </td><td class="col1"> <code>$DA27</code> </td><td class="col2"> 19.94 kPa/V </td><td class="col3"> Slope </td>
+</tr>
+<tr class="row3">
+<td class="col0"> <code>MAP16OFS</code> </td><td class="col1"> <code>$DA29</code> </td><td class="col2"> 8.97 kPa </td><td class="col3"> Pressure at 0 V, may be negative </td>
+</tr>
+<tr class="row4">
+<td class="col0"> <code>MAP16MAX</code> </td><td class="col1"> <code>$DA2B</code> </td><td class="col2"> 104.6 kPa </td><td class="col3"> End of range </td>
+</tr>
+<tr class="row5">
+<td class="col0"> <code>MAP16CUT</code> </td><td class="col1"> <code>$DA2D</code> </td><td class="col2"> 111.6 kPa </td><td class="col3"> Fuel cut above it, absolute. Do not raise it before fuel and spark can handle boost </td>
+</tr>
+</table></div>
+<p>
+After an edit in TunerPro: <code>python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE</code>, with the image the edit started from. <code>--against</code> works for OEM Bugfix and OEM Fast as well.
+</p>
+<p>
+<strong>Change the sensor with <code>--sensor</code>, not in TunerPro alone.</strong> Six more calibration bytes are in A/D steps and depend on the line of the sensor: <code>DefaultVoltsForBadMAP</code>, <code>MinMAPVolts</code>, <code>MPDAGL</code>, <code>MPDAGH</code>, <code>MPDELT</code>, <code>MPDELA</code> (a seventh, <code>MAPOffsetForBaroRead</code>, already has its smallest value). The builder converts them and also enables <strong>code 45</strong>, overboost, which the factory has switched off in all 17 images: a fuel cut that leaves no code would be a riddle. <code>--revert</code> takes all of this back.
+</p>
+</div>
+<h3 class="sectionedit61" id="what_was_checked">What was checked</h3>
+<div class="level3">
+<div class="table sectionedit62"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Check </th><th class="col1"> Result </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> New machine code in the 68HC11 core against a model and against OEM Fast, every possible input, 20,000 random sensor lines, all 17 images, two sensors (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/map16_check.c" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/map16_check.c">map16_check.c</a>) </td><td class="col1"> 5.9 million inputs per image, 0 differences </td>
+</tr>
+<tr class="row2">
+<td class="col0"> Does this check notice errors? Six deliberately broken images per part number </td><td class="col1"> all noticed </td>
+</tr>
+<tr class="row3">
+<td class="col0"> <code>--revert</code> for all 17 images, two sensors, also with an edited calibration </td><td class="col1"> OEM Fast byte for byte, with the edit </td>
+</tr>
+<tr class="row4">
+<td class="col0"> <code>--switch off</code> </td><td class="col1"> changes <code>$DA26</code> and <code>$FF50</code> only </td>
+</tr>
+<tr class="row5">
+<td class="col0"> The 46 to 49 checks of the original on all 17 images with the option, and on four images each switched off and with a sensor to 255 kPa </td><td class="col1"> all passed but two, which OEM Fast itself does not pass reliably, see below </td>
+</tr>
+<tr class="row6">
+<td class="col0"> Spark, fuel, air pressure, starts, sensor faults and diagnosis against OEM Fast, one image per code base, option on and off, 35 steady points </td><td class="col1"> all passed: fuel within 3 %, calculated spark angle within 1 degree </td>
+</tr>
+<tr class="row7">
+<td class="col0"> Manifold at 105 to 200 kPa in the whole controller </td><td class="col1"> pressure right within 1.5 kPa, injection stops above 111.6 kPa, code 45, normal again at 90 kPa </td>
+</tr>
+</table></div>
+<pre class="code">python3 emulator/test_map16.py                       # option and way back, all images, three minutes
+python3 emulator/test_enhanced.py --part 5007033 --original build/oem-fast/5007033-OEM-FAST.bin --settle 60 build/oem-fast-map16/5007033-OEM-FAST-MAP16.bin</pre>
+<p>
+<strong>The two exceptions belong to OEM Fast, not to this option.</strong> They were found here because more moments were tried than before. In 5269709 and 5269646 the EGR monitor can report a missing flow although the valve works, and with an artificially slow O2 sensor the monitor for it finishes on the first trip in two of three cases only. Both count passes of the main loop, which are shorter in OEM Fast (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#monitors_that_count_passes" title="fcc_findings">details</a>). With and without the option the values are the same: mean EGR reaction 32.2 and 31.5, 38 are needed; slow sensor recognised in 16 and 15 of 24 trips.
+</p>
+</div>
+<h4 id="with_a_sensor_to_255_kpa">With a sensor to 255 kPa</h4>
+<div class="level4">
+<ul>
+<li class="level1"><div class="li"> <strong>Fuel</strong> at 35 steady points in four images within 3 %, with one exception: 4874159 at 6500 rpm and 25 % throttle, exactly where the enrichment begins, is 8 % leaner, lambda 0.87 instead of 0.79. In overrun below 15 kPa it is up to 8 % less as well. The reason is the A/D converter: it has 8 bits, so one step is 1.23 instead of 0.39 kPa. 16 bits in the program do not make the reading finer. The original already takes two readings per value and drops the half step of their mean; using it would halve the step. That is a possible refinement, not done here.</div>
+</li>
+<li class="level1"><div class="li"> <strong>Fuel cut</strong> at 140 and 200 kPa after two more injections at most, code 45 is stored, normal injection again as soon as the pressure is back.</div>
+</li>
+<li class="level1"><div class="li"> A failed sensor gives the same codes and the same substitute value. In some of the simulated failures at idle the engine caught itself once more before it stalled, after 5 to 10 instead of 3.4 s.</div>
+</li>
+</ul>
+</div>
+<h4 id="cost">Cost</h4>
+<div class="level4">
+<p>
+248 bytes of ROM (<code>$DA20</code>-<code>$DB17</code>, 1,256 bytes stay free there), two bytes of RAM. The conversion in the crank interrupt takes 129 instead of 35 cycles; the 2 ms interrupt no longer converts for OBD-II and saves 16. Together:
+</p>
+<div class="table sectionedit63"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> rpm </th><th class="col1"> OEM Fast </th><th class="col2"> With the option </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 900 </td><td class="col1"> 30.4 %, 10.8 ms </td><td class="col2"> 30.1 %, 10.8 ms </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 3000 </td><td class="col1"> 46.4 %, 12.8 ms </td><td class="col2"> 46.5 %, 12.9 ms </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 6000 </td><td class="col1"> 66.3 %, 20.1 ms </td><td class="col2"> 66.9 %, 20.4 ms </td>
+</tr>
+<tr class="row4">
+<td class="col0"> 7000 </td><td class="col1"> 75.3 %, 26.3 ms </td><td class="col2"> 75.9 %, 27.0 ms </td>
+</tr>
+</table></div>
+</div>
+<h3 class="sectionedit64" id="first_test_on_a_real_controller">First test on a real controller</h3>
+<div class="level3">
+<ol>
+<li class="level1"><div class="li"> Image for the <strong>original</strong> sensor, on the table, after the same table test with OEM Fast (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#level_aon_the_table" title="fcc_findings">level A</a>). All expected values of OEM Fast hold.</div>
+</li>
+<li class="level1"><div class="li"> <code>python3 tools/fcc_peek.py peek --port COM5 0464 0465 MapValue</code>: the first byte must be 0, the second equal to <code>MapValue</code>. With a standing engine this is the reading at key-on; it does not follow the sensor.</div>
+</li>
+<li class="level1"><div class="li"> Any other result: switch the option off and repeat. If it is right then, the new arithmetic is to blame. If it is wrong both times, the reason is not this option: go back to OEM Fast.</div>
+</li>
+<li class="level1"><div class="li"> Another sensor only after that.</div>
+</li>
+</ol>
+</div>
+<h3 class="sectionedit65" id="what_comes_next">What comes next</h3>
+<div class="level3">
+<p>
+The pressure is known, but nothing uses it above 104.6 kPa. For boost the base fuel, the spark maps and the enrichment have to follow, each as a further option with its own switch. Until then <code>MAP16CUT</code> stays where it is.
+</p>
+<p>
+The older <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/docs/map16.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/docs/map16.md">MAP16 stage</a> and <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/engine-test/rev-c4-experiment/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/engine-test/rev-c4-experiment/README.md">Enhanced C4</a> contain a similar conversion, C4 for 5007033 only and together with all other stages. This option is new code; the errors found in C4 (fuel cut after a descent, no code for a failed sensor, conversion in every timer interrupt) were avoided from the beginning.
+</p>
+<hr/>
+</div>
+<h2 class="sectionedit66" id="test_with_a_real_controller">Test with a real controller</h2>
 <div class="level2">
 <p>
 Everything in this project was checked in the simulator only. This page is step 4 of the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan">plan</a>: what to measure on a real FCC, with which equipment, and which number the simulator expects. The expected values are calculated by <code>emulator/bench_expect.py</code> under exactly these conditions, for all 17 images and for original, OEM Bugfix and OEM Fast (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/bench_expected.json" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/bench_expected.json">bench_expected.json</a>).
@@ -877,7 +1115,7 @@ Everything in this project was checked in the simulator only. This page is step 
 <p>
 <strong>No engine is needed, and the first level needs no bench.</strong>
 </p>
-<div class="table sectionedit54"><table class="inline">
+<div class="table sectionedit67"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Level </th><th class="col1"> Equipment </th><th class="col2"> Settles </th>
@@ -894,9 +1132,9 @@ Everything in this project was checked in the simulator only. This page is step 
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit55" id="what_is_at_stake">What is at stake</h3>
+<h3 class="sectionedit68" id="what_is_at_stake">What is at stake</h3>
 <div class="level3">
-<div class="table sectionedit56"><table class="inline">
+<div class="table sectionedit69"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Assumption of the simulator </th><th class="col1"> Seen in </th><th class="col2"> If the controller shows something else </th>
@@ -925,12 +1163,12 @@ Everything in this project was checked in the simulator only. This page is step 
 The answer time of the companion chip, a guess in the simulator, does not show from outside: with 5 to 300 us per byte the mean pass at 6000 rpm stays between 32 and 35 ms (<code>bench_expect.py 5007033 --link</code>). That takes a probe on the SPI lines.
 </p>
 </div>
-<h3 class="sectionedit57" id="level_aon_the_table">Level A: on the table</h3>
+<h3 class="sectionedit70" id="level_aon_the_table">Level A: on the table</h3>
 <div class="level3">
 </div>
 <h4 id="wiring">Wiring</h4>
 <div class="level4">
-<div class="table sectionedit58"><table class="inline">
+<div class="table sectionedit71"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> FCC pin </th><th class="col1"> To </th><th class="col2 leftalign"> </th>
@@ -981,7 +1219,7 @@ Pins 43 (5 V), 44 (8 V) and 51 (sensor ground) are outputs of the controller: fe
 <code>python3 tools/fcc_peek.py dump --port COM5 --out chip.bin</code> reads the whole program over the same two wires, about 50 ms per byte, so 50 minutes; after an interruption the same command continues. The command <code>$15</code> exists in all four known code bases. Whether the older 5293121 (B588) has it is unknown, but it is worth the try when one turns up: no chip has to be removed.
 </p>
 </div>
-<h3 class="sectionedit59" id="level_bcrank_and_cam_generator">Level B: crank and cam generator</h3>
+<h3 class="sectionedit72" id="level_bcrank_and_cam_generator">Level B: crank and cam generator</h3>
 <div class="level3">
 <p>
 Two transistors to ground, one on pin 25 (crank) and one on pin 26 (cam), as an open collector sensor. If the line does not rise to about 5 V when the transistor is off, add 4.7 kOhm to pin 43.
@@ -1008,7 +1246,7 @@ The signal must have the geometry of the Neon: <a class="urlextern" href="https:
 The <strong>mean</strong> pass is the number that counts, the longest one depends on chance.
 </p>
 </div>
-<h3 class="sectionedit60" id="level_csensors_and_loads">Level C: sensors and loads</h3>
+<h3 class="sectionedit73" id="level_csensors_and_loads">Level C: sensors and loads</h3>
 <div class="level3">
 <p>
 As level B, and in addition 1.50 to 4.50 V at MAP (pin 29) and 0.75 to 4.20 V at TPS (pin 10) as listed, 2.5 V at the intake air sensor (pin 6), 0.45 V at the upstream O2 sensor (pin 8), a resistor at the coolant sensor (pin 28) that makes the controller read 85 °C (<code>CoolantTemp</code>, RAM <code>$0090</code> = 213), + 13.5 V at pin 42 through the ASD relay.
@@ -1020,7 +1258,7 @@ Read two minutes after the speed is reached: <code>check C1</code> to <code>chec
 What only a scope shows: the angle of the spark against the crank. The original does not hit its own calculated angle exactly, see <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#behaviour_that_looks_like_an_error_but_is_not" title="fcc_findings">the note in the findings</a>; scatter of a few degrees at high speed belongs to it.
 </p>
 </div>
-<h3 class="sectionedit61" id="expected_values">Expected values</h3>
+<h3 class="sectionedit74" id="expected_values">Expected values</h3>
 <div class="level3">
 <p>
 Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from the pass counter <code>$00B2</code>. How much one run differs from the next in the simulator: mean pass 5 %, pulse width 5 %, spark 1.5°, near idle 3°. OEM Bugfix gives the values of the original in level C.
@@ -1028,7 +1266,7 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 </div>
 <h4 id="section5007033">5007033</h4>
 <div class="level4">
-<div class="table sectionedit62"><table class="inline">
+<div class="table sectionedit75"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> Original </th><th class="col2"> OEM Bugfix </th><th class="col3"> OEM Fast </th>
@@ -1059,7 +1297,7 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 <td class="col0"> B4 relays off after the crank stops, s </td><td class="col1"> 0.61 </td><td class="col2"> 0.61 </td><td class="col3"> 0.61 </td>
 </tr>
 </table></div>
-<div class="table sectionedit63"><table class="inline">
+<div class="table sectionedit76"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> rpm, MAP V, TPS V </th><th class="col2"> Longest / mean pass, ms: original </th><th class="col3"> OEM Fast </th><th class="col4"> Pulse width, ms: original </th><th class="col5"> OEM Fast </th><th class="col6"> Spark, degrees: original </th><th class="col7"> OEM Fast </th>
@@ -1095,7 +1333,7 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 </div>
 <h4 id="section4874159">4874159</h4>
 <div class="level4">
-<div class="table sectionedit64"><table class="inline">
+<div class="table sectionedit77"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> Original </th><th class="col2"> OEM Bugfix </th><th class="col3"> OEM Fast </th>
@@ -1126,7 +1364,7 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 <td class="col0"> B4 relays off after the crank stops, s </td><td class="col1"> 0.61 </td><td class="col2"> 0.61 </td><td class="col3"> 0.61 </td>
 </tr>
 </table></div>
-<div class="table sectionedit65"><table class="inline">
+<div class="table sectionedit78"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> rpm, MAP V, TPS V </th><th class="col2"> Longest / mean pass, ms: original </th><th class="col3"> OEM Fast </th><th class="col4"> Pulse width, ms: original </th><th class="col5"> OEM Fast </th><th class="col6"> Spark, degrees: original </th><th class="col7"> OEM Fast </th>
@@ -1160,7 +1398,7 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 </li>
 </ul>
 </div>
-<h3 class="sectionedit66" id="order_of_the_images">Order of the images</h3>
+<h3 class="sectionedit79" id="order_of_the_images">Order of the images</h3>
 <div class="level3">
 <ol>
 <li class="level1"><div class="li"> The original chip through all levels. Only when it agrees with the simulator does the comparison of the builds mean something.</div>
@@ -1177,24 +1415,24 @@ Before an engine runs on a changed image: level C passed, and the original chip 
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit67" id="results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</h2>
+<h2 class="sectionedit80" id="results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</h2>
 <div class="level2">
 <p>
 Generated by <code>python3 emulator/test_stock.py --docs</code>; do not edit by hand. How the simulator works, what it assumes and how to run it: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md">emulator/README.md</a>. What was found in the firmware itself: <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#what_was_found_in_the_original_firmware" title="fcc_findings">findings</a>.
 </p>
 </div>
-<h3 class="sectionedit68" id="summary1">Summary</h3>
+<h3 class="sectionedit81" id="summary1">Summary</h3>
 <div class="level3">
 <p>
 791 checks on 17 images, 0 failed. The runs of 5007033 executed 12051 of the 16458 reachable instructions (73 %).
 </p>
 </div>
-<h3 class="sectionedit69" id="images">Images</h3>
+<h3 class="sectionedit82" id="images">Images</h3>
 <div class="level3">
 <p>
 Idle: measured / target speed. Dead band: error at which the control makes no whole valve step (P/N, calculated from the tables of the image). Limit: highest speed at full throttle / <code>REVLMT6</code>. Lost edges: how often a crank edge arrived before the previous one was served during a pull to the limit, and the lowest speed at which it happened.
 </p>
-<div class="table sectionedit70"><table class="inline">
+<div class="table sectionedit83"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Image </th><th class="col1"> Base </th><th class="col2"> Idle, rpm </th><th class="col3"> Dead band, rpm </th><th class="col4"> Trim, % </th><th class="col5"> Closed loop after a start at -20 / 0 / 20 °C, s </th><th class="col6"> Limit, rpm </th><th class="col7"> Lost edges </th><th class="col8"> Faults after the pull </th><th class="col9"> Longest loop pass: idle / drive / limit, ms </th><th class="col10"> Interrupts masked up to, us </th><th class="col11"> Lowest stack </th>
@@ -1253,9 +1491,9 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit71" id="checks">Checks</h3>
+<h3 class="sectionedit84" id="checks">Checks</h3>
 <div class="level3">
-<div class="table sectionedit72"><table class="inline">
+<div class="table sectionedit85"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Images </th><th class="col2"> Passed </th><th class="col3"> Measured on 5007033 </th>
@@ -1419,9 +1657,9 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit73" id="electrical_faults">Electrical faults</h3>
+<h3 class="sectionedit86" id="electrical_faults">Electrical faults</h3>
 <div class="level3">
-<div class="table sectionedit74"><table class="inline">
+<div class="table sectionedit87"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Fault </th><th class="col1"> Code: flash / OBD-II </th>
@@ -1468,7 +1706,7 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit75" id="routines_that_the_runs_did_not_reach">Routines that the runs did not reach</h3>
+<h3 class="sectionedit88" id="routines_that_the_runs_did_not_reach">Routines that the runs did not reach</h3>
 <div class="level3">
 <p>
 The call graph reaches them, but no scenario executed them:
@@ -1518,7 +1756,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-24T23:34:43+0000">2026/12/24 23:34</time> by <bdi>127.0.0.1</bdi></li>
+<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-25T01:50:03+0000">2026/12/25 01:50</time> by <bdi>127.0.0.1</bdi></li>
 </ul>
 </footer>
 </div>
