@@ -280,7 +280,7 @@ This is the starting point for changing the firmware: where new code, tables and
 <td class="col0"> $B4CD-$B5FF </td><td class="col1"> 307 bytes </td><td class="col2"> $FF after the last routine of code part 1 (<code>RescaleEngineRPM_MM</code>) </td><td class="col3"> B4F3: $B4F4-$B5FF (268), B4C2: $B4C3-$B5FF (317), B559: $B55A-$B5FF (166). Counted by the checksum. [code] </td>
 </tr>
 <tr class="row2">
-<td class="col0"> $DA0C-$DFFF </td><td class="col1"> 1,524 bytes </td><td class="col2"> $FF between the end of the fault descriptor table area and the tables at $E000 </td><td class="col3"> B559: $DA12-$DFFF (1,518). No code reference points into it; <code>ldx #$DDD0</code> in the cruise code is a constant (a divisor), not an address. Counted by the checksum. The <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#map16_optionthe_full_pressure_in_16_bits_with_a_way_back" title="fcc_findings">MAP16 option</a> uses $DA20-$DB17. [code] </td>
+<td class="col0"> $DA0C-$DFFF </td><td class="col1"> 1,524 bytes </td><td class="col2"> $FF between the end of the fault descriptor table area and the tables at $E000 </td><td class="col3"> B559: $DA12-$DFFF (1,518). No code reference points into it; <code>ldx #$DDD0</code> in the cruise code is a constant (a divisor), not an address. Counted by the checksum. The <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#map16_optionthe_full_pressure_in_16_bits_with_a_way_back" title="fcc_findings">MAP16 option</a> uses $DA20-$DB17, the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#fuel16_optionfuel_above_1046_kpa" title="fcc_findings">FUEL16 option</a> $DB20-$DCA7. [code] </td>
 </tr>
 <tr class="row3">
 <td class="col0"> $FDDA-$FFA2 </td><td class="col1"> 457 bytes </td><td class="col2"> $FF after <code>VarRevLimit_Return</code>, before the copyright text </td><td class="col3"> The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. The <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#oem_bugfixthe_original_with_its_proven_errors_corrected" title="fcc_findings">OEM Bugfix</a> uses $FDDA-$FDEB, <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#oem_fastsame_results_more_processor_time" title="fcc_findings">OEM Fast</a> $FDEC-$FEF4, Enhanced C4 other parts of the range. [code] </td>
@@ -314,7 +314,7 @@ Earlier versions of these annotations decoded $FEFD-$FFA2 as code because the ta
 <td class="col0"> $04C4-$04FF </td><td class="col1"> 60 bytes </td><td class="col2"> Stack </td><td class="col3"> The reset code sets the stack pointer to $04FF; the deepest use seen in the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#results_of_the_original_firmware_in_the_simulator" title="fcc_findings">simulator</a> is 46 bytes ($04D2). Not free. [code] </td>
 </tr>
 <tr class="row3">
-<td class="col0"> $0464-$0467 </td><td class="col1"> 4 bytes </td><td class="col2"> No direct access </td><td class="col3"> Cleared at reset. The <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#map16_optionthe_full_pressure_in_16_bits_with_a_way_back" title="fcc_findings">MAP16 option</a> keeps <code>MapPressure16</code> in $0464-$0465 </td>
+<td class="col0"> $0464-$0467 </td><td class="col1"> 4 bytes </td><td class="col2"> No direct access </td><td class="col3"> Cleared at reset. The <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#map16_optionthe_full_pressure_in_16_bits_with_a_way_back" title="fcc_findings">MAP16 option</a> keeps <code>MapPressure16</code> in $0464-$0465, the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#fuel16_optionfuel_above_1046_kpa" title="fcc_findings">FUEL16 option</a> its factor in $0466-$0467 </td>
 </tr>
 </table></div>
 <p>
@@ -383,7 +383,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_editing.txt</bdi> · Last modified: <time datetime="2026-12-25T01:50:03+0000">2026/12/25 01:50</time> by <bdi>127.0.0.1</bdi></li>
+<li><bdi>fcc_editing.txt</bdi> · Last modified: <time datetime="2026-12-25T06:26:07+0000">2026/12/25 06:26</time> by <bdi>127.0.0.1</bdi></li>
 </ul>
 </footer>
 </div>

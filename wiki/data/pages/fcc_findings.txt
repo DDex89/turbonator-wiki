@@ -4,7 +4,7 @@
 ====== '95 Neon FCC: errors and surprises of the original firmware ======
 ----
 
-What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Then two builds: one with the errors corrected, one that also computes faster, and a first option on top of them: the full MAP pressure in 16 bits, removable.
+What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Then two builds: one with the errors corrected, one that also computes faster, and the options on top of them, new functions that can be removed one by one.
 
 This page is built from the documentation of [[https://github.com/DDex89/neon-fcc-firmware|neon-fcc-firmware]], whose source assembles back into the original ROM images byte for byte. **[code]** read in the program, **[sim]** seen in the simulator, **[inferred]** likely; nothing here has been confirmed on a real controller unless it says so.
 
@@ -12,6 +12,7 @@ This page is built from the documentation of [[https://github.com/DDex89/neon-fc
   * [[#oem_bugfixthe_original_with_its_proven_errors_corrected|OEM Bugfix: the original with its proven errors corrected]]
   * [[#oem_fastsame_results_more_processor_time|OEM Fast: same results, more processor time]]
   * [[#map16_optionthe_full_pressure_in_16_bits_with_a_way_back|MAP16 option: the full pressure in 16 bits, with a way back]]
+  * [[#fuel16_optionfuel_above_1046_kpa|FUEL16 option: fuel above 104.6 kPa]]
   * [[#test_with_a_real_controller|Test with a real controller]]
   * [[#results_of_the_original_firmware_in_the_simulator|Results of the original firmware in the simulator]]
 
@@ -325,7 +326,7 @@ Which registers the callers still read after a routine was determined for all ca
 The whole controller:
 
 ^ Check ^ Result ^
-| The checks of the original on the 17 images | 791 checks, none failed; two monitor checks depend on the moment of the start, [[fcc_findings#monitors_that_count_passes|see below]] |
+| The checks of the original on the 17 images | 791 checks, none failed; two monitor checks depend on the moment of the start, [[fcc_findings#monitors_at_their_limit|in the original too]] |
 | The OEM Bugfix repairs in the faster images, five images | all shown again |
 | Spark and fuel at 35 steady points up to 6500 rpm, 250 s after the start, five images | delivered spark within 1.2 degrees on average, fuel within 3.0 %; the largest fuel difference is at 6500 rpm, where the original still enriches after four minutes. After ten minutes 0.577 against 0.577 (5269712), 0.595 against 0.596 (5007033) |
 | Pressure changes, starts, sensor faults, diagnosis compared with the original, five images | all passed |
@@ -346,15 +347,15 @@ The calculated angle itself agrees at all 25 speeds in 5007033 and at full throt
 
 The factory calibration was made with the slow program. If something in a real car depends on that slowness, it will show in the first minutes after a start and at idle. That is what to look at first.
 
-=== Monitors that count passes ===
+=== Monitors at their limit ===
 
-//Found 25 December 2026, not repaired yet.// Two OBD-II monitors measure a reaction over a fixed number of main loop passes. With shorter passes the reaction has less time:
+Two OBD-II monitors can end with either result although nothing is wrong, **in the original as well as here**. Closed loop makes the mixture correction swing, and the limit lies inside that swing:
 
-^ Monitor ^ What happens ^ Images ^
-| EGR flow (P0401) | It closes the valve and expects the mixture correction to change by 38 within 153 passes. These last 3.0 s in the original and 2.5 s here; the change reaches about 44 there and 32 here. With a working valve the test passes in 8 of 8 starts with the original, in **4 of 8** here: a possible false P0401 | 5269709 and 5269646 at their test point of 2176 rpm. The ten other images with this monitor: 8 of 8, no difference |
-| O2 sensor response (P0133) | With a sensor slowed down by 2.5 s idle hunts and the test is interrupted. Finished on the first trip in 8 of 8 with the original, 15 of 24 here. A slow sensor is then recognised one trip later | seen in 4874156 and 5269712 |
+^ Monitor ^ What was seen ^
+| EGR flow (P0401), small flow | The correction has to change by 38; it reaches 41 to 42 on average in both programs, but swings between 37 and 46 with a period of about 0.6 s, and the monitor takes the value of one moment. Which moment that is depends on the engine speed and on the length of the passes. Over five speeds of its window, eight starts each: 5269709 passes in 25 of 40 with the original and 27 of 40 with OEM Fast, 5269646 in 24 and 35 of 40 |
+| O2 sensor response (P0133), sensor slowed down by about 2 s | Idle hunts and interrupts the test; it then finishes on the first or on the second trip. Seen in both programs, at different delays |
 
-The flow of a real EGR valve is not known, so how close a car comes to this limit is open. 5007033 and 5269718 do not run these monitors. The first check of this page had passed because its three starts happened to be good ones. The repair would be to lengthen these two times in the calibration by the gained share, 153 to about 184 passes; it is not in the images yet.
+On 25 December this page called that an error of OEM Fast. That was wrong: it came from a single engine speed, at which the original happens to meet the crest of the swing at every start. Nothing had to be repaired.
 
 ==== Enhanced C4 ====
 
@@ -405,15 +406,15 @@ With the original sensor nothing changes for the driver: every result is the sam
 
 ==== Way back ====
 
-Nothing of what exists is replaced. If it does not work, take the first line that fits:
+**Out of the repository:** ''%%python3 tools/remove_option.py map16 --all%%'', then commit. The folder, the hashes and every mention on other pages go; originals, OEM Bugfix and OEM Fast stay as they are ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]).
+
+**Out of a controller:** put the chip with OEM Fast or the original back, with the original sensor. For a search for errors there are two more ways:
 
 ^  ^ How ^ What you get ^
-| **1. Other chip** | Put the OEM Fast or the original chip back, with the original sensor | The state before. Those images are not touched by the option, their hashes are the same as before |
-| **2. Switch** | ''%%python3 enhanced/map16-option/build_map16_option.py --switch off IMAGE%%'', or in TunerPro ''MAP16SW'' = 0 and then ''fixcal.py''. Two bytes change: ''$DA26'' and the checksum byte ''$FF50'' | The arithmetic of the original in the same program. For the original sensor. Tells whether the new arithmetic is to blame |
-| **3. Remove** | ''%%python3 enhanced/map16-option/build_map16_option.py --revert IMAGE%%'' | OEM Fast, byte for byte, with the calibration of the image: tuning that was done in the meantime is kept |
-| **4. Repository** | Everything of the option is in this folder, ''%%emulator/test_map16.py%%'' and ''%%emulator/map16_check.c%%''. The state before it is commit [[https://github.com/DDex89/neon-fcc-firmware/tree/6d31dfc|6d31dfc]] |  |
+| Switch | ''%%python3 enhanced/map16-option/build_map16_option.py --switch off IMAGE%%'', or in TunerPro ''MAP16SW'' = 0 and then ''fixcal.py'' | The arithmetic of the original in the same program, for the original sensor. Tells whether the new arithmetic is to blame |
+| Out of an image | ''%%python3 enhanced/map16-option/build_map16_option.py --revert IMAGE%%'' | OEM Fast, byte for byte, with the calibration of the image: tuning that was done in the meantime is kept |
 
-**With another sensor only 1 and 3 are a way back, together with the original sensor.** Switched off, the program reads the original sensor, whatever is plugged in; with a sensor for 250 kPa it would take 50 kPa for 35 and 100 kPa for 51 and run far too lean. The tool warns about it.
+With another sensor the switch is no way back: switched off, the program reads the original sensor, whatever is plugged in. With a sensor for 250 kPa it would take 50 kPa for 35 and 100 kPa for 51 and run far too lean. The tool warns about it.
 
 ==== Build ====
 
@@ -440,20 +441,20 @@ After an edit in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --ag
 ==== What was checked ====
 
 ^ Check ^ Result ^
-| New machine code in the 68HC11 core against a model and against OEM Fast, every possible input, 20,000 random sensor lines, all 17 images, two sensors ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/map16_check.c|map16_check.c]]) | 5.9 million inputs per image, 0 differences |
+| New machine code in the 68HC11 core against a model and against OEM Fast, every possible input, 20,000 random sensor lines, all 17 images, two sensors ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/map16-option/map16_check.c|map16_check.c]]) | 5.9 million inputs per image, 0 differences |
 | Does this check notice errors? Six deliberately broken images per part number | all noticed |
 | ''%%--revert%%'' for all 17 images, two sensors, also with an edited calibration | OEM Fast byte for byte, with the edit |
 | ''%%--switch off%%'' | changes ''$DA26'' and ''$FF50'' only |
-| The 46 to 49 checks of the original on all 17 images with the option, and on four images each switched off and with a sensor to 255 kPa | all passed but two, which OEM Fast itself does not pass reliably, see below |
+| The 46 to 49 checks of the original on all 17 images with the option, and on four images each switched off and with a sensor to 255 kPa | all passed but two that depend on the moment of the start, see below |
 | Spark, fuel, air pressure, starts, sensor faults and diagnosis against OEM Fast, one image per code base, option on and off, 35 steady points | all passed: fuel within 3 %, calculated spark angle within 1 degree |
 | Manifold at 105 to 200 kPa in the whole controller | pressure right within 1.5 kPa, injection stops above 111.6 kPa, code 45, normal again at 90 kPa |
 
 <code>
-python3 emulator/test_map16.py                       # option and way back, all images, three minutes
+python3 enhanced/map16-option/test_map16.py                       # option and way back, all images, three minutes
 python3 emulator/test_enhanced.py --part 5007033 --original build/oem-fast/5007033-OEM-FAST.bin --settle 60 build/oem-fast-map16/5007033-OEM-FAST-MAP16.bin
 </code>
 
-**The two exceptions belong to OEM Fast, not to this option.** They were found here because more moments were tried than before. In 5269709 and 5269646 the EGR monitor can report a missing flow although the valve works, and with an artificially slow O2 sensor the monitor for it finishes on the first trip in two of three cases only. Both count passes of the main loop, which are shorter in OEM Fast ([[fcc_findings#monitors_that_count_passes|details]]). With and without the option the values are the same: mean EGR reaction 32.2 and 31.5, 38 are needed; slow sensor recognised in 16 and 15 of 24 trips.
+**The two exceptions** are monitors that stand at their limit in the original as well: the result depends on the moment of the start ([[fcc_findings#monitors_at_their_limit|details]]).
 
 === With a sensor to 255 kPa ===
 
@@ -480,9 +481,86 @@ python3 emulator/test_enhanced.py --part 5007033 --original build/oem-fast/50070
 
 ==== What comes next ====
 
-The pressure is known, but nothing uses it above 104.6 kPa. For boost the base fuel, the spark maps and the enrichment have to follow, each as a further option with its own switch. Until then ''MAP16CUT'' stays where it is.
+Fuel above 104.6 kPa is the next option, [[fcc_findings#fuel16_optionfuel_above_1046_kpa|FUEL16]]. For boost the spark maps and the knock retard have to follow as well, each as a further option. Until then ''MAP16CUT'' stays where it is.
 
 The older [[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/docs/map16.md|MAP16 stage]] and [[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/engine-test/rev-c4-experiment/README.md|Enhanced C4]] contain a similar conversion, C4 for 5007033 only and together with all other stages. This option is new code; the errors found in C4 (fuel cut after a descent, no code for a failed sensor, conversion in every timer interrupt) were avoided from the beginning.
+
+----
+
+===== FUEL16 option: fuel above 104.6 kPa =====
+
+25 December 2026. **Checked in the simulator only, not on a controller and not in a car.** No image is published; everybody builds from his own original.
+
+The original calculates fuel for 104.6 kPa at most. Under boost the pulse stays the same while the air grows: in the simulator lambda is 1.15 at 150 kPa and 1.54 at 180 kPa. This option lies on top of [[fcc_findings#map16_optionthe_full_pressure_in_16_bits_with_a_way_back|MAP16]] and calculates the fuel for the real pressure, for all 17 images.
+
+**It is not yet permission to drive with boost.** The spark is still that of 104.6 kPa, too early for boost. That is why the fuel cut of MAP16 stays at 111.6 kPa. The table for the mixture under boost is empty as well: it needs an engine and a wideband sensor.
+
+Up to 104.6 kPa nothing changes: the same pulse as before for every pressure and speed.
+
+==== What it calculates ====
+
+''%%pulse = (pressure - MAPMIN) x DFPART x (1/2 + VE) x (1 + FUEL16VE) x (1 + FUEL16PR) x the factors of the original%%''
+
+^ Part ^ What it is for ^
+| Pressure | ''MapPressure16'' instead of the byte that ends at 104.6 kPa. Taken in the crank interrupt, so it follows the pressure from cylinder to cylinder. ''VE'' is the top row of ''PRTTBL'' |
+| ''FUEL16VE'' | New table: correction in percent over pressure (104.6 to 262 kPa in steps of 26 kPa) and engine speed. Better filling and the richer mixture for boost go in here. All 0 at first |
+| ''FUEL16PR'' | The pressure regulator of this engine works against the air outside, not against the manifold; the curve ''MAPFAC'' of the original shows it. With 100 kPa of boost less pressure is left across the injector and it gives 16 % less. The builder reads the fuel pressure out of ''MAPFAC'' (338 kPa = 49 psi in 5007033 and most others, 264 kPa in four images) and makes the curve. 5013113 has a flat curve, a regulator that follows the manifold: no correction |
+| Enrichment | Above 104.6 kPa always that of full throttle, at any throttle. The original waits with the part-throttle enrichment below a certain speed and lets closed loop hold lambda 1 meanwhile: not under boost |
+| Limit of the injectors | Above 111.6 kPa the fuel is cut, with code 45, when the injectors would have to be open for more than 85 % of the cycle. Beyond its limit an injector gives no more, whatever pulse is asked, and the mixture becomes lean without any sign. Below that pressure nothing is cut, as in the original |
+
+==== Build ====
+
+<code>
+python3 enhanced/fuel16-option/build_fuel16_option.py 5007033 --sensor 0.5=0,4.5=250     # two points of the data sheet of your sensor: volts = kPa absolute
+python3 enhanced/fuel16-option/build_fuel16_option.py 5007033 --sensor ... --rail 380     # other fuel pressure, kPa; --rail manifold: regulator that follows the manifold
+python3 enhanced/fuel16-option/build_fuel16_option.py 5007033 --sensor ... --ve my.json   # table FUEL16VE: 7 rows of 17 numbers in percent
+</code>
+
+Result in ''%%build/oem-fast-fuel16/%%'': the image, a TunerPro definition with the categories //MAP16 option// and //FUEL16 option//, ''report.json''. ''0.5=0,4.5=250'' is an invented sensor for the tests, not a part number. Without ''%%--sensor%%'' the original sensor is assumed; it never shows more than 104.6 kPa, and the option rests. ''%%--cut%%'' raises the fuel cut; that is for the simulator.
+
+^ Item ^ Address ^ Value ^  ^
+| ''FUEL16SW'' | ''$DB27'' | 1 | 0 = fuel as without the option |
+| ''FUEL16DC'' | ''$DB28'' | 85 % | Fuel cut at this injector duty, dead time not counted |
+| ''FUEL16DP'' | ''$DB2A'' | 111.6 kPa | ... above this pressure |
+| ''FUEL16PR'' | ''$DB2F'' | 0 to 62 % | Longer pulse over boost, 0 to 210 kPa |
+| ''FUEL16VE'' | ''$DB3B'' | 0 % | 7 x 17, the row 104.6 kPa should stay 0 |
+
+After an edit in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE%%''.
+
+==== What was checked ====
+
+^ Check ^ Result ^
+| New machine code in the 68HC11 core against a model and against MAP16, all 17 images, two sensors ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/fuel16-option/fuel16_check.c|fuel16_check.c]]) | 4.3 million inputs per image, 0 differences. Up to 104.6 kPa every pressure with every speed gives the same pulse as before |
+| Does this check notice errors? Nine deliberately broken images per part number | all noticed |
+| The whole controller at 125, 150 and 180 kPa, 1500 to 4000 rpm, full and part throttle, five images from all code bases | mixture as the formula gives, within 1.7 %; with the table filled for the simulated engine the mixture of 104 kPa is kept within 1.6 % |
+| The same without the option | lambda 0.86 to 0.94, 1.12 to 1.24 and 1.50 to 1.65; at 1500 rpm and part throttle closed loop holds lambda 1 at 125 kPa |
+| Pressure from 90 to 180 kPa within 0.6 s | lambda never above 0.83, without the option up to 1.58 |
+| 80 kPa outside, 150 kPa in the manifold | lambda 0.74 to 0.81, without the option 1.16 to 1.28 |
+| 6000 rpm and 170 kPa, more than the injectors can give | fuel cut, code 45, normal again at 90 kPa |
+| Switched off | like MAP16 |
+| Up to 104.6 kPa, the comparison of MAP16 with OEM Fast repeated (35 steady points, starts, sensor faults, diagnosis), one image per code base, two sensors | as with MAP16 alone: passed, with the one point of 4874159 that belongs to the [[fcc_findings#with_a_sensor_to_255_kpa|coarser step of a wide sensor]] |
+
+<code>
+python3 enhanced/fuel16-option/test_fuel16.py            # all images
+python3 enhanced/fuel16-option/test_fuel16.py 5007033    # one image, 45 seconds
+</code>
+
+The simulated engine breathes better with rising pressure than the formula assumes, so with the empty table its mixture becomes leaner by the expected amount: lambda 0.77 at 180 kPa instead of 0.69 at 104 kPa. With the table filled for that engine it stays where it was. A real engine needs its own numbers.
+
+=== Cost ===
+
+392 bytes of ROM (''$DB20''-''$DCA7''), two bytes of RAM (''$0466''). The interrupts take 0.1 to 0.6 percentage points more, 1 point under boost. No crank edge was lost in the test runs because of it.
+
+==== Limits ====
+
+  * **Spark** is that of 104.6 kPa. The next option.
+  * **Barometric pressure** is learned from the manifold pressure when that is higher. Under boost it therefore creeps up to 104.6 kPa. At sea level that means nothing; in the mountains some corrections are off after boost until the next start.
+  * **Rising pressure**: the extra fuel for the wall of the intake port is calculated by the original up to 104.6 kPa only. In the simulator, 90 to 180 kPa within 0.6 s, the mixture stays rich; a real port may need more.
+  * **Injectors**: with the calibration of 5007033 at full throttle those of the original reach 85 % at about 195 kPa at 3000 rpm, 160 kPa at 4000 rpm and 120 kPa at 5000 rpm. At 6000 rpm they are there without any boost. More than a little boost needs larger ones, and with them a smaller ''DFPART'' and their own dead time (''BATOFF'').
+
+==== Remove ====
+
+''%%python3 tools/remove_option.py fuel16%%'', then commit. MAP16 and everything below stay as they are ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). In a controller: ''FUEL16SW'' = 0, or the chip from before.
 
 ----
 

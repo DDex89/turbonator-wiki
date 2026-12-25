@@ -10,12 +10,14 @@ here. Afterwards rebuild the static mirror with export_static.py. Only Python 3.
 import argparse
 import os
 import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BLOB = "https://github.com/DDex89/neon-fcc-firmware/blob/main/"
 REPO = "[[https://github.com/DDex89/neon-fcc-firmware|neon-fcc-firmware]]"
 
 # page: (difficulty, title, introduction, [Markdown files])
+OPTIONS = "enhanced/*-option/README.md"      # stands for the descriptions of all options that the repository has at the moment
 PAGES = {
     "fcc_overview": (4, "'95 Neon FCC: hardware and firmware overview",
         "The 1995 Neon engine controller (\"FCC\", 60-pin connector, Motorola 68HC11): what the program looks like inside, what every pin and every bit does. "
@@ -39,8 +41,8 @@ PAGES = {
         "What the firmware actually computes, table by table. The tables themselves: [[fcc_calibration|calibration]].",
         ["docs/en/engine_control.md"]),
     "fcc_findings": (4, "'95 Neon FCC: errors and surprises of the original firmware",
-        "What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Then two builds: one with the errors corrected, one that also computes faster, and a first option on top of them: the full MAP pressure in 16 bits, removable.",
-        ["docs/en/stock_findings.md", "enhanced/oem-bugfix/README.md", "enhanced/oem-fast/README.md", "enhanced/map16-option/README.md", "docs/en/bench_test.md", "docs/en/emulation_results.md"]),
+        "What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Then two builds: one with the errors corrected, one that also computes faster, and the options on top of them, new functions that can be removed one by one.",
+        ["docs/en/stock_findings.md", "enhanced/oem-bugfix/README.md", "enhanced/oem-fast/README.md", OPTIONS, "docs/en/bench_test.md", "docs/en/emulation_results.md"]),
 }
 IMAGES = {"crank_cam_scope_owner.jpg": "fcc_crank_cam_scope_owner.jpg", "crank_cam_reference_capture.jpg": "fcc_crank_cam_reference_capture.jpg",
           "crank_cam_sequence_chart.jpg": "fcc_crank_cam_sequence_chart.jpg"}
@@ -84,7 +86,7 @@ class Converter:
         self.warn = []
 
     def read(self, f):
-        return open(os.path.join(self.repo, f), encoding="utf-8").read()
+        return re.sub(r"<!--.*?-->", "", open(os.path.join(self.repo, f), encoding="utf-8").read(), flags=re.S)      # marks for the authors
 
     def link(self, text, target, f):
         if re.match(r"[a-z]+://", target):
@@ -187,6 +189,14 @@ def main():
     ap.add_argument("--repo", required=True, help="checkout of neon-fcc-firmware")
     ap.add_argument("--wiki", default=os.path.join(HERE, "..", "wiki"))
     a = ap.parse_args()
+    sys.path.insert(0, os.path.join(a.repo, "tools"))
+    from options import options
+    for page, (_, _, _, files) in PAGES.items():
+        if OPTIONS in files:
+            k = files.index(OPTIONS)
+            files[k:k + 1] = [os.path.relpath(os.path.join(o["folder"], "README.md"), o["folder"] + "/../..").replace(os.sep, "/") for o in options(os.path.abspath(a.repo))]
+            WHERE.pop(OPTIONS)
+            WHERE.update({f: page for f in files})
     c = Converter(a.repo)
     for page, (level, title, intro, files) in PAGES.items():
         toc = "\n".join("  * [[#%s|%s]]" % (section_id(t), re.sub(r"[`*]", "", t)) for t in (re.match(r"# (.*)", c.read(f)).group(1) for f in files))
