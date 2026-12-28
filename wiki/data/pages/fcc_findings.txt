@@ -12,6 +12,8 @@ This page is built from the documentation of [[https://github.com/DDex89/neon-fc
   * [[#oem_bugfixthe_original_with_its_proven_errors_corrected|OEM Bugfix: the original with its proven errors corrected]]
   * [[#oem_fastsame_results_more_processor_time|OEM Fast: same results, more processor time]]
   * [[#map16_optionthe_full_pressure_in_16_bits_with_a_way_back|MAP16 option: the full pressure in 16 bits, with a way back]]
+  * [[#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out|NOCAT option: catalyst monitor and rear oxygen sensor cut out]]
+  * [[#baro16_optiona_sensor_for_the_pressure_of_the_air_outside_on_pin_7|BARO16 option: a sensor for the pressure of the air outside, on pin 7]]
   * [[#fuel16_optionfuel_above_1046_kpa|FUEL16 option: fuel above 104.6 kPa]]
   * [[#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16 option: one wideband oxygen sensor instead of the upstream sensor]]
   * [[#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16 option: spark and knock retard above 104.6 kPa]]
@@ -504,6 +506,193 @@ The older [[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/docs/
 
 ----
 
+===== NOCAT option: catalyst monitor and rear oxygen sensor cut out =====
+
+28 December 2026. **Checked in the simulator only, not on a controller and not in a car.** No image is published; everybody builds from his own original.
+
+For an engine without a catalyst and without the rear (downstream) oxygen sensor. Everything in the program that belongs to them is taken out, not switched off: 2,580 bytes of code (2,559 in 5269646) and 101 bytes of calibration are filled with ''$FF''. For all 17 images, on top of [[fcc_findings#oem_fastsame_results_more_processor_time|OEM Fast]] or of any option above it. The originals, OEM Bugfix and OEM Fast keep all of it.
+
+Pin 7 is free afterwards. The program goes on converting its voltage once per pass of the main loop; ''$016F'' holds it, 5/255 V per count. The [[fcc_findings#baro16_optiona_sensor_for_the_pressure_of_the_air_outside_on_pin_7|BARO16 option]] puts a sensor for the pressure outside there.
+
+==== What is gone ====
+
+^ Part ^ Codes ^
+| Catalyst monitor, with its places in closed loop: switches of both sensors counted, limits, ramps and steps of the test | P0422 |
+| Checks of the rear sensor: activity, short to voltage | P0139, P0138 |
+| Heater test of the rear sensor, with its half of the test after key-off | P0141 |
+| Secondary air monitor, 15 steps, with its places in closed loop, adaptive memory, purge and the crank interrupt. It reads the rear sensor, so it cannot exist without it. It never ran in any of the 17 images, this code (P0411) is off in all of them | (P0411) |
+| Rear sensor on the scan tool: PID ''$15'', its result in service ''$05'', its state in the DRB stream |  |
+
+What the scan tool gets now: catalyst and secondary air **not supported**, not "passed". One oxygen sensor instead of two (PID ''$13''). PID ''$15'' gives no answer, as any unsupported PID. The bit for the O2 heaters in PID ''$01'' depends on the front heater alone.
+
+In 5007033 and 5269718 the monitors never ran; there the option frees space and stops P0138.
+
+==== What stays ====
+
+Front sensor, closed loop, learned trims, P0133, P0134, P0135, EGR, purge, misfire and fuel system monitors, the control of a secondary air pump. The monitors that waited for the catalyst monitor start without it.
+
+One thing got better on the way. In the original the bit for the O2 heaters in PID ''$01'' stays "not complete" as long as pin 7 shows a wrong voltage, although the front heater has passed its test. Now nothing on pin 7 has an effect. For the heater test the controller still stays on for a while after key-off; together with a wideband sensor instead of the front one that is gone too.
+
+==== Build ====
+
+<code>
+python3 enhanced/nocat-option/build_nocat_option.py 5007033       # from the original, on OEM Fast
+python3 enhanced/nocat-option/build_nocat_option.py --on my.bin   # on an image that you have built and calibrated already
+</code>
+
+Result in ''%%build/oem-fast-nocat/%%'': the image, a TunerPro definition without the items that have no effect any more, ''report.json'' with every changed place. There is nothing to set.
+
+The order does not matter: before or after the other options the result is the same image, byte for byte. One combination is not possible: [[fcc_findings#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16]] with ''%%--pin 7%%'' takes the place of the rear sensor in the original code, which is gone here. With pin 8 it works. The builders say so.
+
+==== What became free ====
+
+^  ^ Address ^ Size ^
+| ROM, the same in all code bases | ''$2F47''-''$32AF'' | 873 bytes, of which BARO16 uses up to 297 |
+|  | ''$428A''-''$446D'' | 484 bytes |
+|  | ''$9BF5''-''$9C5F'' | 107 bytes |
+| RAM | ''$0103'', ''$0105'', ''$0107'', ''$010F'', ''$0110'', ''$0149'' | 6 bytes that survive switching off. After a lost battery they hold anything, nobody clears them any more |
+|  | ''$043D''-''$0446'', ''$045B''-''$045C'', ''$04A1''-''$04AB'', ''$04AD'', ''$04B2''-''$04B4'' | 27 bytes, 0 at reset |
+
+''$2F40''-''$2F46'' hold the mark of the option and the return instruction to which the scheduler goes instead of the removed monitors.
+
+Processor time, main loop per pass (images whose monitors run; 5007033 and 5269718 gain 0.2 ms at most):
+
+^  ^ OEM Fast ^ with NOCAT ^
+| Idle | 11.5 to 11.8 ms | 11.1 to 11.3 ms |
+| 3000 rpm | 17.2 to 17.6 ms | 16.3 to 16.7 ms |
+| 6000 rpm | 26.1 to 26.8 ms | 24.7 to 25.5 ms |
+
+The interrupts take 0.3 to 0.4 % less of the time.
+
+==== What was checked ====
+
+^ Check ^ Result ^
+| Nothing leads into what is gone: the program followed from every vector, pointer table and call, all 17 images | 17,600 to 19,200 instructions, no jump, no read, no address into a removed part |
+| Every place where the program goes past a removed piece, in the 68HC11 core against the image below, with random registers and RAM, all 17 images ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/nocat-option/nocat_check.c|nocat_check.c]]) | 45 places, 4.5 million inputs per image, 0 differences |
+| Do these checks notice errors? 48 to 50 deliberately broken images per part number | all noticed |
+| Two and three trips with everything the monitors need, one image per code base: healthy, dead catalyst, dead rear heater, 0 V and 5 V on pin 7 | no code. Without the option P0422, P0141 and P0138 in the images whose monitors run |
+| The same with a dead front heater | P0135 as before, all other results as before |
+| Scan tool: PIDs ''$00'', ''$01'', ''$13'', ''$14'', ''$15'', service ''$05'' | as described above, all other answers unchanged |
+| Closed loop at idle, 2000 and 3000 rpm | mean mixture within 0.12 %, idle speed within 4 rpm of the image below |
+| The comparison with OEM Fast (35 steady points, starts, sensor faults, diagnosis) and the check of the original functions, one image per code base; together with the options up to RISE16 and with BARO16, two MAP sensors | passed, except for what is gone on purpose (PID ''$15'', catalyst monitor, heater test of the rear sensor; 2 to 5 points of ''%%test_stock.py%%'' ask for them) and the known point of 4874159 with a wide MAP sensor |
+
+<code>
+python3 enhanced/nocat-option/test_nocat.py            # all images
+python3 enhanced/nocat-option/test_nocat.py 5007033    # one image
+</code>
+
+==== Limits ====
+
+  * **For a car that has to pass an emission test this is the wrong option.** A tester that expects the catalyst monitor sees that it is missing.
+  * **If the rear sensor is still there**, it does nothing. Leave it or take it out; its heater is supplied by the ASD relay and not by the controller.
+  * The names in a DRB tester stay: it may offer the rear sensor and get no value.
+
+==== Remove ====
+
+''%%python3 tools/remove_option.py nocat%%'', then commit; BARO16 needs this option and goes with it (''%%--all%%'') ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). In a controller: the chip from before.
+
+----
+
+===== BARO16 option: a sensor for the pressure of the air outside, on pin 7 =====
+
+28 December 2026. **Checked in the simulator only, not on a controller and not in a car.** No image is published; everybody builds from his own original.
+
+The original has one pressure sensor and works out the pressure outside from it: at key-on, and at full throttle while driving. Under boost that sensor sees the turbocharger, not the air outside, so on a long climb or descent the value is wrong. With this option a second sensor measures it all the time, on the input that the [[fcc_findings#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out|NOCAT option]] has freed. For all 17 images.
+
+The sensor is the original MAP sensor of the Neon, the one that is left over when a wider one is fitted for boost, without a hose.
+
+==== What it does ====
+
+^ Part ^ What happens ^
+| Value | ''BaroPressure'' (''$33''), the byte that all 33 places of the original read, comes from the sensor. Nothing else in fuel, spark or idle control changes |
+| Key-on, engine standing | Both sensors must show the same, because the manifold is open to the air. Within 7.8 kPa for 17 passes, a fraction of a second: the sensor is good and its value is taken |
+| Driving | The value follows by one count (0.41 kPa, about 35 m of altitude) every 32 passes, 0.4 to 0.9 s, and only for a difference of more than one count. So it stands still at a constant altitude |
+| Sensor missing, line open or shorted, or both sensors differ | After 255 passes, 2.7 s at key-on, the sensor is given up: code 14 / P0106, and the original method works as without the option, with the barometric rule of FUEL16 if that is there. Until then the last value stays. A short drop-out does nothing |
+| Repaired | Used again from the next key-on on which both sensors agree |
+| MAP sensor broken | Its own code as before (P0107, P0108). Below 53.3 kPa (''BAROLO'') or above 4.9 V there is nothing to compare with; the sensor outside goes on, unless it was the wrong one the last time. The same holds for the moment after the engine has stalled, while the manifold is still empty |
+
+The difference is not only the mountain road. At full throttle the original takes everything that is lost in air filter, pipes and throttle for altitude: with 9 kPa of loss it reads 88 instead of 94 kPa, and the mixture gets about 3 % richer than its tables say. With the sensor that does not happen. **An engine that was calibrated without the option can therefore run up to that much leaner at full throttle without boost.** Look at it after fitting the sensor.
+
+==== Wiring ====
+
+^ Original MAP sensor ^ Controller ^
+| 5 V supply | pin 43, together with the other sensors |
+| Ground | pin 51, sensor ground |
+| Signal | **pin 7**, the wire of the rear oxygen sensor |
+
+  * No hose, the opening downwards, in a dry place without wind: in the cabin or at the firewall, not in the air stream and not in the engine's intake.
+  * The ground wire of the rear sensor stays free. Its heater plug carries battery voltage from the ASD relay: insulate it.
+  * The controller loads both sensor lines for its heater test after key-off. That does not hurt this sensor.
+
+**First check, before the first start:** does the board pass the voltage? At sea level the sensor gives about 4.6 V, more than any oxygen sensor. With the sensor connected and the ignition on, ''%%python3 tools/fcc_peek.py peek --port COM5 016F%%'' must give about
+
+^ Pressure outside ^ 101 kPa ^ 95 ^ 90 ^ 80 ^
+| Reading | 235 | 220 | 207 | 182 |
+
+within 5. If it stops lower, the input limits the voltage. Then the signal needs a divider of two resistors, and the option the divided voltages: ''%%--baro V1=KPA1,V2=KPA2%%''.
+
+==== Build ====
+
+<code>
+python3 enhanced/baro16-option/build_baro16_option.py --on my.bin                       # on an image that you have built and calibrated already; NOCAT is added if it is missing
+python3 enhanced/baro16-option/build_baro16_option.py 5007033 --sensor 0.5=0,4.5=250    # or from the original, on the highest option in the repository
+python3 enhanced/baro16-option/build_baro16_option.py 5007033 --below fast              # on OEM Fast with NOCAT alone
+python3 enhanced/baro16-option/build_baro16_option.py --on my.bin --baro 0.2=15,4.8=115 # another sensor on pin 7: two points of its data sheet
+</code>
+
+''%%--sensor%%'' is the sensor in the manifold, ''%%--baro%%'' the one on pin 7. Without ''%%--below%%'' the highest option is WIDE16, and that image expects a wideband sensor on pin 8; without one take ''%%--below rise16%%''. Result in ''%%build/oem-fast-baro16/%%'': the image, its name says what lies under it, a TunerPro definition with the category "BARO16 option", ''report.json''.
+
+^ Item ^ Address ^ Value ^  ^
+| ''BARO16SW'' | ''$2F57'' | 1 | 0 = as without the option |
+| ''BARO16SL'' | ''$2F58'' | 19.93 kPa/V | Sensor on pin 7: pressure per volt |
+| ''BARO16OF'' | ''$2F5A'' | 8.97 kPa | Sensor on pin 7: pressure at 0 V |
+| ''BARO16HI'' | ''$2F5C'' | 4.96 V | Above it there is no signal. 107.7 kPa, a little more than at the Dead Sea |
+| ''BARO16TL'' | ''$2F5D'' | 7.8 kPa | Largest difference of both sensors with the engine standing |
+| ''BARO16ST'' | ''$2F5E'' | 32 | Passes of the main loop per count while driving |
+| ''BARO16NS'' | ''$2F5F'' | 255 | Passes until the sensor is given up |
+
+The lowest pressure that counts as a signal is ''BAROLO'', 53.3 kPa, the limit of the original. After an edit in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE%%''.
+
+In RAM: ''$33'' pressure outside in counts of 105/256 kPa, ''$016F'' the reading, ''$010F'' = ''$A5'' when the sensor has been given up.
+
+==== What was checked ====
+
+^ Check ^ Result ^
+| New machine code in the 68HC11 core against a model, every reading of both sensors in every state, and random calibrations; switched off against the image below; all 17 images ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/baro16-option/baro16_check.c|baro16_check.c]]) | 7.6 million inputs per image, with and without MAP16 below, 0 differences |
+| Does this check notice errors? 37 deliberately broken images per part number | all noticed |
+| 2000 m up at 160 kPa in ten minutes, down again with closed throttle in six; the whole controller, five images from all code bases, as everything below | largest error 0.7 kPa; without the option 22 kPa |
+| Key-on at 107, 95, 80 and 62 kPa | right within 0.4 kPa after one second; above 104.6 kPa the byte is full, as in the original |
+| Starter at once after the ignition; engine stalled and started again at once, or after 24 s with the ignition on | value stays, no code |
+| Sensor missing, line open, no ground, 15 % too low, 12 % too high | code 14 / P0106 each time, the value as without the option |
+| Signal gone for one second, then for good, while driving | nothing; then given up after 3.3 to 4.4 s, value stays |
+| Repaired with the ignition off | used again, follows the next climb |
+| MAP sensor broken instead, 0 V and 5 V, from the start and on the road | the same codes as without the option, the value goes on within 0.3 kPa |
+| Constant altitude, idle to 4000 rpm and 140 kPa, switched on and off | mixture and spark as without the option, within 0.5 % and, but for the chance of the moment of the start, 0.6 degrees |
+| Two trips | no code, the remaining monitors finish |
+| The comparison with OEM Fast (35 steady points, starts, sensor faults, diagnosis) and the check of the original functions, one image per code base; together with the options up to RISE16 and with NOCAT, two MAP sensors | passed, except for what is gone on purpose (PID ''$15'', catalyst monitor, heater test of the rear sensor; 2 to 5 points of ''%%test_stock.py%%'' ask for them) and the known point of 4874159 with a wide MAP sensor |
+
+<code>
+python3 enhanced/baro16-option/test_baro16.py            # all images
+python3 enhanced/baro16-option/test_baro16.py 5007033    # one image
+</code>
+
+=== Cost ===
+
+297 bytes of ROM (''$2F50''-''$3078'', in the space that NOCAT frees; 294 without MAP16) and four of RAM (''$043D''-''$043F'', ''$010F''). 216 cycles, 0.11 ms, per pass of the main loop; interrupts unchanged. The fault takes the entry of the rear sensor (P0139); on a DRB tester it may carry the old name, code 14 and P0106 are right.
+
+==== Limits ====
+
+  * **Both sensors hang on the same 5 V.** A short there takes both, as it takes the throttle sensor today.
+  * **The comparison needs a standing engine.** If the starter turns at once, the result of the last time counts. Within the range of the voltages a sensor that has drifted since then is found at the next longer key-on.
+  * **Which of the two is wrong it cannot say.** P0106 with a good outside sensor means: look at the MAP sensor or at its calibration, ''%%--sensor%%''.
+  * **A wide MAP sensor is coarse**, 1.2 kPa per step for 250 kPa. The 7.8 kPa leave room for the tolerance of both.
+
+==== Remove ====
+
+''%%python3 tools/remove_option.py baro16%%'', then commit. No other option needs this one ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). In a controller: ''BARO16SW'' = 0, or the chip from before.
+
+----
+
 ===== FUEL16 option: fuel above 104.6 kPa =====
 
 25 December 2026. **Checked in the simulator only, not on a controller and not in a car.** No image is published; everybody builds from his own original.
@@ -576,7 +765,7 @@ The simulated engine breathes better with rising pressure than the formula assum
 ==== Limits ====
 
   * **Spark** is that of 104.6 kPa. [[fcc_findings#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16]] changes that.
-  * **Barometric pressure on a long climb under boost**: there is one pressure sensor, and under boost it cannot see the air outside. The stored value stays that of the start. 1000 m higher the mixture is then about 5 % leaner than it should be, until the throttle is opened fully without boost or the ignition is switched off and on. A second sensor would solve that.
+  * **Barometric pressure on a long climb under boost**: there is one pressure sensor, and under boost it cannot see the air outside. The stored value stays that of the start. 1000 m higher the mixture is then about 5 % leaner than it should be, until the throttle is opened fully without boost or the ignition is switched off and on. The second sensor of the [[fcc_findings#baro16_optiona_sensor_for_the_pressure_of_the_air_outside_on_pin_7|BARO16 option]] solves that.
   * **After a climb at part throttle** the stored value comes down only while the throttle is wide open and there is no boost. After 1500 m, 100 to 85 kPa, the full-throttle mixture begins at lambda 0.78 to 0.79 instead of 0.75, after 3000 m at 0.82 to 0.85 instead of 0.73. It needs about a minute of full throttle, or the next start, to become right.
   * **Down from the mountain**: the stored value stays low, and the mixture up to 6 % richer at full throttle, until the throttle is opened wide below 1536 rpm or until the next start.
   * **Rising pressure**: the extra fuel for the wall of the intake port is calculated by the original up to 104.6 kPa only. In the simulator, 90 to 180 kPa within 0.6 s, the mixture stays rich; a real port may need more. [[fcc_findings#rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa|RISE16]] goes on above it.
@@ -675,7 +864,7 @@ After an edit in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --ag
 
 ==== Variant for pin 7 ====
 
-''%%--pin 7%%'': the upstream sensor and closed loop stay as they are, the wideband sensor takes the place of the downstream one. Its input then gives lambda, the protection under boost and the voltage for the original's checks of this sensor (P0139 when it is silent, 15 factory images only). The catalyst monitor (P0422) and the heater test of the downstream sensor (P0141) are off. Everything else on this page holds with pin 7 instead of 8; the reading of the original is ''$016F'' instead of ''$008D''.
+''%%--pin 7%%'': the upstream sensor and closed loop stay as they are, the wideband sensor takes the place of the downstream one. Its input then gives lambda, the protection under boost and the voltage for the original's checks of this sensor (P0139 when it is silent, 15 factory images only). The catalyst monitor (P0422) and the heater test of the downstream sensor (P0141) are off. Everything else on this page holds with pin 7 instead of 8; the reading of the original is ''$016F'' instead of ''$008D''. Not together with the [[fcc_findings#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out|NOCAT option]], which removes this part of the original; the builder says so.
 
 ==== What was checked ====
 
