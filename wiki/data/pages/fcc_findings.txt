@@ -699,7 +699,7 @@ python3 enhanced/baro16-option/test_baro16.py 5007033    # one image
 
 The original calculates fuel for 104.6 kPa at most. Under boost the pulse stays the same while the air grows: in the simulator lambda is 1.15 at 150 kPa and 1.54 at 180 kPa. This option lies on top of [[fcc_findings#map16_optionthe_full_pressure_in_16_bits_with_a_way_back|MAP16]] and calculates the fuel for the real pressure, for all 17 images.
 
-**It is not yet permission to drive with boost.** The spark is still that of 104.6 kPa, too early for boost; that is the task of [[fcc_findings#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16]]. That is why the fuel cut of MAP16 stays at 111.6 kPa. The table for the mixture under boost is empty as well: it needs an engine and a wideband sensor.
+**It is not yet permission to drive with boost.** The spark is still that of 104.6 kPa, too early for boost; that is the task of [[fcc_findings#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16]]. That is why the fuel cut of MAP16 stays at 111.6 kPa. The table for the mixture under boost is empty as well: it needs an engine and a wideband sensor; [[fcc_editing#fuel_map_from_a_drivelog_evaluate_correct|recorded pulls]] fill it.
 
 Up to 104.6 kPa nothing changes: the same pulse as before for every pressure and speed.
 
@@ -860,7 +860,7 @@ After an edit in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --ag
 
 ==== Reading lambda ====
 
-''%%python3 tools/fcc_peek.py poll --port COM5 --csv log.csv 02F8 007A 0464 0465%%'' writes lambda, engine speed (x 32) and pressure (two bytes, 105/256 kPa) line by line. A log that sorts itself into the cells of a fuel table is a step of its own.
+''%%python3 tools/fcc_log.py record --port COM5 --set-sci A --image my.bin%%'' records lambda with engine speed, pressure and trims, 3 to 6 lines a second, and ''%%tools/fuel_fit.py%%'' proposes corrections of the fuel tables from it: [[fcc_editing#fuel_map_from_a_drivelog_evaluate_correct|fuel map from a drive]].
 
 ==== Variant for pin 7 ====
 

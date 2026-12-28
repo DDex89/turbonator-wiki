@@ -4,11 +4,12 @@
 ====== '95 Neon FCC: editing and your own files ======
 ----
 
-TunerPro definitions for all 17 known images, a tool that repairs slopes and checksum after editing, two worked examples, and where there is room for new code. Getting the file into the controller: [[flash_an_fcc|flash an FCC]].
+TunerPro definitions for all 17 known images, a tool that repairs slopes and checksum after editing, two programs that correct the fuel map from a recorded drive, two worked examples, and where there is room for new code. Getting the file into the controller: [[flash_an_fcc|flash an FCC]].
 
 This page is built from the documentation of [[https://github.com/DDex89/neon-fcc-firmware|neon-fcc-firmware]], whose source assembles back into the original ROM images byte for byte. **[code]** read in the program, **[sim]** seen in the simulator, **[inferred]** likely; nothing here has been confirmed on a real controller unless it says so.
 
   * [[#editing_maps_in_tunerpro|Editing maps in TunerPro]]
+  * [[#fuel_map_from_a_drivelog_evaluate_correct|Fuel map from a drive: log, evaluate, correct]]
   * [[#edited_calibrations_r_d|Edited calibrations (R&D)]]
   * [[#free_space_in_rom_ram_and_eeprom|Free space in ROM, RAM and EEPROM]]
 
@@ -62,6 +63,94 @@ TunerPro does not accept values outside the range that the code can use:
 These are limits of the //program//, not of the engine. TunerPro lets you enter 45° at full load. The final spark angle is limited by the code to -20..+54°.
 
 ''fixcal.py'' additionally checks pairs that must keep their order (rev limit, speed limit, fuel cut on deceleration, limits of the trims).
+
+----
+
+===== Fuel map from a drive: log, evaluate, correct =====
+
+28 December 2026. **Checked with the simulator only, not with a real scanner and not in a car.** The firmware is not changed for this: both programs run on the PC.
+
+^ Program ^ What it does ^
+| [[https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/fcc_log.py|tools/fcc_log.py]] | Records a drive through the scan tool line with a ChryslerScanner V1 or V2: lambda, engine speed, pressure and everything else that decides the pulse. It only reads |
+| [[https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/fuel_fit.py|tools/fuel_fit.py]] | Sorts the lines into the cells of the fuel maps, proposes corrections, shows them as a page and writes an image with them, if you want |
+
+==== Where lambda comes from ====
+
+^ Sensor ^ Needs ^ Lines per second ^
+| Wideband sensor with the [[fcc_findings#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16 option]], pin 8 or 7 | nothing else; the program reports lambda itself | 3 to 6 |
+| Analog output of a wideband controller on pin 7, any program, also the original | ''%%--wide 0=0.5,5=1.523%%'' (volts=lambda, here Innovate). The original takes this voltage for the downstream sensor and stores code 21 (P0138, P0139). Only its tests of the catalyst and of the secondary air look at this input, fuel and spark do not. With the [[fcc_findings#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out|NOCAT option]] there is no code; not possible with the [[fcc_findings#baro16_optiona_sensor_for_the_pressure_of_the_air_outside_on_pin_7|BARO16 option]], whose sensor is on this pin | 3 to 6, with ''%%--fast%%'' about 30 |
+| None | nothing. Closed loop alone is used: there the original sensor holds lambda 1 and the trims show the error. No correction for full throttle | 3 to 6, with ''%%--fast%%'' about 30 |
+
+The slow way is command ''$15'', one address per question: the controller handles one byte per pass of its main loop, that is 28 addresses a second at 900 rpm and 17 at 6000. ''%%--fast%%'' is command ''$12'' with 62500 baud, see [[fcc_sci#fast_reading|diagnostics]]. It reads only page 0 of the RAM and the addresses of two lists in the ROM; the lambda of WIDE16 is in neither, so there the slow way is needed. It is enough, also for full throttle.
+
+==== Before the drive ====
+
+  * **Close the hose of the tank ventilation (purge)** on the engine side, and take the vacuum hose off the EGR valve and close it. Both change the mixture without the evaluation seeing it. In the simulator, with 15 % of the fuel through the purge valve or 10 % exhaust gas, the proposals for 4874159 and 5269709 moved by 4 to 6 % on average and by up to 14 % in one cell. 5007033 opened neither valve.
+  * No leak in the exhaust in front of the sensor, wideband controller calibrated in free air, engine warm.
+  * The table for the MAP sensor in the image has to be that of the sensor in the car.
+  * Somebody else looks at the laptop.
+
+==== Recording ====
+
+<code>
+python3 tools/fcc_log.py record --port COM5 --set-sci A --image my.bin --csv drive1.csv
+python3 tools/fcc_log.py record --port COM5 --set-sci A --image my.bin --csv drive1.csv --fast --wide 0=0.5,5=1.523
+</code>
+
+''%%--image%%'' is the program that is in the controller. The part number and about 14 bytes of both are compared first; with a wrong image all corrections would go to the wrong place. Ctrl+C ends the recording. ''%%--also 008F%%'' records more addresses. The file is an ordinary CSV with units in the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/fcc_log.py|head of the program]]; MegaLogViewer and spreadsheets open it.
+
+**How to drive:** many different speeds and loads, each for a few seconds, no jerking of the pedal. A cell needs 2 s of steady data, which is about 10 s of driving, because it shares every moment with three neighbours. Full throttle in a high gear from 2500 rpm on. **With a turbocharger first full throttle without boost, correct, and then boost in small steps:** the table for boost continues where ''PRTTBL'' ends, so ''PRTTBL'' has to be right first. Lift off at once when the line shows KNOCK or a lambda above 0.90 under boost.
+
+==== Evaluation ====
+
+<code>
+python3 tools/fuel_fit.py --image my.bin drive1.csv drive2.csv                # table on the screen, my-fuel.html
+python3 tools/fuel_fit.py --image my.bin drive1.csv --out my2.bin             # and the corrected image, checksum made
+python3 tools/fuel_fit.py --image my.bin drive1.csv --wanted 90=0.88,105=0.86,180=0.78
+</code>
+
+How much fuel was missing, as a factor:
+
+^ Line ^ Factor ^ Wanted ^
+| Closed loop, no enrichment | lambda x (1 + short-term trim) x (1 + long-term trim) | lambda 1 without trims |
+| Full throttle, part-throttle enrichment, boost | lambda x trims in use x knock enrichment / wanted lambda | ''%%--wanted%%'', over pressure |
+
+**The wanted lambda is your decision.** The enrichment table ''WOTENR'' does not tell it: in 5007033 and most SOHC programs it adds only 2 to 4 % at 4500 rpm and above, which would be lambda 0.97, and the rest of the enrichment is hidden in ''PRTTBL''. Anybody who corrects towards 1 / ''WOTENR'' makes the engine far too lean there. The default (0.95 at 60 kPa, 0.87 from 90 to 105 kPa, 0.78 at 180 kPa) is a common start for petrol, not a value of Chrysler and not measured on a Neon.
+
+Where a correction goes:
+
+^ Pressure ^ Table ^
+| Up to 104.6 kPa | ''PRTTBL''. If closed loop already knows the cell and full throttle needs something else there, the difference goes into ''WOTENR'', which acts at full throttle only |
+| Above | ''FUEL16VE'' of the [[fcc_findings#fuel16_optionfuel_above_1046_kpa|FUEL16 option]]; without an option for boost these lines are left out |
+
+Not every line counts. Left out are: cold engine, warm-up enrichment, fuel cut, less than 20 kPa, pressure, speed, enrichment or lambda not steady for the last half second or so, no signal. The program says how many lines were left out and why. Lambda is assigned to the moment of the injection: 0.1 s + 150 / rpm earlier (''%%--delay%%'').
+
+Limits per run: 10 % per cell (''%%--max-change%%''), above 104.6 kPa towards lean only half of what is wanted when that is more than 5 %. A cell without data is not touched, also when its neighbours change by 10 %; look at the page before you burn, and drive there. Then: burn, drive, log again with the **new** image, until the corrections are below 2 to 3 %. The learned trims of the controller may stay, they are part of the calculation.
+
+**After building with other options** the builders start from the original again. Take your tables over:
+
+<code>
+python3 tools/fuel_fit.py --image my2.bin --onto rebuilt.bin --out my3.bin
+</code>
+
+==== What was checked ====
+
+[[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/test_fuel_log.py|emulator/test_fuel_log.py]]: the simulated engine needs another map than the original has. The drive is recorded by the same code that talks to a real scanner; the simulated scan tool waits for every answer of the controller. Error of the fuel as median / value that 90 % of the time is not exceeded:
+
+^ Drive ^ Before ^ After one correction ^ After two ^
+| Originals 5007033, 4874159, 5269712, 5269646; sensor on pin 7, ''%%--fast%%''; 96 steady points | 10.6 to 12.0 / 21.0 to 25.0 % | 2.0 to 2.2 / 4.7 to 6.4 % | 1.5 to 1.8 / 3.6 to 3.7 % |
+| The same four, 7 minutes on the road, gears 2 to 5, slow way | 4.3 to 5.8 / 9.9 to 13.9 % | 1.5 to 2.2 / 4.6 to 7.7 % |  |
+| The same four without a wideband sensor, 25 steady points, slow way | 4.2 to 7.2 / 14.2 to 18.7 % | 0.8 to 1.1 / 2.1 to 2.7 % |  |
+| 5007033 and 4874159 with all options for boost and larger injectors, pulls at 102 to 190 kPa, slow way, lines above 104.6 kPa | 4.6 / 10.5 to 12.5 % | 0.9 to 1.0 / 2.1 to 2.3 % | 0.3 / 1.0 % |
+
+The rest in closed loop is its normal swing. The tests allow 30 to 35 % per run, so that one correction is enough; with the default of 10 % it takes more. The simulator measures how good the method is, not which map your engine needs.
+
+Also checked: values of a line belong to the same moment while speed rises by 500 rpm per second; cold engine, fuel cut, no signal, sensor at its end and jumps lead to no correction; 9 % of the lines far off do not pull a cell; a random map of corrections is found again within 1.5 %; a log of another image is refused; only the fuel tables and the checksum change in the image.
+
+==== Not known yet ====
+
+  * No real scanner and no real controller has seen the programs. For the V1 the fast way was written after the source of its firmware of July 2024. For the V2 the source is not public; both possible forms of its answer are understood, but which one it sends is not known. If the fast way does not start, use the slow one.
+  * The simulated engine has one smooth volumetric efficiency and a perfect sensor. A real one scatters more, so expect more rounds.
 
 ----
 

@@ -157,6 +157,7 @@ pulse = base x (1 + throttle enrichment / 256) x slow factors x MAPFAC + transie
 
 ^ Task ^ Items ^ Remarks ^
 | Mixture at an operating point, warm | ''PRTTBL'' ''$BEC9'' 17 x 17, rpm x MAP | 128 = factor 1.0; one count is 0.3 to 0.8 %. In closed loop the trims hide a change: look at ''%%Counter_O2SensorFeedbackCount_Signed%%'' and the adaptive cells |
+| ... from a drive instead of by hand | the same, and ''WOTENR'' | [[fcc_editing#fuel_map_from_a_drivelog_evaluate_correct|Recording and evaluation]] with or without a wideband sensor |
 | Everything richer or leaner, other injectors | ''DFPART'' ''$BEB8'', fine step with all of ''PRTTBL'' | ''DFPART'' is only 10, one count is 10 %. For other injectors also ''STRTFL'' (goes with the square: x 0.9 gives x 0.81), ''BATOFF'', ''PWMIN'', the transient curves ''AESLOP'', ''POSSLP'', ''AISPL2'' |
 | Injector dead time | ''BATOFF'' ''$BEA5'' over battery voltage | 16 us per count |
 | Part-throttle enrichment | ''PTEADJ'' ''$BFED'', starts where MAP crosses ''RPMMAP'' ''$C091''; pace ''PTENRP'', ''PTENRN'', ''PTENRD'' | 1 + value / 256. Leaves closed loop |

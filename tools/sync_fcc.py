@@ -28,9 +28,9 @@ PAGES = {
         "Which programs and part numbers exist, how the calibration data is built, and what Mopar Performance changed. How to edit it: [[fcc_editing|editing and your own files]].",
         ["docs/en/code_bases.md", "docs/en/calibration_guide.md", "docs/en/mopar_changes.md"]),
     "fcc_editing": (3, "'95 Neon FCC: editing and your own files",
-        "TunerPro definitions for all 17 known images, a tool that repairs slopes and checksum after editing, two worked examples, and where there is room for new code. "
+        "TunerPro definitions for all 17 known images, a tool that repairs slopes and checksum after editing, two programs that correct the fuel map from a recorded drive, two worked examples, and where there is room for new code. "
         "Getting the file into the controller: [[flash_an_fcc|flash an FCC]].",
-        ["docs/en/tunerpro.md", "edited/README.md", "docs/en/free_space.md"]),
+        ["docs/en/tunerpro.md", "docs/en/fuel_map_logging.md", "edited/README.md", "docs/en/free_space.md"]),
     "fcc_sci": (4, "'95 Neon FCC: diagnostics and communication",
         "This complements [[sci_tech_info|SCI bus technical info]] with the FCC side: DRB commands, actuator tests, OBD-II monitors with their drive cycle, ISO 9141 / J1979, the companion chip and the CCD bus.",
         ["docs/en/diagnostics.md", "docs/en/obd_monitors.md", "docs/en/ccd_and_link.md"]),

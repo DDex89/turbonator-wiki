@@ -51,6 +51,18 @@ The rates match the known Chrysler SCI and ISO 9141-2 rates, which also confirms
 | ''$23'' | ''%%DRB_ResetLearnedValues%%'' | Engine stopped only: ''$01'' clear fault codes, ''$02'' clear the adaptive fuel cells and cylinder trims, ''$03'' reset the idle valve position counter, ''$04'' reset the lowest throttle value, ''$0B'' clear the learned camshaft offset (EEPROM ''$B61D''). Answers ''$F0'' done, ''$02'' EEPROM busy, ''$01'' unknown | [code] |
 | ''$25'' | ''%%DRB_OverrideOutput%%'' | Output override: target in ''DrbOverrideTarget'' (1 purge valve, 3 secondary air, 4 EGR; 2 is refused), state in ''DrbOverrideState'' (0 normal, 1 on, 2 off). Ends by itself after ''$AE'' passes without a new command | [code] |
 
+==== Fast reading ====
+
+Command ''$12'' is echoed at 7812.5 baud, then the line runs at 62500 baud until ''$FE'' or key-off. The interrupt of TOC1 answers one byte every 1.9 ms (''%%XmitRequestedRamLocation_DRBII%%''), so nothing waits for the main loop. [code]
+
+^ Byte from the scan tool ^ Answer ^
+| ''$F2'' | itself. The following bytes are addresses ''$00''-''$FF'' in page 0 of the RAM; the answer to each is the byte there |
+| ''$F4'' | itself. The following bytes are numbers in the list ''FASTDAX'' ($E026), words with the RAM addresses |
+| ''$F6'' | itself. The following bytes are numbers in the list ''FASTDA'' ($D423, $D429 in B559), 95 or 96 entries; ''$FF'' for a higher number |
+| ''$FE'' | itself, back to 7812.5 baud |
+
+The addresses ''$F2'', ''$F4'', ''$F6'' and ''$FE'' cannot be read, they are commands in every mode. Reading in the simulator: 440 bytes a second at 900 rpm, 395 at 6000; command ''$15'' in comparison: 28 addresses a second at 900 rpm, 22 at 3000, 17 at 6000. Used by [[fcc_editing#fuel_map_from_a_drivelog_evaluate_correct|tools/fcc_log.py]].
+
 ==== Actuator tests (command $13) ====
 
 The test number is the parameter of command ''$13''. ''%%ActuatorTestMode_MM%%'' ($552D) uses entry //n − 1// of ''ATMFunctionTable'' and toggles the output at a few hertz until the test times out. The output bits are listed in the [[fcc_overview#input_output_map|input / output map]].

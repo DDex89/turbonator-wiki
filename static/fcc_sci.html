@@ -63,6 +63,7 @@
 <ul class="">
 <li class="level3"><a href="#serial_settings">Serial settings</a></li>
 <li class="level3"><a href="#drb_protocol">DRB protocol</a></li>
+<li class="level3"><a href="#fast_reading">Fast reading</a></li>
 <li class="level3"><a href="#actuator_tests_command_13">Actuator tests (command $13)</a></li>
 <li class="level3"><a href="#obd-ii_monitors">OBD-II monitors</a></li>
 <li class="level3"><a href="#iso_9141_sae_j1979_generic_obd-ii">ISO 9141 / SAE J1979 (generic OBD-II)</a></li>
@@ -209,12 +210,40 @@ The rates match the known Chrysler SCI and ISO 9141-2 rates, which also confirms
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit7" id="actuator_tests_command_13">Actuator tests (command $13)</h3>
+<h3 class="sectionedit7" id="fast_reading">Fast reading</h3>
+<div class="level3">
+<p>
+Command <code>$12</code> is echoed at 7812.5 baud, then the line runs at 62500 baud until <code>$FE</code> or key-off. The interrupt of TOC1 answers one byte every 1.9 ms (<code>XmitRequestedRamLocation_DRBII</code>), so nothing waits for the main loop. [code]
+</p>
+<div class="table sectionedit8"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Byte from the scan tool </th><th class="col1"> Answer </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> <code>$F2</code> </td><td class="col1"> itself. The following bytes are addresses <code>$00</code>-<code>$FF</code> in page 0 of the RAM; the answer to each is the byte there </td>
+</tr>
+<tr class="row2">
+<td class="col0"> <code>$F4</code> </td><td class="col1"> itself. The following bytes are numbers in the list <code>FASTDAX</code> ($E026), words with the RAM addresses </td>
+</tr>
+<tr class="row3">
+<td class="col0"> <code>$F6</code> </td><td class="col1"> itself. The following bytes are numbers in the list <code>FASTDA</code> ($D423, $D429 in B559), 95 or 96 entries; <code>$FF</code> for a higher number </td>
+</tr>
+<tr class="row4">
+<td class="col0"> <code>$FE</code> </td><td class="col1"> itself, back to 7812.5 baud </td>
+</tr>
+</table></div>
+<p>
+The addresses <code>$F2</code>, <code>$F4</code>, <code>$F6</code> and <code>$FE</code> cannot be read, they are commands in every mode. Reading in the simulator: 440 bytes a second at 900 rpm, 395 at 6000; command <code>$15</code> in comparison: 28 addresses a second at 900 rpm, 22 at 3000, 17 at 6000. Used by <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#fuel_map_from_a_drivelog_evaluate_correct" title="fcc_editing">tools/fcc_log.py</a>.
+</p>
+</div>
+<h3 class="sectionedit9" id="actuator_tests_command_13">Actuator tests (command $13)</h3>
 <div class="level3">
 <p>
 The test number is the parameter of command <code>$13</code>. <code>ActuatorTestMode_MM</code> ($552D) uses entry <em>n − 1</em> of <code>ATMFunctionTable</code> and toggles the output at a few hertz until the test times out. The output bits are listed in the <a class="wikilink1" data-wiki-id="fcc_overview" href="fcc_overview.html#input_output_map" title="fcc_overview">input / output map</a>.
 </p>
-<div class="table sectionedit8"><table class="inline">
+<div class="table sectionedit10"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Test </th><th class="col1"> Output </th><th class="col2 leftalign"> </th>
@@ -279,7 +308,7 @@ The test number is the parameter of command <code>$13</code>. <code>ActuatorTest
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit9" id="obd-ii_monitors">OBD-II monitors</h3>
+<h3 class="sectionedit11" id="obd-ii_monitors">OBD-II monitors</h3>
 <div class="level3">
 <p>
 The code contains a complete set of OBD-II monitors driven from a table, <code>ObdMonitorTable</code> at $E939: ten records of 14 bytes. Each record holds the monitor routine, its status byte in RAM, a scheduling mask, the fault descriptor it reports and three calibration pointers for its enable conditions. <code>ObdMonitorScheduler</code> ($E9C5) walks the table, checks the enable conditions and calls each monitor whose status byte allows it. <code>ObdMonitorInit</code> ($E8EA) prepares the status bytes; it is called (from <code>StoreMAPVoltsAndCalcMAPValue</code>). [code]
@@ -287,7 +316,7 @@ The code contains a complete set of OBD-II monitors driven from a table, <code>O
 <p>
 <strong>Nothing calls <code>ObdMonitorScheduler</code> in B4CC.</strong> There is no JSR, JMP or pointer to $E9C5 anywhere in the ROM, so in 5269718 and 5007033 none of these monitors runs, although most of their fault descriptors are enabled. [code] The factory code bases B559, B4F3 and B4C2 call it from MainSubLoop on every pass, so in the factory 1995 calibrations the monitors do run; see <a class="wikilink1" data-wiki-id="fcc_calibration" href="fcc_calibration.html#b559_compared_with_b4cc" title="fcc_calibration">code_bases.md</a>. [code] The one exception is the O2 heater test, which runs from the key-off sequence; its result is stored but never processed into a code. This is the main piece of work for an OBD-II “Enhanced Edition”: the monitors exist, they only need to be scheduled, checked against the calibration and tested.
 </p>
-<div class="table sectionedit10"><table class="inline">
+<div class="table sectionedit12"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> # </th><th class="col1"> Routine </th><th class="col2"> Address </th><th class="col3"> Monitor </th><th class="col4"> Fault </th><th class="col5"> Status byte </th>
@@ -347,7 +376,7 @@ Each monitor's status byte uses the same bits: 7 enabled this trip, 6 completed,
 </div>
 <h4 id="the_monitors">The monitors</h4>
 <div class="level4">
-<div class="table sectionedit11"><table class="inline">
+<div class="table sectionedit13"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Monitor </th><th class="col1"> Runs when </th><th class="col2"> Method </th><th class="col3"> Verdict </th>
@@ -391,7 +420,7 @@ The variables of each monitor are named in the <a class="urlextern" href="https:
 The images with monitors also keep the mileage. Every 65,536 pulses of the speed sensor (8.192 miles) <code>OdometerInitAndEmrCheck_MM</code> writes the next number into a ring of eight words in the internal EEPROM, <code>$B600</code>-<code>$B60F</code>; the newest is the highest one whose predecessor is one lower. Read it with DRB command <code>$15 $B6 $00</code> … <code>$0F</code>; number x 8.192 = miles, x 13.18 = kilometres. At 7,324, 10,071 and 14,648 (60,000, 82,500 and 120,000 miles) the emission maintenance reminder is set. A blank or damaged ring stores code 62. 5269718 and 5007033 do not count. [code, sim]
 </p>
 </div>
-<h3 class="sectionedit12" id="iso_9141_sae_j1979_generic_obd-ii">ISO 9141 / SAE J1979 (generic OBD-II)</h3>
+<h3 class="sectionedit14" id="iso_9141_sae_j1979_generic_obd-ii">ISO 9141 / SAE J1979 (generic OBD-II)</h3>
 <div class="level3">
 <p>
 <code>HanldeISODiagnosticComs</code> ($1ABA) is a state machine of 20 steps (<code>DiagnosticRoutineTable</code>). At the start of a session it sets the SCI to 10.4 kbaud, forces OC4 (PA4) high and sends <code>$55</code>, the ISO 9141-2 sync byte. Requests are collected in a buffer at <code>$048E</code>. [code]
@@ -402,7 +431,7 @@ Start of a session (checked in the <a class="wikilink1" data-wiki-id="fcc_findin
 <p>
 <code>IsoValidateRequest</code> ($1E18) accepts a request only with the J1979 header <code>$68 $6A $Fx</code>, a correct sum checksum and the right length for the service. <code>IsoBuildResponse</code> ($1EEB) answers with the header <code>$48 $6B $40</code>. [code]
 </p>
-<div class="table sectionedit13"><table class="inline">
+<div class="table sectionedit15"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Service </th><th class="col1"> Function </th><th class="col2"> Conditions </th>
@@ -427,7 +456,7 @@ Start of a session (checked in the <a class="wikilink1" data-wiki-id="fcc_findin
 <p>
 Service <code>$01</code> PIDs (handlers <code>ObdPid…</code>):
 </p>
-<div class="table sectionedit14"><table class="inline">
+<div class="table sectionedit16"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> PID </th><th class="col1"> Value </th><th class="col2"> Source </th>
@@ -489,20 +518,20 @@ Service <code>$02</code> (freeze frame) supports PIDs <code>$00</code>, <code>$0
 The calibration declares which monitors PID <code>$01</code> reports as supported: <code>$B81F</code> = <code>$07</code> (misfire, fuel system, components) and <code>$B820</code> = <code>$61</code> (catalyst, O2 sensor, O2 heater) in 5269718; <code>$00</code> and <code>$E1</code> (adds EGR) in 5007033. In B4CC the monitors themselves are dormant (see above), so a scan tool would never see them complete. [code]
 </p>
 </div>
-<h3 class="sectionedit15" id="lamps">Lamps</h3>
+<h3 class="sectionedit17" id="lamps">Lamps</h3>
 <div class="level3">
 <p>
 The check-engine lamp (pin 36) and the charge indicator lamp (pin 37) are controlled through bits 6 and 4 of <code>$00EE</code> (<code>OutputBits2</code>, called <code>StartupSwitchMirror2</code> in the original disassembly). Flash codes are blinked by toggling bit 6, so bit 6 is the check-engine lamp. [inferred] Bit 4 is set from <code>$0070</code> bit 7, which only charging-system faults set (flag bit 5), so bit 4 is most likely the charge lamp. [inferred] <code>$00EE</code> is sent to the I/O companion chip in the register frame with header <code>$50</code>; see <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html#companion_chip_link_and_ccd_bus" title="fcc_sci">ccd_and_link.md</a>.
 </p>
 </div>
-<h3 class="sectionedit16" id="related_sbec3_research_different_controller">Related SBEC3 research (different controller)</h3>
+<h3 class="sectionedit18" id="related_sbec3_research_different_controller">Related SBEC3 research (different controller)</h3>
 <div class="level3">
 <p>
 <a class="urlextern" href="https://github.com/DDex89/neon-sbec3-firmware/blob/e7c7329f2c03d9ffae708ece49685af59bead037/docs/en/sci-obd-128k.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-sbec3-firmware/blob/e7c7329f2c03d9ffae708ece49685af59bead037/docs/en/sci-obd-128k.md">1996/1997 SBEC3 SCI/PIT audit</a> documents a conditional Scratch0 conflict in stock 68HC16 ROMs 04887050 and 05293013AC. It is not evidence of the same issue in 68HC11 FCC: different SCI/DRB implementation and memory map. No FCC code or labels changed on this basis.
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit17" id="obd-ii_monitorswhat_they_need_and_what_stops_them">OBD-II monitors: what they need and what stops them</h2>
+<h2 class="sectionedit19" id="obd-ii_monitorswhat_they_need_and_what_stops_them">OBD-II monitors: what they need and what stops them</h2>
 <div class="level2">
 <p>
 Generated by <code>python3 tools/gen_monitor_docs.py</code> from the condition lists of the images; do not edit by hand. Which methods the monitors use is described in <a class="wikilink1" data-wiki-id="fcc_sci" href="fcc_sci.html#the_monitors" title="fcc_sci">diagnostics.md</a>. The monitors belong to the 15 factory images (B559, B4F3, B4C2); in 5269718 and 5007033 nothing calls them.
@@ -522,12 +551,12 @@ What the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.htm
 Misfire is not modelled, and nothing was checked on a car. [code, sim]
 </p>
 </div>
-<h3 class="sectionedit18" id="which_image_runs_which_monitor">Which image runs which monitor</h3>
+<h3 class="sectionedit20" id="which_image_runs_which_monitor">Which image runs which monitor</h3>
 <div class="level3">
 <p>
 A monitor runs only when its fault descriptor is enabled (byte 3, bit 7); <code>ObdMonitorInit</code> copies that bit into the status byte. So a monitor can be switched on or off in the calibration.
 </p>
-<div class="table sectionedit19"><table class="inline">
+<div class="table sectionedit21"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Images </th><th class="col1"> Monitors that run </th>
@@ -547,7 +576,7 @@ A monitor runs only when its fault descriptor is enabled (byte 3, bit 7); <code>
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit20" id="drive_cycle">Drive cycle</h3>
+<h3 class="sectionedit22" id="drive_cycle">Drive cycle</h3>
 <div class="level3">
 <p>
 The order in which one trip can finish everything according to the condition lists; warm engine, tank not nearly empty. Not driven as one trip in the simulator or on a car:
@@ -562,7 +591,7 @@ The order in which one trip can finish everything according to the condition lis
 <li class="level1"><div class="li"> <strong>O2 heaters:</strong> switch the ignition off. The controller stays on for up to 5 minutes and tests them by itself. The battery must have 10.1 V, the engine must have run for 5 minutes.</div>
 </li>
 </ol>
-<div class="table sectionedit21"><table class="inline">
+<div class="table sectionedit23"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Image </th><th class="col1"> EGR: rpm </th><th class="col2"> EGR: MAP, kPa </th><th class="col3"> EGR: speed from, km/h </th><th class="col4"> Catalyst: rpm </th><th class="col5"> Catalyst: MAP, kPa </th><th class="col6"> O2 response: idle rpm </th><th class="col7"> Gear at idle </th><th class="col8"> Speed before, km/h </th>
@@ -591,7 +620,7 @@ The order in which one trip can finish everything according to the condition lis
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit22" id="what_stops_a_monitor">What stops a monitor</h3>
+<h3 class="sectionedit24" id="what_stops_a_monitor">What stops a monitor</h3>
 <div class="level3">
 <p>
 <strong>Lamp on for:</strong> with the check-engine lamp on, the monitor is switched off for the trip when one of these faults is stored. <strong>Waits while:</strong> the monitor does not start or breaks off, but tries again on the same trip. <strong>Lower rank:</strong> it runs, but a failure is not counted while the condition holds.
@@ -599,7 +628,7 @@ The order in which one trip can finish everything according to the condition lis
 <p>
 So one stored fault silences others: with P0401 the mixture monitors stay off, with a coolant sensor code almost all. After a repair the lamp fault has to be cleared, or the rest will never be tested.
 </p>
-<div class="table sectionedit23"><table class="inline">
+<div class="table sectionedit25"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Monitor </th><th class="col1"> Code </th><th class="col2"> Lamp on for </th><th class="col3"> Waits while </th><th class="col4"> Lower rank </th>
@@ -655,27 +684,27 @@ Differences:
 </ul>
 <hr/>
 </div>
-<h2 class="sectionedit24" id="companion_chip_link_and_ccd_bus">Companion chip link and CCD bus</h2>
+<h2 class="sectionedit26" id="companion_chip_link_and_ccd_bus">Companion chip link and CCD bus</h2>
 <div class="level2">
 <p>
 Besides the SPI output driver, the HC11 talks over SPI to an <strong>I/O companion chip</strong>. That chip handles the CCD bus to the instrument cluster and body modules, drives the idle air stepper, the lamps and the TCC solenoid, and returns the switch inputs. The chip itself is not identified; all of this is reconstructed from the HC11 side. Confidence: <strong>[code]</strong> = follows directly from the code, <strong>[inferred]</strong> = likely.
 </p>
 </div>
-<h3 class="sectionedit25" id="timing">Timing</h3>
+<h3 class="sectionedit27" id="timing">Timing</h3>
 <div class="level3">
 <p>
 The link runs at the end of the periodic TOC1 interrupt (about every 1.9 ms): <code>Isr_TOC1_Periodic</code> → alternator control → DRB fast-logging byte → <code>AisDriveRoutine</code>, which makes at most one AIS step and exchanges <strong>one frame</strong>, then returns from the interrupt. A long frame is skipped in favour of the 1-byte frame if a crank event is pending (TFLG1 IC1F), so the link never delays crank processing. [code]
 </p>
 </div>
-<h3 class="sectionedit26" id="byte_handshake">Byte handshake</h3>
+<h3 class="sectionedit28" id="byte_handshake">Byte handshake</h3>
 <div class="level3">
 <p>
 Each byte waits until <code>$0400</code> bit 3 is clear (chip ready, up to 10 tries), is written to SPDR, clocked with a pulse on <code>$0402</code> bit 3, and the byte shifted back is read from SPDR. PD5 is low for the whole frame. [code]
 </p>
 </div>
-<h3 class="sectionedit27" id="header_byte">Header byte</h3>
+<h3 class="sectionedit29" id="header_byte">Header byte</h3>
 <div class="level3">
-<div class="table sectionedit28"><table class="inline">
+<div class="table sectionedit30"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Bits </th><th class="col1"> Meaning </th>
@@ -695,9 +724,9 @@ Each byte waits until <code>$0400</code> bit 3 is clear (chip ready, up to 10 tr
 The reply header is checked the same way: its bits 2-0 must be the complement of bits 5-3. Bits 7-6 of the reply go to <code>LinkStatusFlags</code> bits 2-3. [code]
 </p>
 </div>
-<h3 class="sectionedit29" id="frame_types">Frame types</h3>
+<h3 class="sectionedit31" id="frame_types">Frame types</h3>
 <div class="level3">
-<div class="table sectionedit30"><table class="inline">
+<div class="table sectionedit32"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Frame </th><th class="col1"> Sent when </th><th class="col2"> Bytes out </th><th class="col3"> Bytes back </th>
@@ -725,7 +754,7 @@ The check byte is the complement of the sum of the bytes before it; the reply is
 <p>
 <code>LinkRegisterUpdate</code> cycles the header through <code>$50</code>, <code>$58</code> and <code>$48</code>. The data sent with each header and the use of each reply:
 </p>
-<div class="table sectionedit31"><table class="inline">
+<div class="table sectionedit33"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Header </th><th class="col1"> Data sent </th><th class="col2"> Reply used as </th>
@@ -745,12 +774,12 @@ The check byte is the complement of the sum of the bytes before it; the reply is
 A reply is decoded against <code>LinkRegLastAddress</code>, the header of the frame before, so the chip answers one frame late (a pipelined SPI read). Which header means “write” and which register is read is therefore not certain; the table shows how the code pairs them. [code]
 </p>
 </div>
-<h3 class="sectionedit32" id="ccd_messages_sent">CCD messages sent</h3>
+<h3 class="sectionedit34" id="ccd_messages_sent">CCD messages sent</h3>
 <div class="level3">
 <p>
 <code>PrepareCCDDataForXmit_MM_1</code> walks a 128-slot schedule (<code>CCDDataStream_1</code>, index <code>CcdTxSlot</code>). Each slot routine returns the message ID and two data bytes; the first message after start is <code>$E0</code> with zero data. [code]
 </p>
-<div class="table sectionedit33"><table class="inline">
+<div class="table sectionedit35"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> ID </th><th class="col1"> Slots of 128 </th><th class="col2"> Routine </th><th class="col3"> Data byte 1 </th><th class="col4"> Data byte 2 </th>
@@ -791,12 +820,12 @@ A reply is decoded against <code>LinkRegLastAddress</code>, the header of the fr
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit34" id="ccd_messages_received">CCD messages received</h3>
+<h3 class="sectionedit36" id="ccd_messages_received">CCD messages received</h3>
 <div class="level3">
 <p>
 <code>PrepareCCDDataForXmit_MM_2</code> calls a handler by the <strong>low nibble</strong> of the received ID (<code>CCDDataStream_2[CcdRxId &amp; $0F]</code>). [code]
 </p>
-<div class="table sectionedit35"><table class="inline">
+<div class="table sectionedit37"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> ID low nibble </th><th class="col1"> Handler </th><th class="col2"> Action </th>
@@ -860,7 +889,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_sci.txt</bdi> · Last modified: <time datetime="2026-12-24T22:04:52+0000">2026/12/24 22:04</time> (external edit)</li>
+<li><bdi>fcc_sci.txt</bdi> · Last modified: <time datetime="2026-12-28T01:27:33+0000">2026/12/28 01:27</time> (external edit)</li>
 </ul>
 </footer>
 </div>

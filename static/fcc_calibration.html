@@ -446,39 +446,42 @@ pulse = base x (1 + throttle enrichment / 256) x slow factors x MAPFAC + transie
 <td class="col0"> Mixture at an operating point, warm </td><td class="col1"> <code>PRTTBL</code> <code>$BEC9</code> 17 x 17, rpm x MAP </td><td class="col2"> 128 = factor 1.0; one count is 0.3 to 0.8 %. In closed loop the trims hide a change: look at <code>Counter_O2SensorFeedbackCount_Signed</code> and the adaptive cells </td>
 </tr>
 <tr class="row2">
-<td class="col0"> Everything richer or leaner, other injectors </td><td class="col1"> <code>DFPART</code> <code>$BEB8</code>, fine step with all of <code>PRTTBL</code> </td><td class="col2"> <code>DFPART</code> is only 10, one count is 10 %. For other injectors also <code>STRTFL</code> (goes with the square: x 0.9 gives x 0.81), <code>BATOFF</code>, <code>PWMIN</code>, the transient curves <code>AESLOP</code>, <code>POSSLP</code>, <code>AISPL2</code> </td>
+<td class="col0"> … from a drive instead of by hand </td><td class="col1"> the same, and <code>WOTENR</code> </td><td class="col2"> <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#fuel_map_from_a_drivelog_evaluate_correct" title="fcc_editing">Recording and evaluation</a> with or without a wideband sensor </td>
 </tr>
 <tr class="row3">
-<td class="col0"> Injector dead time </td><td class="col1"> <code>BATOFF</code> <code>$BEA5</code> over battery voltage </td><td class="col2"> 16 us per count </td>
+<td class="col0"> Everything richer or leaner, other injectors </td><td class="col1"> <code>DFPART</code> <code>$BEB8</code>, fine step with all of <code>PRTTBL</code> </td><td class="col2"> <code>DFPART</code> is only 10, one count is 10 %. For other injectors also <code>STRTFL</code> (goes with the square: x 0.9 gives x 0.81), <code>BATOFF</code>, <code>PWMIN</code>, the transient curves <code>AESLOP</code>, <code>POSSLP</code>, <code>AISPL2</code> </td>
 </tr>
 <tr class="row4">
-<td class="col0"> Part-throttle enrichment </td><td class="col1"> <code>PTEADJ</code> <code>$BFED</code>, starts where MAP crosses <code>RPMMAP</code> <code>$C091</code>; pace <code>PTENRP</code>, <code>PTENRN</code>, <code>PTENRD</code> </td><td class="col2"> 1 + value / 256. Leaves closed loop </td>
+<td class="col0"> Injector dead time </td><td class="col1"> <code>BATOFF</code> <code>$BEA5</code> over battery voltage </td><td class="col2"> 16 us per count </td>
 </tr>
 <tr class="row5">
-<td class="col0"> Full throttle </td><td class="col1"> <code>WOTENR</code> <code>$C0CA</code>, recognised above <code>DLTPRP</code> <code>$C0A9</code> </td><td class="col2"> Same scale </td>
+<td class="col0"> Part-throttle enrichment </td><td class="col1"> <code>PTEADJ</code> <code>$BFED</code>, starts where MAP crosses <code>RPMMAP</code> <code>$C091</code>; pace <code>PTENRP</code>, <code>PTENRN</code>, <code>PTENRD</code> </td><td class="col2"> 1 + value / 256. Leaves closed loop </td>
 </tr>
 <tr class="row6">
-<td class="col0"> Cranking </td><td class="col1"> <code>STRTFL</code> <code>$BDBC</code> over coolant, <code>EPPMUL</code> <code>$BE41</code> over the events counted, <code>STFLOI</code> / <code>STFLID</code> over rpm, <code>STFBAR</code>, <code>STFTMP</code> </td><td class="col2"> <code>UNLOAD</code> <code>$C0B4</code>: throttle position that clears a flooded engine </td>
+<td class="col0"> Full throttle </td><td class="col1"> <code>WOTENR</code> <code>$C0CA</code>, recognised above <code>DLTPRP</code> <code>$C0A9</code> </td><td class="col2"> Same scale </td>
 </tr>
 <tr class="row7">
-<td class="col0"> Change from start to running </td><td class="col1"> <code>SFDCAY</code> <code>$BE96</code> </td><td class="col2 leftalign"> </td>
+<td class="col0"> Cranking </td><td class="col1"> <code>STRTFL</code> <code>$BDBC</code> over coolant, <code>EPPMUL</code> <code>$BE41</code> over the events counted, <code>STFLOI</code> / <code>STFLID</code> over rpm, <code>STFBAR</code>, <code>STFTMP</code> </td><td class="col2"> <code>UNLOAD</code> <code>$C0B4</code>: throttle position that clears a flooded engine </td>
 </tr>
 <tr class="row8">
-<td class="col0"> Cold engine </td><td class="col1"> <code>CLDLDI</code> <code>$C220</code> idle, <code>CLDLDP</code> <code>$C1C3</code> off idle (coolant x MAP); <code>CURV3D</code> <code>$C166</code> (coolant x time since start) </td><td class="col2"> <code>CLDLDx</code> stays as long as the engine is cold, <code>CURV3D</code> fades with time </td>
+<td class="col0"> Change from start to running </td><td class="col1"> <code>SFDCAY</code> <code>$BE96</code> </td><td class="col2 leftalign"> </td>
 </tr>
 <tr class="row9">
-<td class="col0"> Air temperature, altitude </td><td class="col1"> <code>AIRTMP</code> x <code>AIRMAP</code> x <code>AIRRPM</code>; <code>BARENR</code> x <code>BARMAP</code> x <code>BARRPM</code>, <code>BAROCP</code> </td><td class="col2 leftalign"> </td>
+<td class="col0"> Cold engine </td><td class="col1"> <code>CLDLDI</code> <code>$C220</code> idle, <code>CLDLDP</code> <code>$C1C3</code> off idle (coolant x MAP); <code>CURV3D</code> <code>$C166</code> (coolant x time since start) </td><td class="col2"> <code>CLDLDx</code> stays as long as the engine is cold, <code>CURV3D</code> fades with time </td>
 </tr>
 <tr class="row10">
-<td class="col0"> Opening the throttle </td><td class="col1"> <code>AESLOP</code> <code>$C307</code> over MAP rise, <code>POSSLP</code> <code>$C2F5</code> over throttle rise; triggers <code>MAPTRG</code>, <code>POSTRG</code>; duration <code>LC33D</code>, <code>LC348</code>; extra pulse between the cylinder events <code>LC3C7</code> </td><td class="col2"> Both over coolant temperature </td>
+<td class="col0"> Air temperature, altitude </td><td class="col1"> <code>AIRTMP</code> x <code>AIRMAP</code> x <code>AIRRPM</code>; <code>BARENR</code> x <code>BARMAP</code> x <code>BARRPM</code>, <code>BAROCP</code> </td><td class="col2 leftalign"> </td>
 </tr>
 <tr class="row11">
-<td class="col0"> Closing the throttle </td><td class="col1"> <code>LOTTHR</code>, <code>DECEL</code> with <code>LOTTRG</code>, <code>DECTRG</code>; fuel cut <code>DCLRPH</code> / <code>DCLRPL</code> / <code>DCLMCT</code> (idle switch) and <code>DFRPM2</code>, <code>DFS20M</code>, <code>DFSMPH</code> (moving) </td><td class="col2 leftalign"> </td>
+<td class="col0"> Opening the throttle </td><td class="col1"> <code>AESLOP</code> <code>$C307</code> over MAP rise, <code>POSSLP</code> <code>$C2F5</code> over throttle rise; triggers <code>MAPTRG</code>, <code>POSTRG</code>; duration <code>LC33D</code>, <code>LC348</code>; extra pulse between the cylinder events <code>LC3C7</code> </td><td class="col2"> Both over coolant temperature </td>
 </tr>
 <tr class="row12">
-<td class="col0"> Idle valve moves </td><td class="col1"> <code>POSTIG</code>, <code>AISPL2</code>, <code>LC43A</code>, <code>AISNLC</code> </td><td class="col2"> <code>AISNLC</code> is the decay of the extra fuel, not a lean-out </td>
+<td class="col0"> Closing the throttle </td><td class="col1"> <code>LOTTHR</code>, <code>DECEL</code> with <code>LOTTRG</code>, <code>DECTRG</code>; fuel cut <code>DCLRPH</code> / <code>DCLRPL</code> / <code>DCLMCT</code> (idle switch) and <code>DFRPM2</code>, <code>DFS20M</code>, <code>DFSMPH</code> (moving) </td><td class="col2 leftalign"> </td>
 </tr>
 <tr class="row13">
+<td class="col0"> Idle valve moves </td><td class="col1"> <code>POSTIG</code>, <code>AISPL2</code>, <code>LC43A</code>, <code>AISNLC</code> </td><td class="col2"> <code>AISNLC</code> is the decay of the extra fuel, not a lean-out </td>
+</tr>
+<tr class="row14">
 <td class="col0"> Fuel against knock </td><td class="col1"> <code>KNNRCH</code> <code>$C51F</code>, limit <code>MAXKNR</code> </td><td class="col2"> off in 5007033 </td>
 </tr>
 </table></div>
@@ -1030,7 +1033,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_calibration.txt</bdi> · Last modified: <time datetime="2026-12-24T09:16:04+0000">2026/12/24 09:16</time> (external edit)</li>
+<li><bdi>fcc_calibration.txt</bdi> · Last modified: <time datetime="2026-12-28T01:27:33+0000">2026/12/28 01:27</time> (external edit)</li>
 </ul>
 </footer>
 </div>
