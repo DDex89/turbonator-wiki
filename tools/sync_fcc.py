@@ -42,7 +42,7 @@ PAGES = {
         ["docs/en/engine_control.md"]),
     "fcc_findings": (4, "'95 Neon FCC: errors and surprises of the original firmware",
         "What was found while the original programs were taken apart and run in a simulator: things to know before you tune, swap or emulate this controller. Then two builds: one with the errors corrected, one that also computes faster, and the options on top of them, new functions that can be removed one by one.",
-        ["docs/en/stock_findings.md", "enhanced/oem-bugfix/README.md", "enhanced/oem-fast/README.md", OPTIONS, "docs/en/bench_test.md", "docs/en/emulation_results.md"]),
+        ["docs/en/stock_findings.md", "enhanced/oem-bugfix/README.md", "enhanced/oem-fast/README.md", OPTIONS, "docs/en/all_options.md", "docs/en/bench_test.md", "docs/en/emulation_results.md"]),
 }
 IMAGES = {"crank_cam_scope_owner.jpg": "fcc_crank_cam_scope_owner.jpg", "crank_cam_reference_capture.jpg": "fcc_crank_cam_reference_capture.jpg",
           "crank_cam_sequence_chart.jpg": "fcc_crank_cam_sequence_chart.jpg"}

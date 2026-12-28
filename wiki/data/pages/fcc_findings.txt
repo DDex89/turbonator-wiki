@@ -19,6 +19,7 @@ This page is built from the documentation of [[https://github.com/DDex89/neon-fc
   * [[#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16 option: spark and knock retard above 104.6 kPa]]
   * [[#trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor|TRIM16 option: mixture under boost corrected by the wideband sensor]]
   * [[#rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa|RISE16 option: extra fuel while the pressure rises above 104.6 kPa]]
+  * [[#all_options_in_one_image|All options in one image]]
   * [[#test_with_a_real_controller|Test with a real controller]]
   * [[#results_of_the_original_firmware_in_the_simulator|Results of the original firmware in the simulator]]
 
@@ -610,7 +611,7 @@ The sensor is the original MAP sensor of the Neon, the one that is left over whe
 | Driving | The value follows by one count (0.41 kPa, about 35 m of altitude) every 32 passes, 0.4 to 0.9 s, and only for a difference of more than one count. So it stands still at a constant altitude |
 | Sensor missing, line open or shorted, or both sensors differ | After 255 passes, 2.7 s at key-on, the sensor is given up: code 14 / P0106, and the original method works as without the option, with the barometric rule of FUEL16 if that is there. Until then the last value stays. A short drop-out does nothing |
 | Repaired | Used again from the next key-on on which both sensors agree |
-| MAP sensor broken | Its own code as before (P0107, P0108). Below 53.3 kPa (''BAROLO'') or above 4.9 V there is nothing to compare with; the sensor outside goes on, unless it was the wrong one the last time. The same holds for the moment after the engine has stalled, while the manifold is still empty |
+| MAP sensor broken | Its own code as before (P0107, P0108). Below 53.3 kPa (''BAROLO'') or above 4.9 V there is nothing to compare with; the sensor outside goes on, unless it was the wrong one the last time. The same holds for the moment after the engine has stalled, while the manifold is still empty; and as long as the reading of the MAP sensor rises, a difference does not count |
 
 The difference is not only the mountain road. At full throttle the original takes everything that is lost in air filter, pipes and throttle for altitude: with 9 kPa of loss it reads 88 instead of 94 kPa, and the mixture gets about 3 % richer than its tables say. With the sensor that does not happen. **An engine that was calibrated without the option can therefore run up to that much leaner at full throttle without boost.** Look at it after fitting the sensor.
 
@@ -660,10 +661,11 @@ In RAM: ''$33'' pressure outside in counts of 105/256 kPa, ''$016F'' the reading
 
 ^ Check ^ Result ^
 | New machine code in the 68HC11 core against a model, every reading of both sensors in every state, and random calibrations; switched off against the image below; all 17 images ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/baro16-option/baro16_check.c|baro16_check.c]]) | 7.6 million inputs per image, with and without MAP16 below, 0 differences |
-| Does this check notice errors? 37 deliberately broken images per part number | all noticed |
+| Does this check notice errors? 41 deliberately broken images per part number | all noticed |
 | 2000 m up at 160 kPa in ten minutes, down again with closed throttle in six; the whole controller, five images from all code bases, as everything below | largest error 0.7 kPa; without the option 22 kPa |
 | Key-on at 107, 95, 80 and 62 kPa | right within 0.4 kPa after one second; above 104.6 kPa the byte is full, as in the original |
 | Starter at once after the ignition; engine stalled and started again at once, or after 24 s with the ignition on | value stays, no code |
+| Engine stalled with the idle valve closed, as after a lost battery: the manifold fills for five seconds | value stays, no code. Until 28 December 2026 that gave a false code P0106 |
 | Sensor missing, line open, no ground, 15 % too low, 12 % too high | code 14 / P0106 each time, the value as without the option |
 | Signal gone for one second, then for good, while driving | nothing; then given up after 3.3 to 4.4 s, value stays |
 | Repaired with the ignition off | used again, follows the next climb |
@@ -679,7 +681,7 @@ python3 enhanced/baro16-option/test_baro16.py 5007033    # one image
 
 === Cost ===
 
-297 bytes of ROM (''$2F50''-''$3078'', in the space that NOCAT frees; 294 without MAP16) and four of RAM (''$043D''-''$043F'', ''$010F''). 216 cycles, 0.11 ms, per pass of the main loop; interrupts unchanged. The fault takes the entry of the rear sensor (P0139); on a DRB tester it may carry the old name, code 14 and P0106 are right.
+321 bytes of ROM (''$2F50''-''$3090'', in the space that NOCAT frees; 318 without MAP16) and five of RAM (''$043D''-''$0440'', ''$010F''). 218 cycles, 0.11 ms, per pass of the main loop; interrupts unchanged. The fault takes the entry of the rear sensor (P0139); on a DRB tester it may carry the old name, code 14 and P0106 are right.
 
 ==== Limits ====
 
@@ -908,6 +910,7 @@ The 0.1 s of the sensor itself and the 0.15 s of the gas on its way to it are as
   * **Closed loop swings a little wider** than with the original sensor, see the table above. It is still the two-point control of the original; holding a lambda that is not 1 would be a step of its own. The mixture under boost is corrected by the [[fcc_findings#trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor|TRIM16 option]].
   * **It protects against a mixture that stays lean, not against the first moment.** Way of the gas, sensor and 0.6 s together make about 1 s until the fuel is off. A sudden loss of fuel at full boost can do damage in that time.
   * **One sensor for four cylinders.** A single clogged injector shows only as a quarter of its error.
+  * **It watches only while the MAP sensor shows more than 104.6 kPa.** If the hose of the MAP sensor comes off under boost, it shows the pressure outside, and a lean mixture is not cut then: at 160 kPa lambda 1.23 to 1.42 in the simulator, and a spark 11 to 14 degrees too early ([[fcc_findings#what_the_check_has_found|found with all options together]]).
   * **The rev limiter** cuts fuel too, and the sensor sees air. Under boost longer than 0.6 s at the limiter leaves the fuel off until the pressure is down.
 
 ==== Remove ====
@@ -1000,6 +1003,7 @@ The simulated engine has no knock of its own. In the check with the knock limit 
   * **The knock sensor under boost is unknown.** Whether its signal still stands out from the noise can only be seen on the engine.
   * **Learned knock retard**: the factory images learn a further retard from repeated knock (''ARMAP'' + ''ARRPM'', up to 7 degrees) and forget it slowly. That goes on under boost with the values of the original.
   * **Moment of the spark**: with the option within 1.5 degrees of the calculated angle, on average, up to 6000 rpm.
+  * **Without a coolant sensor** the original takes the engine for cold, and its correction goes on under boost: 3 to 5 degrees earlier, with a richer mixture and code 22.
   * **Barometric pressure, rising pressure, injectors**: see [[fcc_findings#limits|FUEL16]] and [[fcc_findings#rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa|RISE16]].
 
 ==== Remove ====
@@ -1199,6 +1203,78 @@ In the last check two cases of the diagnosis came out differently at the first a
 ==== Remove ====
 
 ''%%python3 tools/remove_option.py rise16%%'', then commit. The options below stay as they are ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). In a controller: ''RISE16SW'' = 0, or the chip from before.
+
+----
+
+===== All options in one image =====
+
+28 December 2026. **Checked in the simulator only, not on a controller and not in a car.** Every [[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|option]] has its own checks against the image below it. This page is about all of them together: how to build that image, what has to be calibrated for it, and whether they get along.
+
+==== Build ====
+
+The builder of BARO16 puts everything else underneath by itself:
+
+<code>
+python3 enhanced/baro16-option/build_baro16_option.py 5007033 --sensor 0.5=0,4.5=250      # two points of the data sheet of your MAP sensor: volts = kPa absolute
+</code>
+
+The order does not matter. Putting the options on one after the other with ''%%--on%%'' gives the same image byte for byte, for all 17 part numbers.
+
+The fuel cut stays at 111.6 kPa until ''%%--cut%%'' raises it. That is on purpose: the values for boost are starting values that no engine has seen.
+
+==== What it needs ====
+
+^ Part ^ Where ^
+| MAP sensor for the boost that you want | Instead of the original one, its line goes into the image with ''%%--sensor%%'': [[fcc_findings#map16_optionthe_full_pressure_in_16_bits_with_a_way_back|MAP16]] |
+| Wideband sensor with controller, LC-1 or LC-2 | Pin 8 instead of the upstream sensor: [[fcc_findings#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16]] |
+| Original MAP sensor for the pressure outside | Pin 7 instead of the rear sensor: [[fcc_findings#baro16_optiona_sensor_for_the_pressure_of_the_air_outside_on_pin_7|BARO16]] |
+| Larger injectors | More than a little boost needs them. ''DFPART'' alone is not enough, see below |
+
+**Larger injectors.** For twice the flow the calibration of the test car has ''DFPART'' halved, ''STRTFL'' times 0.71 (it is squared), and ''AESLOP'', ''POSSLP'' and ''AISPL2'' halved. With ''DFPART'' alone the simulated engine drowns while cranking and does not start. With all of them it starts and idles as before. ''BATOFF'', the dead time, comes from the data sheet of the injectors. See the [[fcc_calibration#fuel|calibration guide]].
+
+==== What was checked ====
+
+[[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/test_all_options.py|emulator/test_all_options.py]], one image of every code base (5007033, 4874159, 5269712, 5269646):
+
+^ Check ^ Result ^
+| The options one after the other in another order, all 17 images | same image, byte for byte |
+| Start at 0, 20 and 85 °C, idle | runs after 0.3 s, idle speed within 10 rpm and mixture within 0.01 of OEM Fast with the same injectors |
+| 24 minutes on the road per image, stop and go, gears 1 to 4, 38 pulls to 120 to 180 kPa, 82 to 103 kPa outside | no stall. All 565 fuel cuts of the four images have a reason: closed throttle, rev limiter, limit of the injectors. Lambda under boost 0.57 to 0.85, spark at most 26 degrees, pressure outside within 0.8 kPa |
+| Every sensor fails at 160 kPa, 15 cases | the mixture stays rich, lambda 0.92 at most, or the fuel is cut: wideband sensor after 0.6 s, camshaft sensor after 0.8 s. Right codes |
+| 11 of these at 50 kPa on the road | same codes and same mixture as OEM Fast |
+| Pressure above the limit | fuel cut at once, on again when the pressure is down |
+| Reset at 160 kPa | goes on, rich |
+| Scan tool records while driving | nothing upset |
+| Two trips | no code |
+| 4000 to 7000 rpm within 90 s, with and without boost | at most one lost crank edge, the original at most one as well |
+| Stack | 46 bytes deep, as deep as the original goes |
+
+=== Processor ===
+
+Interrupts and one pass of the main loop, 5007033; the original without boost, the image with all options under boost:
+
+^  ^ Original ^ All options ^
+| 900 rpm | 32 %, 11.5 ms | 30 %, 11.0 ms |
+| 3000 rpm, 160 kPa | 52 %, 16.5 ms | 48 %, 15.6 ms |
+| 4500 rpm, 160 kPa | 64 %, 21.7 ms | 59 %, 19.5 ms |
+| 6000 rpm, 140 kPa | 77 %, 33.6 ms | 70 %, 26.3 ms |
+| 6800 rpm, 140 kPa | 87 %, 58.0 ms | 79 %, 37.4 ms |
+
+[[fcc_findings#oem_fastsame_results_more_processor_time|OEM Fast]] has won more time than all options together use.
+
+==== What the check has found ====
+
+  * **A false code P0106, corrected.** When the engine stalls with the idle valve closed, for example after the battery was disconnected, the manifold needs about five seconds to fill. BARO16 took the difference to the pressure outside for a broken sensor after 2.7 s. Now nothing counts while the reading of the MAP sensor is still rising.
+
+  * **Open: a MAP sensor that reads too low under boost.** If its hose comes off, it shows the pressure outside, which is a normal value for full throttle. The controller then gives fuel and spark for 100 kPa. In the simulator at 130 kPa lambda becomes 0.90 to 1.04 and the spark comes 5 to 8 degrees too early, at 160 kPa 1.23 to 1.42 and 11 to 14 degrees. No code, and **WIDE16 does not cut the fuel**: it only watches above 104.6 kPa, and the controller does not know that it is there. So: short hose, clamps on both ends, a gauge of its own. The lambda of the wideband sensor would show it; whether WIDE16 should watch at full throttle too is still to be decided.
+
+  * **Without a coolant sensor the spark is 3 to 5 degrees earlier under boost.** The original then takes the engine for cold, and that correction goes on above 104.6 kPa. The mixture gets richer at the same time, knock retard still works, code 22 is stored.
+
+  * **Lost crank edges at exactly 6000 rpm are no error of an option.** A simulated speed that never moves can stay in step with the 2 ms interrupt; then several edges per second are lost, in one image and not in the next. With a speed that rises slowly every image, the original too, loses none or one or two in 90 seconds.
+
+==== Limits ====
+
+The simulated engine has no turbocharger: the pressure during a pull is given, engine and car do the rest. It has a perfect mixture in every cylinder and does not knock. What the simulator can and cannot show is described [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md#what-is-certain-and-what-is-assumed|there]].
 
 ----
 
