@@ -81,7 +81,7 @@ These are limits of the //program//, not of the engine. TunerPro lets you enter 
 | Analog output of a wideband controller on pin 7, any program, also the original | ''%%--wide 0=0.5,5=1.523%%'' (volts=lambda, here Innovate). The original takes this voltage for the downstream sensor and stores code 21 (P0138, P0139). Only its tests of the catalyst and of the secondary air look at this input, fuel and spark do not. With the [[fcc_findings#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out|NOCAT option]] there is no code; not possible with the [[fcc_findings#baro16_optiona_sensor_for_the_pressure_of_the_air_outside_on_pin_7|BARO16 option]], whose sensor is on this pin | 3 to 6, with ''%%--fast%%'' about 30 |
 | None | nothing. Closed loop alone is used: there the original sensor holds lambda 1 and the trims show the error. No correction for full throttle | 3 to 6, with ''%%--fast%%'' about 30 |
 
-The slow way is command ''$15'', one address per question: the controller handles one byte per pass of its main loop, that is 28 addresses a second at 900 rpm and 17 at 6000. ''%%--fast%%'' is command ''$12'' with 62500 baud, see [[fcc_sci#fast_reading|diagnostics]]. It reads only page 0 of the RAM and the addresses of two lists in the ROM; the lambda of WIDE16 is in neither, so there the slow way is needed. It is enough, also for full throttle.
+The slow way is command ''$15'', one address per question: the controller handles one byte per pass of its main loop, that is 28 addresses a second at 900 rpm and 17 at 6000. The scanner adds to that: a real V2 on the SBEC3 took about 110 ms per address (26 December 2026), which would be 9 addresses and about 2 lines a second here. The evaluation was repeated at that speed and still works, see below. ''%%--fast%%'' is command ''$12'' with 62500 baud, see [[fcc_sci#fast_reading|diagnostics]]. It reads only page 0 of the RAM and the addresses of two lists in the ROM; the lambda of WIDE16 is in neither, so there the slow way is needed. It is enough, also for full throttle.
 
 ==== Before the drive ====
 
@@ -93,11 +93,11 @@ The slow way is command ''$15'', one address per question: the controller handle
 ==== Recording ====
 
 <code>
-python3 tools/fcc_log.py record --port COM5 --set-sci A --image my.bin --csv drive1.csv
-python3 tools/fcc_log.py record --port COM5 --set-sci A --image my.bin --csv drive1.csv --fast --wide 0=0.5,5=1.523
+python3 tools/fcc_log.py record --set-sci A --image my.bin --csv drive1.csv
+python3 tools/fcc_log.py record --set-sci A --image my.bin --csv drive1.csv --fast --wide 0=0.5,5=1.523
 </code>
 
-''%%--image%%'' is the program that is in the controller. The part number and about 14 bytes of both are compared first; with a wrong image all corrections would go to the wrong place. Ctrl+C ends the recording. ''%%--also 008F%%'' records more addresses. The file is an ordinary CSV with units in the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/fcc_log.py|head of the program]]; MegaLogViewer and spreadsheets open it.
+The scanner is found by itself; with other serial devices attached add ''%%--port COM5%%''. ''%%--image%%'' is the program that is in the controller. The part number and about 14 bytes of both are compared first; with a wrong image all corrections would go to the wrong place. Ctrl+C ends the recording. ''%%--also 008F%%'' records more addresses. The file is an ordinary CSV with units in the [[https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/fcc_log.py|head of the program]]; MegaLogViewer and spreadsheets open it.
 
 **How to drive:** many different speeds and loads, each for a few seconds, no jerking of the pedal. A cell needs 2 s of steady data, which is about 10 s of driving, because it shares every moment with three neighbours. Full throttle in a high gear from 2500 rpm on. **With a turbocharger first full throttle without boost, correct, and then boost in small steps:** the table for boost continues where ''PRTTBL'' ends, so ''PRTTBL'' has to be right first. Lift off at once when the line shows KNOCK or a lambda above 0.90 under boost.
 
@@ -117,13 +117,15 @@ How much fuel was missing, as a factor:
 
 **The wanted lambda is your decision.** The enrichment table ''WOTENR'' does not tell it: in 5007033 and most SOHC programs it adds only 2 to 4 % at 4500 rpm and above, which would be lambda 0.97, and the rest of the enrichment is hidden in ''PRTTBL''. Anybody who corrects towards 1 / ''WOTENR'' makes the engine far too lean there. The default (0.95 at 60 kPa, 0.87 from 90 to 105 kPa, 0.78 at 180 kPa) is a common start for petrol, not a value of Chrysler and not measured on a Neon.
 
+**With the [[fcc_findings#trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor|TRIM16 option]]** in the image the wanted lambda above 104.6 kPa comes from its table, unless ''%%--wanted%%'' is given; the program says when the two differ. Its correction is recorded in the column ''BoostTrim'' and counts among the trims in use. So it moves into ''FUEL16VE'', and the option starts from 0 again.
+
 Where a correction goes:
 
 ^ Pressure ^ Table ^
 | Up to 104.6 kPa | ''PRTTBL''. If closed loop already knows the cell and full throttle needs something else there, the difference goes into ''WOTENR'', which acts at full throttle only |
 | Above | ''FUEL16VE'' of the [[fcc_findings#fuel16_optionfuel_above_1046_kpa|FUEL16 option]]; without an option for boost these lines are left out |
 
-Not every line counts. Left out are: cold engine, warm-up enrichment, fuel cut, less than 20 kPa, pressure, speed, enrichment or lambda not steady for the last half second or so, no signal. The program says how many lines were left out and why. Lambda is assigned to the moment of the injection: 0.1 s + 150 / rpm earlier (''%%--delay%%'').
+Not every line counts. Left out are: cold engine, warm-up enrichment, fuel cut, less than 20 kPa, pressure, speed, enrichment or lambda not steady for the last half second or so, no signal, and lines with air in the exhaust (lambda above 1.35) or next to such a line: that is a fuel cut or a misfire. A slow scanner can miss the flag of a short cut. The program says how many lines were left out and why. Lambda is assigned to the moment of the injection: 0.1 s + 150 / rpm earlier (''%%--delay%%'').
 
 Limits per run: 10 % per cell (''%%--max-change%%''), above 104.6 kPa towards lean only half of what is wanted when that is more than 5 %. A cell without data is not touched, also when its neighbours change by 10 %; look at the page before you burn, and drive there. Then: burn, drive, log again with the **new** image, until the corrections are below 2 to 3 %. The learned trims of the controller may stay, they are part of the calculation.
 
@@ -139,9 +141,11 @@ python3 tools/fuel_fit.py --image my2.bin --onto rebuilt.bin --out my3.bin
 
 ^ Drive ^ Before ^ After one correction ^ After two ^
 | Originals 5007033, 4874159, 5269712, 5269646; sensor on pin 7, ''%%--fast%%''; 96 steady points | 10.6 to 12.0 / 21.0 to 25.0 % | 2.0 to 2.2 / 4.7 to 6.4 % | 1.5 to 1.8 / 3.6 to 3.7 % |
-| The same four, 7 minutes on the road, gears 2 to 5, slow way | 4.3 to 5.8 / 9.9 to 13.9 % | 1.5 to 2.2 / 4.6 to 7.7 % |  |
+| The same four, 7 minutes on the road, gears 2 to 5, slow way | 4.3 to 5.8 / 9.9 to 13.9 % | 1.5 to 2.3 / 4.6 to 7.1 % |  |
 | The same four without a wideband sensor, 25 steady points, slow way | 4.2 to 7.2 / 14.2 to 18.7 % | 0.8 to 1.1 / 2.1 to 2.7 % |  |
 | 5007033 and 4874159 with all options for boost and larger injectors, pulls at 102 to 190 kPa, slow way, lines above 104.6 kPa | 4.6 / 10.5 to 12.5 % | 0.9 to 1.0 / 2.1 to 2.3 % | 0.3 / 1.0 % |
+
+At 110 ms per address, the speed of the real V2, 5007033 after one correction: road 2.2 to 2.7 / 6.2 % with 37 to 39 cells instead of 49, boost 1.1 / 3.7 %, after two 0.5 / 2.8 %.
 
 The rest in closed loop is its normal swing. The tests allow 30 to 35 % per run, so that one correction is enough; with the default of 10 % it takes more. The simulator measures how good the method is, not which map your engine needs.
 
@@ -149,7 +153,7 @@ Also checked: values of a line belong to the same moment while speed rises by 50
 
 ==== Not known yet ====
 
-  * No real scanner and no real controller has seen the programs. For the V1 the fast way was written after the source of its firmware of July 2024. For the V2 the source is not public; both possible forms of its answer are understood, but which one it sends is not known. If the fast way does not start, use the slow one.
+  * No real scanner and no real controller has seen the programs. The way the port is opened and the scanner started comes from the SBEC3 project, where it works with a real V2. For the V1 the fast way was written after the source of its firmware of July 2024. For the V2 the source is not public; both possible forms of its answer are understood, but which one it sends is not known. If the fast way does not start, use the slow one.
   * The simulated engine has one smooth volumetric efficiency and a perfect sensor. A real one scatters more, so expect more rounds.
 
 ----
@@ -192,9 +196,9 @@ This is the starting point for changing the firmware: where new code, tables and
 ==== ROM ====
 
 ^ Region ^ Size ^ Contents now ^ Notes ^
-| $B4CD-$B5FF | 307 bytes | $FF after the last routine of code part 1 (''%%RescaleEngineRPM_MM%%'') | B4F3: $B4F4-$B5FF (268), B4C2: $B4C3-$B5FF (317), B559: $B55A-$B5FF (166). Counted by the checksum. The [[fcc_findings#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16 option]] uses $B55A-$B5DF. [code] |
-| $DA0C-$DFFF | 1,524 bytes | $FF between the end of the fault descriptor table area and the tables at $E000 | B559: $DA12-$DFFF (1,518). No code reference points into it; ''ldx #$DDD0'' in the cruise code is a constant (a divisor), not an address. Counted by the checksum. The [[fcc_findings#map16_optionthe_full_pressure_in_16_bits_with_a_way_back|MAP16 option]] uses $DA20-$DB17, the [[fcc_findings#fuel16_optionfuel_above_1046_kpa|FUEL16 option]] $DB20-$DCCA, the [[fcc_findings#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16 option]] $DCE0-$DE46, the [[fcc_findings#rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa|RISE16 option]] $DE50-$DF6F, the [[fcc_findings#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16 option]] $DF70-$DFCE. [code] |
-| $FDDA-$FFA2 | 457 bytes | $FF after ''%%VarRevLimit_Return%%'', before the copyright text | The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. The [[fcc_findings#oem_bugfixthe_original_with_its_proven_errors_corrected|OEM Bugfix]] uses $FDDA-$FDEB, [[fcc_findings#oem_fastsame_results_more_processor_time|OEM Fast]] $FDEC-$FEF4, Enhanced C4 other parts of the range. [code] |
+| $B4CD-$B5FF | 307 bytes | $FF after the last routine of code part 1 (''%%RescaleEngineRPM_MM%%'') | B4F3: $B4F4-$B5FF (268), B4C2: $B4C3-$B5FF (317), B559: $B55A-$B5FF (166). Counted by the checksum. The [[fcc_findings#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16 option]] uses $B55A-$B5DF. The [[fcc_findings#trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor|TRIM16 option]] uses $B5E0-$B5FD. [code] |
+| $DA0C-$DFFF | 1,524 bytes | $FF between the end of the fault descriptor table area and the tables at $E000 | B559: $DA12-$DFFF (1,518). No code reference points into it; ''ldx #$DDD0'' in the cruise code is a constant (a divisor), not an address. Counted by the checksum. The [[fcc_findings#map16_optionthe_full_pressure_in_16_bits_with_a_way_back|MAP16 option]] uses $DA20-$DB17, the [[fcc_findings#fuel16_optionfuel_above_1046_kpa|FUEL16 option]] $DB20-$DCCA, the [[fcc_findings#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16 option]] $DCE0-$DE46, the [[fcc_findings#rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa|RISE16 option]] $DE50-$DF6F, the [[fcc_findings#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16 option]] $DF70-$DFCE, the [[fcc_findings#trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor|TRIM16 option]] $DFCF-$DFFE. [code] |
+| $FDDA-$FFA2 | 457 bytes | $FF after ''%%VarRevLimit_Return%%'', before the copyright text | The same in all four code bases. $FF50 inside it is the spare byte that editors use to fix the checksum, so keep one byte for that. The [[fcc_findings#oem_bugfixthe_original_with_its_proven_errors_corrected|OEM Bugfix]] uses $FDDA-$FDEB, [[fcc_findings#oem_fastsame_results_more_processor_time|OEM Fast]] $FDEC-$FEF4, Enhanced C4 other parts of the range. The [[fcc_findings#trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor|TRIM16 option]] uses $FEF5-$FF4A and $FF51-$FFA1. [code] |
 | $2F47-$32AF, $428A-$446D, $9BF5-$9C5F | 873, 484 and 107 bytes | $FF, only in an image with the [[fcc_findings#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out|NOCAT option]] | The same addresses in all code bases. The [[fcc_findings#baro16_optiona_sensor_for_the_pressure_of_the_air_outside_on_pin_7|BARO16 option]] uses $2F50-$3078. [code] |
 | $FFC0-$FFD5 | 22 bytes | $FF between the copyright text and the vectors | [code] |
 | Never called, B4CC only | 8.5 KB in 18 pieces | Code of the OBD-II monitors and the variable rev limit, which 5007033 and 5269718 contain but never call | Largest pieces: $9881-$9FDA (1,882 bytes), $2F58-$32E0 (905), $A337-$A676 (832), $ED24-$EFA9 (646), $A0DB-$A335 (603), $428A-$449E (533), $6180-$634E (463), $6A22-$6BC2 (417), $FC3B-$FDD9 (415). In B559, B4F3 and B4C2 this code runs. Enhanced C4 uses $9881-$9989 for faster arithmetic. [code] |
@@ -206,7 +210,7 @@ Earlier versions of these annotations decoded $FEFD-$FFA2 as code because the ta
 ==== RAM ====
 
 ^ Region ^ Size ^ Use ^ Notes ^
-| $0220-$03FF | 480 bytes | No direct access in normal running | ''DrbRamBuffer'' ($021C) is the DRB RAM-program download buffer; a download may fill it up to $0437. So this RAM is free while no DRB RAM program is loaded. In B559 the buffer starts at $021E, so the free part is $0222-$03FF. The reset clears it up to $02FF. The [[fcc_findings#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16 option]] keeps lambda, the reading and its timer in $02F8-$02FE. [code] |
+| $0220-$03FF | 480 bytes | No direct access in normal running | ''DrbRamBuffer'' ($021C) is the DRB RAM-program download buffer; a download may fill it up to $0437. So this RAM is free while no DRB RAM program is loaded. In B559 the buffer starts at $021E, so the free part is $0222-$03FF. The reset clears it up to $02FF. The [[fcc_findings#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16 option]] keeps lambda, the reading and its timer in $02F8-$02FE. The [[fcc_findings#trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor|TRIM16 option]] keeps its correction and its waiting time in $02F4-$02F7. [code] |
 | $04C4-$04FF | 60 bytes | Stack | The reset code sets the stack pointer to $04FF; the deepest use seen in the [[fcc_findings#results_of_the_original_firmware_in_the_simulator|simulator]] is 46 bytes ($04D2). Not free. [code] |
 | $0464-$0467 | 4 bytes | No direct access | Cleared at reset. The [[fcc_findings#map16_optionthe_full_pressure_in_16_bits_with_a_way_back|MAP16 option]] keeps ''MapPressure16'' in $0464-$0465, the [[fcc_findings#fuel16_optionfuel_above_1046_kpa|FUEL16 option]] its factor in $0466-$0467 |
 | $01EE, $00A5 | 1 byte each | No access at all, in none of the four code bases | Cleared at reset. The [[fcc_findings#rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa|RISE16 option]] keeps its present addition in $01EE. [code] |

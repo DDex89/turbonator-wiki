@@ -17,6 +17,7 @@ This page is built from the documentation of [[https://github.com/DDex89/neon-fc
   * [[#fuel16_optionfuel_above_1046_kpa|FUEL16 option: fuel above 104.6 kPa]]
   * [[#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16 option: one wideband oxygen sensor instead of the upstream sensor]]
   * [[#spark16_optionspark_and_knock_retard_above_1046_kpa|SPARK16 option: spark and knock retard above 104.6 kPa]]
+  * [[#trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor|TRIM16 option: mixture under boost corrected by the wideband sensor]]
   * [[#rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa|RISE16 option: extra fuel while the pressure rises above 104.6 kPa]]
   * [[#test_with_a_real_controller|Test with a real controller]]
   * [[#results_of_the_original_firmware_in_the_simulator|Results of the original firmware in the simulator]]
@@ -640,7 +641,7 @@ python3 enhanced/baro16-option/build_baro16_option.py 5007033 --below fast      
 python3 enhanced/baro16-option/build_baro16_option.py --on my.bin --baro 0.2=15,4.8=115 # another sensor on pin 7: two points of its data sheet
 </code>
 
-''%%--sensor%%'' is the sensor in the manifold, ''%%--baro%%'' the one on pin 7. Without ''%%--below%%'' the highest option is WIDE16, and that image expects a wideband sensor on pin 8; without one take ''%%--below rise16%%''. Result in ''%%build/oem-fast-baro16/%%'': the image, its name says what lies under it, a TunerPro definition with the category "BARO16 option", ''report.json''.
+''%%--sensor%%'' is the sensor in the manifold, ''%%--baro%%'' the one on pin 7. Without ''%%--below%%'' the highest option is WIDE16 with TRIM16 on top, and that image expects a wideband sensor on pin 8; without one take ''%%--below rise16%%''. Result in ''%%build/oem-fast-baro16/%%'': the image, its name says what lies under it, a TunerPro definition with the category "BARO16 option", ''report.json''.
 
 ^ Item ^ Address ^ Value ^  ^
 | ''BARO16SW'' | ''$2F57'' | 1 | 0 = as without the option |
@@ -904,14 +905,14 @@ The 0.1 s of the sensor itself and the 0.15 s of the gas on its way to it are as
 ==== Limits ====
 
   * **One sensor for everything.** If it fails, there is no closed loop and, with ''WIDE16NS'' = 1, no boost either. The engine runs on with its tables and what it has learned.
-  * **Closed loop swings a little wider** than with the original sensor, see the table above. It is still the two-point control of the original; holding a lambda that is not 1, or correcting under boost, is a step of its own.
+  * **Closed loop swings a little wider** than with the original sensor, see the table above. It is still the two-point control of the original; holding a lambda that is not 1 would be a step of its own. The mixture under boost is corrected by the [[fcc_findings#trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor|TRIM16 option]].
   * **It protects against a mixture that stays lean, not against the first moment.** Way of the gas, sensor and 0.6 s together make about 1 s until the fuel is off. A sudden loss of fuel at full boost can do damage in that time.
   * **One sensor for four cylinders.** A single clogged injector shows only as a quarter of its error.
   * **The rev limiter** cuts fuel too, and the sensor sees air. Under boost longer than 0.6 s at the limiter leaves the fuel off until the pressure is down.
 
 ==== Remove ====
 
-''%%python3 tools/remove_option.py wide16%%'', then commit. No other option needs this one ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). In a controller: the original sensor back in its place and ''WIDE16SW'' = 0, or the chip from before.
+''%%python3 tools/remove_option.py wide16%%'', then commit; TRIM16 needs this option and goes with it (''%%--all%%'') ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). In a controller: the original sensor back in its place and ''WIDE16SW'' = 0, or the chip from before.
 
 ----
 
@@ -1004,6 +1005,108 @@ The simulated engine has no knock of its own. In the check with the knock limit 
 ==== Remove ====
 
 ''%%python3 tools/remove_option.py spark16 --all%%'', then commit. FUEL16, MAP16 and everything below stay as they are ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). In a controller: ''SPARK16SW'' = 0, or the chip from before.
+
+----
+
+===== TRIM16 option: mixture under boost corrected by the wideband sensor =====
+
+28 December 2026. **Checked in the simulator only, not on a controller and not in a car.** No image is published; everybody builds from his own original.
+
+Above 104.6 kPa the controller runs open loop: the fuel comes from the tables, and if they are wrong, the mixture is wrong. With this option the lambda of the [[fcc_findings#wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor|WIDE16 option]] is compared with a wanted lambda, and the difference is taken out within a second or two. For all 17 images, on top of FUEL16 and WIDE16, with the wideband sensor on pin 8 or pin 7.
+
+**It is for the small errors that are left after tuning, not instead of tuning:** weather, fuel, a table that is a few percent off between two points that were driven. The large ones belong into the tables, see [[fcc_editing#fuel_map_from_a_drivelog_evaluate_correct|fuel map from a drive]].
+
+==== What it does ====
+
+^ Part ^ What happens ^
+| Wanted lambda | A curve over the pressure: 0.87 at 104.6 kPa, 0.78 from 180 kPa on. The same starting values as in the evaluation of a recorded drive, common for petrol, **not measured on a Neon** |
+| Correction | One number that the fuel above 104.6 kPa is multiplied with. A difference of 1 % changes the fuel by about 1.2 % per second towards lean and by 2.4 % per second towards rich |
+| Limits | 15 % richer, 5 % leaner |
+| Waiting | Nothing in the first 0.4 s after the pressure has gone above 104.6 kPa and after a fuel cut: the exhaust still shows what was before. Then until 0.8 s only towards rich, because opening the throttle makes the mixture rich for a moment |
+| Below 104.6 kPa | Nothing at all. There the original with its closed loop and its enrichment does everything as before |
+
+The careful side comes first:
+
+  * **Leaner is given back at once** when the pressure is down, with a fuel cut, when the sensor gives no signal, and with any knock retard, present or learned. After that it starts from 0 again.
+  * **Richer stays** until the ignition is switched off, also over gear changes, so that the next pull begins with it.
+  * **A sensor that shows too rich by mistake** makes the mixture 5 % leaner and no more, for example 0.82 instead of 0.78. With ''%%--leaner 0%%'' the option never takes fuel away.
+  * **Protection stays where it was.** WIDE16 cuts the fuel after 0.6 s leaner than lambda 0.90, FUEL16 at the limit of the injectors, MAP16 at the pressure limit. If the table is far too lean from the first moment, WIDE16 cuts before the correction has done its work. That is right so: correct the table.
+
+==== Build ====
+
+<code>
+python3 enhanced/trim16-option/build_trim16_option.py --on my.bin                                             # on an image that you have built and calibrated already, with FUEL16 and WIDE16
+python3 enhanced/trim16-option/build_trim16_option.py 5007033 --sensor 0.5=0,4.5=250                          # or from the original, on all options below
+python3 enhanced/trim16-option/build_trim16_option.py --on my.bin --wanted 105=0.86,150=0.82,200=0.78 --leaner 0
+</code>
+
+Result in ''%%build/oem-fast-trim16/%%'': the image, a TunerPro definition with the items of all options in the image, ''report.json''.
+
+^ Item ^ Address ^ Value ^  ^
+| ''TRIM16SW'' | ''$DFD6'' | 1 | 0 = no correction |
+| ''TRIM16GN'' | ''$DFD7'' | 100 | Speed: 1.2 % of fuel per second for 1 % of difference |
+| ''TRIM16DL'' | ''$DFD8'' | 0.4 s | Waiting time; towards lean after twice this time |
+| ''TRIM16MX'' | ''$DFDA'' | 15 % | Richer at most |
+| ''TRIM16MN'' | ''$DFDC'' | -5 % | Leaner at most |
+| ''TRIM16TG'' | ''$DFE1'' | 0.87 to 0.78 | Wanted lambda, nine points from 104.6 to 314.6 kPa |
+
+After editing in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE%%''.
+
+**If the mixture swings under boost,** the sensor is farther behind the engine than assumed or slower: a smaller ''TRIM16GN'' helps. In the simulator it stays steady with 0.05 to 0.6 s between engine and sensor.
+
+==== Together with a log ====
+
+[[fcc_editing#fuel_map_from_a_drivelog_evaluate_correct|tools/fcc_log.py]] records the correction in the column ''BoostTrim''. [[fcc_editing#fuel_map_from_a_drivelog_evaluate_correct|tools/fuel_fit.py]] takes the wanted lambda from the image and moves the correction into the table ''FUEL16VE''. After that the option starts from 0 again, and ''BoostTrim'' shows how good the table is: 0 is perfect, an end of the range means that the table needs work.
+
+In the RAM: ''BoostTrim'' ''$02F4''-''$02F5'', signed, 1/65536; ''TrimWait'' ''$02F6''-''$02F7'', 0.512 ms.
+
+==== What was checked ====
+
+^ Check ^ Result ^
+| The new machine code in the 68HC11 core against a model, all 17 images ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/trim16-option/trim16_check.c|trim16_check.c]]) | 6.4 million inputs per image, 0 differences |
+| Does this check notice errors? 32 deliberately broken images for each of six part numbers | all noticed |
+
+Whole controller, six images from all code bases, injectors twice as large:
+
+^ Check ^ Result ^
+| Fuel table wrong by different amounts, 130 to 170 kPa, 2500 to 4500 rpm, sensor 0.05 to 0.6 s behind the engine, 288 runs | without the option 11 % too rich to 6 % too lean, or cut by WIDE16; with it 0.8 % off at most as long as the limits of the correction are enough, swing up to ±2.4 % |
+| How long it takes, 150 kPa | within 2 % 0.8 to 1.4 s after the pressure begins to rise |
+| Does WIDE16 cut the fuel in a case in which it would not without the option? | no |
+| 25 % too lean | richer, then the cut of WIDE16 as without the option |
+| 20 % too rich | 5 % leaner and no more; 0 with ''%%--leaner 0%%'' |
+| Signal lost | the leaner part goes at once |
+| Sensor stuck at "rich" | mixture 5 to 6 % leaner than without the option, no more |
+| Sensor stuck at "lean" | 15 % richer, then cut |
+| Knock at 150 kPa | nothing leaner during the retard |
+| Throttle closed for 0.3, 1 and 3 s | richer stays, leaner starts from 0, no cut. Afterwards lambda is never more than 2 % beyond both the wanted value and that without the option |
+| 40 to 103 kPa, 1500 to 5000 rpm | mean mixture and spark as without the option, within 0.9 % and 0.1 degrees |
+| Two trips with idle, steady driving and key-off | no code |
+| Switched off | as without the option |
+| [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md|Functions of the original]], one image per code base | as without the option |
+| Together with recording and evaluation, table wrong by 22 % (5007033 and 4874159) | 1 to 2 % after one correction, about 1 % after two. At the speed of a real V2, two lines per second (4874159): 2 to 4 %, then 2 to 3 %; there it takes more pulls |
+
+<code>
+python3 enhanced/trim16-option/test_trim16.py            # all images
+python3 enhanced/trim16-option/test_trim16.py 5007033    # one image, 4 minutes
+</code>
+
+The simulated engine has one smooth volumetric efficiency, the sensor 0.1 s of its own and the exhaust 0.15 s to it. These are assumptions.
+
+=== Cost ===
+
+245 bytes of ROM (''$DFCF''-''$DFFE'', ''$FEF5''-''$FF4A'', ''$FF51''-''$FFA1'', ''$B5E0''-''$B5FD''), four bytes of RAM in the buffer for programs of the DRB tester, and 3 changed bytes in FUEL16. Up to 780 cycles, 0.4 ms, per pass of the main loop under boost, 0.05 ms without; interrupts are not changed. **With all options the free ROM is almost used up** unless the [[fcc_findings#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out|NOCAT option]] makes room.
+
+==== Limits ====
+
+  * **It corrects late.** Exhaust, sensor and the waiting time need about half a second, the correction itself one more. It does not replace the enrichment for a rising pressure and does not save an engine that loses its fuel pressure all at once.
+  * **One number for all speeds and pressures.** When the table is right at 3000 and wrong at 6000 rpm, the correction runs behind.
+  * **One sensor for four cylinders**, as with WIDE16: a clogged injector shows only a quarter of its error, and the other three get richer.
+  * **Rich misfire looks lean** to an oxygen sensor. Then the correction adds fuel up to its limit.
+  * **The lean limit of WIDE16 (0.90) is close to the wanted 0.87 at low boost.** Who wants 0.90 there has to raise both.
+
+==== Removing it ====
+
+Off: ''TRIM16SW'' = 0. Out of the repository: ''%%python3 tools/remove_option.py trim16%%'', then commit ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options|how it works]]). FUEL16 and WIDE16 stay.
 
 ----
 
@@ -1139,7 +1242,7 @@ Pins 43 (5 V), 44 (8 V) and 51 (sensor ground) are outputs of the controller: fe
 
   - Close the program of the scanner. Key off for ten seconds, then key on.
   - Watch the two LEDs: both go on with the key and off again after about a second (A5). A phone video is exact enough.
-  - A minute after key-on: ''%%python3 tools/fcc_peek.py table --port COM5 --set-sci A%%''. It reads the part number (A1), ''HPRIO'' (A2), the longest pass (A3), counts the main loop passes for a minute (A4), and reads the codes (A6), and prints the values next to those of the simulator.
+  - A minute after key-on: ''%%python3 tools/fcc_peek.py table --set-sci A%%''. It reads the part number (A1), ''HPRIO'' (A2), the longest pass (A3), counts the main loop passes for a minute (A4), and reads the codes (A6), and prints the values next to those of the simulator.
   - With a multimeter against pin 51: the voltage at the open pins 6, 8, 10, 25, 26, 28 and 29 (A7). The simulator does not know them. They show which inputs have a pull-up inside, among them those of crank and cam, which level B needs. The RAM does not help here, because the program replaces implausible sensor values by its own.
 
 [[https://github.com/DDex89/neon-fcc-firmware/blob/main/tools/fcc_peek.py|fcc_peek.py]] only reads: DRB commands ''$10'', ''$15'' and ''$16'', no write, no actuator test. ''%%python3 tools/fcc_peek.py selftest%%'' runs it without hardware against the simulated controller; it has not yet been used with a real one. By hand the same works in any program that sends raw bytes: ''$15 $10 $3C'' returns ''HPRIO'', ''$15 $04 $54'' the longest pass.
@@ -1148,7 +1251,7 @@ Pins 43 (5 V), 44 (8 V) and 51 (sensor ground) are outputs of the controller: fe
 
 === Reading the chip without opening the controller ===
 
-''%%python3 tools/fcc_peek.py dump --port COM5 --out chip.bin%%'' reads the whole program over the same two wires, about 50 ms per byte, so 50 minutes; after an interruption the same command continues. The command ''$15'' exists in all four known code bases. Whether the older 5293121 (B588) has it is unknown, but it is worth the try when one turns up: no chip has to be removed.
+''%%python3 tools/fcc_peek.py dump --out chip.bin%%'' reads the whole program over the same two wires, about 50 ms per byte in the simulator, so 50 minutes; with a real V2 rather 110 ms (measured on an SBEC3) and two hours; after an interruption the same command continues. The command ''$15'' exists in all four known code bases. Whether the older 5293121 (B588) has it is unknown, but it is worth the try when one turns up: no chip has to be removed.
 
 ==== Level B: crank and cam generator ====
 
@@ -1161,7 +1264,7 @@ The signal must have the geometry of the Neon: [[https://github.com/DDex89/neon-
 > **Not with ''PROFILE LAB''** or an older bench firmware, which generates the LAB pattern in every profile: it has neither the 60 degree pulse nor the two cam windows. In the simulator the controller does not synchronise, shows 350 rpm at 900 and 600 at 6000, stores P0340 and P1391, and leaves a coil switched on for up to a > second. Connect no coils with it.
 
   - Key on, five seconds later 250 rpm, after two more seconds the speed of the scenario.
-  - After one minute: ''%%python3 tools/fcc_peek.py check B1 --port COM5%%'', the same with B2 (3000) and B3 (6000). Key off for ten seconds between them, because the longest pass is only cleared by that.
+  - After one minute: ''%%python3 tools/fcc_peek.py check B1%%'', the same with B2 (3000) and B3 (6000). Key off for ten seconds between them, because the longest pass is only cleared by that.
   - B4: stop the generator at 900 rpm and measure how long the two LEDs stay on.
   - B5: disconnect the cam before starting. The original runs with the crank alone and stores P0340.
 
