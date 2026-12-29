@@ -152,6 +152,7 @@
 <li class="level3"><a href="#firstdoes_pin_8_pass_5_v">First: does pin 8 pass 5 V?</a></li>
 <li class="level3"><a href="#wiringinnovate_lc-1_and_lc-2">Wiring: Innovate LC-1 and LC-2</a></li>
 <li class="level3"><a href="#build6">Build</a></li>
+<li class="level3"><a href="#when_the_map_sensor_reads_too_low">When the MAP sensor reads too low</a></li>
 <li class="level3"><a href="#reading_lambda">Reading lambda</a></li>
 <li class="level3"><a href="#variant_for_pin_7">Variant for pin 7</a></li>
 <li class="level3"><a href="#what_was_checked4">What was checked</a></li>
@@ -1775,13 +1776,13 @@ The simulated engine breathes better with rising pressure than the formula assum
 <h2 class="sectionedit101" id="wide16_optionone_wideband_oxygen_sensor_instead_of_the_upstream_sensor">WIDE16 option: one wideband oxygen sensor instead of the upstream sensor</h2>
 <div class="level2">
 <p>
-25 December 2026. <strong>Checked in the simulator only, not on a controller and not in a car.</strong> No image is published; everybody builds from his own original.
+25 December 2026, watch at full throttle added 28 December. <strong>Checked in the simulator only, not on a controller and not in a car.</strong> No image is published; everybody builds from his own original.
 </p>
 <p>
 The analog output of a wideband controller (Innovate LC-1, LC-2 and others, 0 to 5 V) goes to pin 8, the input of the upstream oxygen sensor, and replaces that sensor. The controller of the engine then sees lambda from 0.55 to 1.52 instead of only “rich” or “lean”. For all 17 images, on top of <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#map16_optionthe_full_pressure_in_16_bits_with_a_way_back" title="fcc_findings">MAP16</a> or of any option above it.
 </p>
 <p>
-Closed loop works as before, only with this sensor, and still ends under load. <strong>Under boost the option does not correct the mixture.</strong> It shows lambda and cuts the fuel when the engine stays lean.
+Closed loop works as before, only with this sensor, and still ends under load. <strong>Under boost the option does not correct the mixture.</strong> It shows lambda and cuts the fuel when the engine stays lean, under boost or at full throttle.
 </p>
 <p>
 The downstream sensor and its input, pin 7, are not touched. For a car that has to keep its upstream sensor there is a <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#variant_for_pin_7" title="fcc_findings">variant for pin 7</a>.
@@ -1805,9 +1806,15 @@ The downstream sensor and its input, pin 7, are not touched. For a car that has 
 <td class="col0"> No signal </td><td class="col1"> Below 0.25 V: the sensor is cold, broken or not connected. Closed loop ends at once and the short-term trim goes to 0. The original would wait 6 s, or up to two minutes after a start, and go on trimming in the last direction. When the signal is back, closed loop goes on. If it stays away, the original finds that by its own test and stores P0134, after about 4 to 7 minutes of driving </td>
 </tr>
 <tr class="row4">
-<td class="col0"> Too lean under boost </td><td class="col1"> Above 111.6 kPa leaner than lambda 0.90, or without a signal, for 0.6 s: fuel off, code 45, until the pressure is down at 111.6 kPa. <code>WideCuts</code> (<code>$02FE</code>) counts these cuts since the ignition was switched on. As long as the fuel cut of MAP16 is not raised above 111.6 kPa, it comes first and this one never acts. <code>WIDE16NS</code> = 0: no cut for a missing signal </td>
+<td class="col0"> Too lean under boost </td><td class="col1"> From 111.6 kPa on leaner than lambda 0.90, or without a signal, for 0.6 s: fuel off, code 45, until the pressure is below 111.6 kPa and the throttle no longer fully open. <code>WideCuts</code> (<code>$02FE</code>) counts these cuts since the ignition was switched on. As long as the fuel cut of MAP16 is not raised above 111.6 kPa, it comes first and this one never acts. <code>WIDE16NS</code> = 0: no cut for a missing signal </td>
 </tr>
 <tr class="row5">
+<td class="col0"> Too lean at full throttle </td><td class="col1"> The MAP sensor shows no boost, the throttle is fully open, and lambda stays leaner than 0.95 for 1.5 s: fuel off, code 45, until the throttle is no longer fully open. At full throttle the tables give lambda 0.54 to 0.73, so 0.95 means that something is wrong: too little fuel, or <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#when_the_map_sensor_reads_too_low" title="fcc_findings">a MAP sensor that reads too low</a>. A missing signal does not count here, nor does cranking </td>
+</tr>
+<tr class="row6">
+<td class="col0"> Fuel off for another reason </td><td class="col1"> Rev limiter, vehicle speed limiter, pressure limit, injector limit: the sensor sees air then, and that does not count. At full throttle without boost the time starts anew afterwards. Under boost it only stands still: a limit that chops the fuel makes what burns in between lean, and after 0.6 s of that the fuel stays off </td>
+</tr>
+<tr class="row7">
 <td class="col0"> Monitor </td><td class="col1"> The heater test of the upstream sensor (P0135) is off, this heater is not there any more. PID <code>$01</code> has one bit for both O2 heaters, so it reports them as not supported. All other monitors work, the catalyst too, if the downstream sensor is there </td>
 </tr>
 </table></div>
@@ -1889,7 +1896,7 @@ python3 enhanced/wide16-option/build_wide16_option.py --on my.bin --wideband 0.5
 <td class="col0"> Innovate LC-1, LC-2, LM-2, MTX-L </td><td class="col1"> <code>0=7.35,5=22.39</code> </td><td class="col2"> Preset </td>
 </tr>
 <tr class="row2">
-<td class="col0"> AEM X-Series </td><td class="col1"> <code>0.5=8.5,4.5=18</code> </td><td class="col2"> Add <code>--lowest 0.4</code>, and <code>--highest 4.8</code> for a controller that goes to 5 V on an error. Otherwise 5 V reads as very lean and closed loop adds fuel up to its limit </td>
+<td class="col0"> AEM X-Series </td><td class="col1"> <code>0.5=8.5,4.5=18</code> </td><td class="col2"> Add <code>--lowest 0.4</code>, and <code>--highest 4.8</code> for a controller that goes to 5 V on an error. Otherwise 5 V reads as very lean: closed loop adds fuel up to its limit, and full throttle ends in a fuel cut </td>
 </tr>
 </table></div>
 <p>
@@ -1931,58 +1938,98 @@ Result in <code>build/oem-fast-wide16/</code>: the image, its name says what lie
 <tr class="row10">
 <td class="col0"> <code>WIDE16TM</code> </td><td class="col1"> <code>$DF86</code> </td><td class="col2"> 0.6 s </td><td class="col3"> Time until the fuel is cut </td>
 </tr>
+<tr class="row11">
+<td class="col0"> <code>WIDE16LF</code> </td><td class="col1"> <code>$DE47</code> </td><td class="col2"> 0.95 </td><td class="col3"> Leaner than this is too lean at full throttle, whatever the MAP sensor shows; <code>--full-lean</code> </td>
+</tr>
+<tr class="row12">
+<td class="col0"> <code>WIDE16TF</code> </td><td class="col1"> <code>$DE49</code> </td><td class="col2"> 1.5 s </td><td class="col3"> Time until the fuel is cut then; <code>--full-seconds</code>, 0 = this watch is off </td>
+</tr>
 </table></div>
 <p>
 After an edit in TunerPro: <code>python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE</code>.
 </p>
 <p>
-<strong>The time</strong> has to be longer than the exhaust gas and the sensor need to show a new mixture: after a gear change they still show the air of the closed throttle. In the simulator that is up to 0.36 s with the sensor 0.15 s behind the engine and 0.52 s with 0.3 s. Look at <code>LeanTime</code> (<code>$02FC</code>-<code>$02FD</code>, 0.512 ms per count) in a log of gear changes below the boost limit and set <code>WIDE16TM</code> a little higher.
+<strong>The time</strong> has to be longer than the exhaust gas and the sensor need to show a new mixture: after a gear change they still show the air of the closed throttle. In the simulator that is up to 0.36 s with the sensor 0.15 s behind the engine and 0.50 s with 0.3 s. <code>LeanLeft</code> (<code>$02FC</code>-<code>$02FD</code>, 0.512 ms per count) is the time that is left: it starts at the allowed time, falls while the mixture is too lean, and below zero (<code>$8000</code> and more) the fuel is off. If it gets close to zero in a log of normal gear changes under boost, raise <code>WIDE16TM</code>.
+</p>
+<p>
+After a cut by the rev limiter or the pressure limit it takes longest: the walls of the intake ports are dry, and the mixture needs up to 0.55 s until it reads rich again, with the sensor 0.3 s behind the engine more than 0.6 s. WIDE16 then keeps the fuel off until the throttle closes. <strong>For a sensor that far away take <code>--seconds 0.8</code></strong>; with that at least 0.10 s were left in the simulator.
+</p>
+<p>
+At full throttle without boost 0.6 s would be too short: when the throttle is opened at 900 to 1600 rpm, the exhaust stays lean for up to 0.62 s with the sensor 0.15 s behind the engine, 0.79 s with 0.3 s and 1.04 s with 0.6 s. Hence 1.5 s.
 </p>
 </div>
-<h3 class="sectionedit110" id="reading_lambda">Reading lambda</h3>
+<h3 class="sectionedit110" id="when_the_map_sensor_reads_too_low">When the MAP sensor reads too low</h3>
+<div class="level3">
+<p>
+The controller takes fuel and spark from the pressure that the MAP sensor shows. If there are 160 kPa in the manifold and it shows 100, a normal value for full throttle, lambda becomes 1.2 to 1.4 and the spark comes 11 to 14 degrees too early, with no code from the original. On the Neon the sensor sits on the manifold itself, so no hose can come off. What remains: a wrong line given with <code>--sensor</code>, a clogged port, a sensor that drifts, a wider sensor that somebody has mounted elsewhere on a tube.
+</p>
+<p>
+The wideband sensor sees it. In the simulator, one image per code base, the sensor stuck at 100 kPa:
+</p>
+<div class="table sectionedit111"><table class="inline">
+<thead>
+<tr class="row0">
+<th class="col0"> Real pressure </th><th class="col1"> Lambda </th><th class="col2"> Fuel cut </th>
+</tr>
+</thead>
+<tr class="row1">
+<td class="col0"> 115 kPa </td><td class="col1"> up to 0.82 </td><td class="col2"> none, not needed </td>
+</tr>
+<tr class="row2">
+<td class="col0"> 130 kPa </td><td class="col1"> 0.90 to 0.98 </td><td class="col2"> on the border: after 2 to 10 s, or not at all </td>
+</tr>
+<tr class="row3">
+<td class="col0"> 145 to 200 kPa </td><td class="col1"> 1.05 to 1.90 </td><td class="col2"> after 1.8 to 1.9 s </td>
+</tr>
+</table></div>
+<p>
+This works at full throttle only. At part throttle closed loop corrects the mixture as long as the sensor shows no load, and the spark is still too early.
+</p>
+</div>
+<h3 class="sectionedit112" id="reading_lambda">Reading lambda</h3>
 <div class="level3">
 <p>
 <code>python3 tools/fcc_log.py record --port COM5 --set-sci A --image my.bin</code> records lambda with engine speed, pressure and trims, 3 to 6 lines a second, and <code>tools/fuel_fit.py</code> proposes corrections of the fuel tables from it: <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#fuel_map_from_a_drivelog_evaluate_correct" title="fcc_editing">fuel map from a drive</a>.
 </p>
 </div>
-<h3 class="sectionedit111" id="variant_for_pin_7">Variant for pin 7</h3>
+<h3 class="sectionedit113" id="variant_for_pin_7">Variant for pin 7</h3>
 <div class="level3">
 <p>
-<code>--pin 7</code>: the upstream sensor and closed loop stay as they are, the wideband sensor takes the place of the downstream one. Its input then gives lambda, the protection under boost and the voltage for the original's checks of this sensor (P0139 when it is silent, 15 factory images only). The catalyst monitor (P0422) and the heater test of the downstream sensor (P0141) are off. Everything else on this page holds with pin 7 instead of 8; the reading of the original is <code>$016F</code> instead of <code>$008D</code>. Not together with the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out" title="fcc_findings">NOCAT option</a>, which removes this part of the original; the builder says so.
+<code>--pin 7</code>: the upstream sensor and closed loop stay as they are, the wideband sensor takes the place of the downstream one. Its input then gives lambda, both fuel cuts and the voltage for the original's checks of this sensor (P0139 when it is silent, 15 factory images only). The catalyst monitor (P0422) and the heater test of the downstream sensor (P0141) are off. Everything else on this page holds with pin 7 instead of 8; the reading of the original is <code>$016F</code> instead of <code>$008D</code>. Not together with the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out" title="fcc_findings">NOCAT option</a>, which removes this part of the original; the builder says so.
 </p>
 </div>
-<h3 class="sectionedit112" id="what_was_checked4">What was checked</h3>
+<h3 class="sectionedit114" id="what_was_checked4">What was checked</h3>
 <div class="level3">
 <p>
 Closed loop in the simulator, swing of lambda around its mean, five images from all code bases. The mean is the same within 0.004:
 </p>
-<div class="table sectionedit113"><table class="inline">
+<div class="table sectionedit115"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> Original sensor </th><th class="col2"> Wideband, value every 12 ms </th><th class="col3"> Wideband, value every 1/12 s </th>
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> Idle </td><td class="col1"> 1.0 to 3.9 % </td><td class="col2"> 1.0 to 4.0 % </td><td class="col3"> 0.9 to 3.9 % </td>
+<td class="col0"> Idle </td><td class="col1"> 1.0 to 3.8 % </td><td class="col2"> 1.1 to 3.9 % </td><td class="col3"> 1.0 to 4.0 % </td>
 </tr>
 <tr class="row2">
-<td class="col0"> 2000 rpm, 45 kPa </td><td class="col1"> 1.8 to 3.2 % </td><td class="col2"> 2.4 to 3.6 % </td><td class="col3"> 2.8 to 4.1 % </td>
+<td class="col0"> 2000 rpm, 45 kPa </td><td class="col1"> 1.8 to 3.2 % </td><td class="col2"> 2.3 to 3.5 % </td><td class="col3"> 2.5 to 4.0 % </td>
 </tr>
 <tr class="row3">
-<td class="col0"> 3000 rpm, 60 kPa </td><td class="col1"> 3.0 to 3.7 % </td><td class="col2"> 3.6 to 4.9 % </td><td class="col3"> 4.1 to 5.2 % </td>
+<td class="col0"> 3000 rpm, 60 kPa </td><td class="col1"> 3.0 to 3.7 % </td><td class="col2"> 3.5 to 4.9 % </td><td class="col3"> 4.1 to 5.2 % </td>
 </tr>
 </table></div>
-<div class="table sectionedit114"><table class="inline">
+<div class="table sectionedit116"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Result </th>
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> New machine code in the 68HC11 core against a model and against the image below, all 17 images, pin 8 and pin 7 (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/wide16-option/wide16_check.c" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/wide16-option/wide16_check.c">wide16_check.c</a>) </td><td class="col1"> 2.9 million inputs per image and pin, 0 differences </td>
+<td class="col0"> New machine code in the 68HC11 core against a model and against the image below, all 17 images, pin 8 and pin 7 (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/wide16-option/wide16_check.c" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/wide16-option/wide16_check.c">wide16_check.c</a>) </td><td class="col1"> 3.2 million inputs per image and pin, 0 differences </td>
 </tr>
 <tr class="row2">
-<td class="col0"> Does this check notice errors? 20 and 17 deliberately broken images per part number </td><td class="col1"> all noticed </td>
+<td class="col0"> Does this check notice errors? 35 and 32 deliberately broken images per part number </td><td class="col1"> all noticed </td>
 </tr>
 <tr class="row3">
 <td class="col0"> The whole controller, five images: lambda in RAM against lambda in the exhaust, 0.59 to 1.48, two kinds of wideband controller </td><td class="col1"> within 0.003 </td>
@@ -1994,32 +2041,38 @@ Closed loop in the simulator, swing of lambda around its mean, five images from 
 <td class="col0"> No signal from the start </td><td class="col1"> the engine runs on its tables, P0134 </td>
 </tr>
 <tr class="row6">
-<td class="col0"> 150 kPa, the fuel pressure falls until lambda is 1.0 to 1.1 </td><td class="col1"> fuel off after 0.92 to 1.02 s, code 45, fuel again when the pressure is down </td>
+<td class="col0"> 150 kPa, the fuel pressure falls until lambda is 1.0 to 1.1 </td><td class="col1"> fuel off after 0.92 to 1.03 s, code 45, fuel again when the pressure is down and the throttle no longer fully open </td>
 </tr>
 <tr class="row7">
-<td class="col0"> The same without the option, switched off, at 106 kPa, or only a little leaner </td><td class="col1"> no cut </td>
+<td class="col0"> The same without the option, switched off, at 106 kPa without the watch at full throttle, or only a little leaner </td><td class="col1"> no cut </td>
 </tr>
 <tr class="row8">
-<td class="col0"> Opening the throttle at 2000 to 4000 rpm, gear changes with 0.3, 1 and 3 s of closed throttle, warm </td><td class="col1"> no cut </td>
+<td class="col0"> 95 kPa, full throttle, too little fuel; and 160 kPa with a MAP sensor that shows 100 </td><td class="col1"> fuel off after 1.86 to 1.97 s, code 45, fuel again when the throttle closes. Without the watch at full throttle no cut </td>
 </tr>
 <tr class="row9">
-<td class="col0"> 0 V and 5 V at the pin </td><td class="col1"> normal up to 95 kPa, fuel off under boost; with <code>--no-signal ignore</code> 0 V changes nothing </td>
+<td class="col0"> Throttle opened at 900 to 3000 rpm without boost and with turbo lag of 0.3 and 1 s, 8 s at the rev limiter without boost, one touch of it with boost, 4 s above the pressure limit, starter with the throttle open after a stall </td><td class="col1"> no cut; at least 0.75 of the 1.5 s were left; of the 0.6 s 0.14 with turbo lag, 0.13 after the rev limiter, 0.06 after the pressure limit </td>
 </tr>
 <tr class="row10">
-<td class="col0"> 40 to 100 kPa, 1500 to 5000 rpm </td><td class="col1"> mean mixture and spark as without the option, within 0.5 % and 0.4 degrees </td>
+<td class="col0"> Opening the throttle at 2000 to 4000 rpm, gear changes with 0.3, 1 and 3 s of closed throttle, warm </td><td class="col1"> no cut </td>
 </tr>
 <tr class="row11">
-<td class="col0"> Two trips with idle, steady driving and key-off, and full throttle with overrun </td><td class="col1"> no code, O2 response, catalyst and downstream heater monitors finish as passed. A wideband sensor without the option: P0132 in all five </td>
+<td class="col0"> 0 V and 5 V at the pin </td><td class="col1"> 0 V: normal up to 95 kPa, fuel off under boost; with <code>--no-signal ignore</code> it changes nothing. 5 V reads as lean: fuel off at full throttle too </td>
 </tr>
 <tr class="row12">
-<td class="col0"> Switched off, with the original sensor </td><td class="col1"> as without the option </td>
+<td class="col0"> 40 to 100 kPa, 1500 to 5000 rpm </td><td class="col1"> mean mixture and spark as without the option, within 0.5 % and 0.4 degrees </td>
 </tr>
 <tr class="row13">
+<td class="col0"> Two trips with idle, steady driving and key-off, and full throttle with overrun </td><td class="col1"> no code, O2 response, catalyst and downstream heater monitors finish as passed. A wideband sensor without the option: P0132 in all five </td>
+</tr>
+<tr class="row14">
+<td class="col0"> Switched off, with the original sensor </td><td class="col1"> as without the option </td>
+</tr>
+<tr class="row15">
 <td class="col0"> The comparison with OEM Fast (35 steady points, starts, sensor faults, diagnosis) and the check of the original functions, one image per code base, two MAP sensors </td><td class="col1"> passed, except for the heater monitor that is off, the simulated faults of an original sensor that is not there, and the known point of 4874159 with a <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#with_a_sensor_to_255_kpa" title="fcc_findings">wide MAP sensor</a> </td>
 </tr>
 </table></div>
 <pre class="code">python3 enhanced/wide16-option/test_wide16.py            # all images
-python3 enhanced/wide16-option/test_wide16.py 5007033    # one image, both pins, 3 minutes</pre>
+python3 enhanced/wide16-option/test_wide16.py 5007033    # one image, both pins, 6 minutes</pre>
 <p>
 The 0.1 s of the sensor itself and the 0.15 s of the gas on its way to it are assumptions.
 </p>
@@ -2027,10 +2080,10 @@ The 0.1 s of the sensor itself and the 0.15 s of the gas on its way to it are as
 <h4 id="cost3">Cost</h4>
 <div class="level4">
 <p>
-229 bytes of ROM (<code>$DF70</code>-<code>$DFCE</code>, <code>$B55A</code>-<code>$B5DF</code>) and seven of RAM (<code>$02F8</code>-<code>$02FE</code>). These lie in the buffer into which a DRB tester can load a program of its own; nothing else uses it. 218 cycles, 0.11 ms, per pass of the main loop; interrupts unchanged.
+278 bytes of ROM (<code>$DF70</code>-<code>$DFCE</code>, <code>$B55A</code>-<code>$B5DE</code>, <code>$DE47</code>-<code>$DE4A</code>, <code>$DCCB</code>-<code>$DCDE</code>, <code>$DB18</code>-<code>$DB1D</code>, <code>$FFC0</code>-<code>$FFD3</code>) and seven of RAM (<code>$02F8</code>-<code>$02FE</code>). These lie in the buffer into which a DRB tester can load a program of its own; nothing else uses it. 238 cycles, 0.12 ms, per pass of the main loop; interrupts unchanged.
 </p>
 </div>
-<h3 class="sectionedit115" id="limits5">Limits</h3>
+<h3 class="sectionedit117" id="limits5">Limits</h3>
 <div class="level3">
 <ul>
 <li class="level1"><div class="li"> <strong>One sensor for everything.</strong> If it fails, there is no closed loop and, with <code>WIDE16NS</code> = 1, no boost either. The engine runs on with its tables and what it has learned.</div>
@@ -2041,20 +2094,20 @@ The 0.1 s of the sensor itself and the 0.15 s of the gas on its way to it are as
 </li>
 <li class="level1"><div class="li"> <strong>One sensor for four cylinders.</strong> A single clogged injector shows only as a quarter of its error.</div>
 </li>
-<li class="level1"><div class="li"> <strong>It watches only while the MAP sensor shows more than 104.6 kPa.</strong> If the hose of the MAP sensor comes off under boost, it shows the pressure outside, and a lean mixture is not cut then: at 160 kPa lambda 1.23 to 1.42 in the simulator, and a spark 11 to 14 degrees too early (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#what_the_check_has_found" title="fcc_findings">found with all options together</a>).</div>
+<li class="level1"><div class="li"> <strong>A MAP sensor that reads too low is found by the lambda alone</strong>, at full throttle, from about 145 kPa on, after 1.8 s (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#when_the_map_sensor_reads_too_low" title="fcc_findings">see above</a>). That limits the damage; it does not replace a look at the pressure in the log against a gauge before the boost is raised.</div>
 </li>
-<li class="level1"><div class="li"> <strong>The rev limiter</strong> cuts fuel too, and the sensor sees air. Under boost longer than 0.6 s at the limiter leaves the fuel off until the pressure is down.</div>
+<li class="level1"><div class="li"> <strong>Riding on the rev limiter under boost can end in a cut.</strong> Touching it once does not. If it chops the fuel for seconds, WIDE16 keeps it off until the throttle closes, in the simulator most easily with 5007033, whose limiter has only 32 rpm between off and on. Without boost the limiter works as before.</div>
 </li>
 </ul>
 </div>
-<h3 class="sectionedit116" id="remove3">Remove</h3>
+<h3 class="sectionedit118" id="remove3">Remove</h3>
 <div class="level3">
 <p>
 <code>python3 tools/remove_option.py wide16</code>, then commit; TRIM16 needs this option and goes with it (<code>--all</code>) (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options">how it works</a>). In a controller: the original sensor back in its place and <code>WIDE16SW</code> = 0, or the chip from before.
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit117" id="spark16_optionspark_and_knock_retard_above_1046_kpa">SPARK16 option: spark and knock retard above 104.6 kPa</h2>
+<h2 class="sectionedit119" id="spark16_optionspark_and_knock_retard_above_1046_kpa">SPARK16 option: spark and knock retard above 104.6 kPa</h2>
 <div class="level2">
 <p>
 25 December 2026. <strong>Checked in the simulator only, not on a controller and not in a car.</strong> No image is published; everybody builds from his own original.
@@ -2069,9 +2122,9 @@ The original calculates spark for 104.6 kPa at most. Under boost it stays where 
 Up to 104.6 kPa nothing changes, neither spark nor knock retard.
 </p>
 </div>
-<h3 class="sectionedit118" id="what_it_does3">What it does</h3>
+<h3 class="sectionedit120" id="what_it_does3">What it does</h3>
 <div class="level3">
-<div class="table sectionedit119"><table class="inline">
+<div class="table sectionedit121"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Part </th><th class="col1"> What happens above 104.6 kPa </th>
@@ -2097,9 +2150,9 @@ Up to 104.6 kPa nothing changes, neither spark nor knock retard.
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit120" id="the_starting_values">The starting values</h3>
+<h3 class="sectionedit122" id="the_starting_values">The starting values</h3>
 <div class="level3">
-<div class="table sectionedit121"><table class="inline">
+<div class="table sectionedit123"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> MAP, kPa </th><th class="col1"> 104.6 </th><th class="col2"> 130.8 </th><th class="col3"> 157.1 </th><th class="col4"> 183.3 </th><th class="col5"> 209.6 </th><th class="col6"> 235.8 </th><th class="col7"> 262.1 </th>
@@ -2119,7 +2172,7 @@ At 107.5 kPa, the air at the Dead Sea, the engine gets 0.7 degrees less than fro
 The largest knock retard is 8 degrees, the highest value in any factory image (4874162, 4874165). The noise of an engine under boost is not that of the original; the threshold has to be checked as well.
 </p>
 </div>
-<h3 class="sectionedit122" id="build7">Build</h3>
+<h3 class="sectionedit124" id="build7">Build</h3>
 <div class="level3">
 <pre class="code">python3 enhanced/spark16-option/build_spark16_option.py 5007033 --sensor 0.5=0,4.5=250          # two points of the data sheet of your sensor: volts = kPa absolute
 python3 enhanced/spark16-option/build_spark16_option.py 5007033 --sensor ... --advance my.json   # table SPARK16AD: 7 rows of 17 numbers in degrees, negative = later
@@ -2127,7 +2180,7 @@ python3 enhanced/spark16-option/build_spark16_option.py 5007033 --sensor ... --k
 <p>
 Everything that the FUEL16 builder understands works here too (<code>--rail</code>, <code>--ve</code>, <code>--duty</code>, <code>--cut</code>, <code>--image</code>). Result in <code>build/oem-fast-spark16/</code>: the image, a TunerPro definition with the categories of all three options, <code>report.json</code>. <code>0.5=0,4.5=250</code> is an invented sensor for the tests, not a part number.
 </p>
-<div class="table sectionedit123"><table class="inline">
+<div class="table sectionedit125"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Item </th><th class="col1"> Address </th><th class="col2"> Value </th><th class="col3 leftalign"> </th>
@@ -2156,9 +2209,9 @@ Everything that the FUEL16 builder understands works here too (<code>--rail</cod
 After an edit in TunerPro: <code>python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE</code>.
 </p>
 </div>
-<h3 class="sectionedit124" id="what_was_checked5">What was checked</h3>
+<h3 class="sectionedit126" id="what_was_checked5">What was checked</h3>
 <div class="level3">
-<div class="table sectionedit125"><table class="inline">
+<div class="table sectionedit127"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Result </th>
@@ -2213,7 +2266,7 @@ The simulated engine has no knock of its own. In the check with the knock limit 
 359 bytes of ROM (<code>$DCE0</code>-<code>$DE46</code>), no RAM. The interrupts take 0.1 to 1.2 percentage points more up to 6000 rpm, 1.4 at 7000 rpm and boost, where the main loop becomes up to 5 ms longer (39 to 43.5 ms in 4874154). No crank edge was lost in the test runs because of it.
 </p>
 </div>
-<h3 class="sectionedit126" id="limits6">Limits</h3>
+<h3 class="sectionedit128" id="limits6">Limits</h3>
 <div class="level3">
 <ul>
 <li class="level1"><div class="li"> <strong>Knock retard is a safety net, not a calibration.</strong> One sum for all cylinders, 8 degrees at most, given back at 1 to 1.5 degrees per second. An engine whose table is 12 degrees too early still knocks with all of the retard. Fuel is not cut for knock.</div>
@@ -2230,14 +2283,14 @@ The simulated engine has no knock of its own. In the check with the knock limit 
 </li>
 </ul>
 </div>
-<h3 class="sectionedit127" id="remove4">Remove</h3>
+<h3 class="sectionedit129" id="remove4">Remove</h3>
 <div class="level3">
 <p>
 <code>python3 tools/remove_option.py spark16 --all</code>, then commit. FUEL16, MAP16 and everything below stay as they are (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options">how it works</a>). In a controller: <code>SPARK16SW</code> = 0, or the chip from before.
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit128" id="trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor">TRIM16 option: mixture under boost corrected by the wideband sensor</h2>
+<h2 class="sectionedit130" id="trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor">TRIM16 option: mixture under boost corrected by the wideband sensor</h2>
 <div class="level2">
 <p>
 28 December 2026. <strong>Checked in the simulator only, not on a controller and not in a car.</strong> No image is published; everybody builds from his own original.
@@ -2249,9 +2302,9 @@ Above 104.6 kPa the controller runs open loop: the fuel comes from the tables, a
 <strong>It is for the small errors that are left after tuning, not instead of tuning:</strong> weather, fuel, a table that is a few percent off between two points that were driven. The large ones belong into the tables, see <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#fuel_map_from_a_drivelog_evaluate_correct" title="fcc_editing">fuel map from a drive</a>.
 </p>
 </div>
-<h3 class="sectionedit129" id="what_it_does4">What it does</h3>
+<h3 class="sectionedit131" id="what_it_does4">What it does</h3>
 <div class="level3">
-<div class="table sectionedit130"><table class="inline">
+<div class="table sectionedit132"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Part </th><th class="col1"> What happens </th>
@@ -2287,7 +2340,7 @@ The careful side comes first:
 </li>
 </ul>
 </div>
-<h3 class="sectionedit131" id="build8">Build</h3>
+<h3 class="sectionedit133" id="build8">Build</h3>
 <div class="level3">
 <pre class="code">python3 enhanced/trim16-option/build_trim16_option.py --on my.bin                                             # on an image that you have built and calibrated already, with FUEL16 and WIDE16
 python3 enhanced/trim16-option/build_trim16_option.py 5007033 --sensor 0.5=0,4.5=250                          # or from the original, on all options below
@@ -2295,7 +2348,7 @@ python3 enhanced/trim16-option/build_trim16_option.py --on my.bin --wanted 105=0
 <p>
 Result in <code>build/oem-fast-trim16/</code>: the image, a TunerPro definition with the items of all options in the image, <code>report.json</code>.
 </p>
-<div class="table sectionedit132"><table class="inline">
+<div class="table sectionedit134"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Item </th><th class="col1"> Address </th><th class="col2"> Value </th><th class="col3 leftalign"> </th>
@@ -2327,7 +2380,7 @@ After editing in TunerPro: <code>python3 tools/fixcal.py edited.bin fixed.bin --
 <strong>If the mixture swings under boost,</strong> the sensor is farther behind the engine than assumed or slower: a smaller <code>TRIM16GN</code> helps. In the simulator it stays steady with 0.05 to 0.6 s between engine and sensor.
 </p>
 </div>
-<h3 class="sectionedit133" id="together_with_a_log">Together with a log</h3>
+<h3 class="sectionedit135" id="together_with_a_log">Together with a log</h3>
 <div class="level3">
 <p>
 <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#fuel_map_from_a_drivelog_evaluate_correct" title="fcc_editing">tools/fcc_log.py</a> records the correction in the column <code>BoostTrim</code>. <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#fuel_map_from_a_drivelog_evaluate_correct" title="fcc_editing">tools/fuel_fit.py</a> takes the wanted lambda from the image and moves the correction into the table <code>FUEL16VE</code>. After that the option starts from 0 again, and <code>BoostTrim</code> shows how good the table is: 0 is perfect, an end of the range means that the table needs work.
@@ -2336,9 +2389,9 @@ After editing in TunerPro: <code>python3 tools/fixcal.py edited.bin fixed.bin --
 In the RAM: <code>BoostTrim</code> <code>$02F4</code>-<code>$02F5</code>, signed, 1/65536; <code>TrimWait</code> <code>$02F6</code>-<code>$02F7</code>, 0.512 ms.
 </p>
 </div>
-<h3 class="sectionedit134" id="what_was_checked6">What was checked</h3>
+<h3 class="sectionedit136" id="what_was_checked6">What was checked</h3>
 <div class="level3">
-<div class="table sectionedit135"><table class="inline">
+<div class="table sectionedit137"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Result </th>
@@ -2354,14 +2407,14 @@ In the RAM: <code>BoostTrim</code> <code>$02F4</code>-<code>$02F5</code>, signed
 <p>
 Whole controller, six images from all code bases, injectors twice as large:
 </p>
-<div class="table sectionedit136"><table class="inline">
+<div class="table sectionedit138"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Result </th>
 </tr>
 </thead>
 <tr class="row1">
-<td class="col0"> Fuel table wrong by different amounts, 130 to 170 kPa, 2500 to 4500 rpm, sensor 0.05 to 0.6 s behind the engine, 288 runs </td><td class="col1"> without the option 11 % too rich to 6 % too lean, or cut by WIDE16; with it 0.8 % off at most as long as the limits of the correction are enough, swing up to ±2.4 % </td>
+<td class="col0"> Fuel table wrong by different amounts, 130 to 170 kPa, 2500 to 4500 rpm, sensor 0.05 to 0.6 s behind the engine, 288 runs </td><td class="col1"> without the option 11 % too rich to 6 % too lean, or cut by WIDE16; with it 0.8 % off at most as long as the limits of the correction are enough, swing ±1.5 % in nine runs of ten, ±2.7 % at most </td>
 </tr>
 <tr class="row2">
 <td class="col0"> How long it takes, 150 kPa </td><td class="col1"> within 2 % 0.8 to 1.4 s after the pressure begins to rise </td>
@@ -2388,7 +2441,7 @@ Whole controller, six images from all code bases, injectors twice as large:
 <td class="col0"> Knock at 150 kPa </td><td class="col1"> nothing leaner during the retard </td>
 </tr>
 <tr class="row10">
-<td class="col0"> Throttle closed for 0.3, 1 and 3 s </td><td class="col1"> richer stays, leaner starts from 0, no cut. Afterwards lambda is never more than 2 % beyond both the wanted value and that without the option </td>
+<td class="col0"> Throttle closed for 0.3, 1 and 3 s </td><td class="col1"> richer stays, leaner starts from 0, no cut. Afterwards lambda is never more than 2.2 % beyond both the wanted value and that without the option </td>
 </tr>
 <tr class="row11">
 <td class="col0"> 40 to 103 kPa, 1500 to 5000 rpm </td><td class="col1"> mean mixture and spark as without the option, within 0.9 % and 0.1 degrees </td>
@@ -2403,7 +2456,7 @@ Whole controller, six images from all code bases, injectors twice as large:
 <td class="col0"> <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md">Functions of the original</a>, one image per code base </td><td class="col1"> as without the option </td>
 </tr>
 <tr class="row15">
-<td class="col0"> Together with recording and evaluation, table wrong by 22 % (5007033 and 4874159) </td><td class="col1"> 1 to 2 % after one correction, about 1 % after two. At the speed of a real V2, two lines per second (4874159): 2 to 4 %, then 2 to 3 %; there it takes more pulls </td>
+<td class="col0"> Together with recording and evaluation, table wrong by 8 to 10 % in the middle and by 17 to 18 % at the 90 % mark (5007033 and 4874159) </td><td class="col1"> 0.8 and 2.1 % after one correction, 0.4 to 0.6 and 1.4 to 2.0 % after two. At the speed of a real V2, two lines per second: 3 to 4 and 7 to 11 %, then 2.0 to 2.5 and 7 %; there it takes more pulls. A table that is much leaner than that has to be made richer as a whole first, or <a class="wikilink1" data-wiki-id="fcc_editing" href="fcc_editing.html#recording" title="fcc_editing">WIDE16 cuts the fuel</a> before there is anything to evaluate </td>
 </tr>
 </table></div>
 <pre class="code">python3 enhanced/trim16-option/test_trim16.py            # all images
@@ -2418,7 +2471,7 @@ The simulated engine has one smooth volumetric efficiency, the sensor 0.1 s of i
 245 bytes of ROM (<code>$DFCF</code>-<code>$DFFE</code>, <code>$FEF5</code>-<code>$FF4A</code>, <code>$FF51</code>-<code>$FFA1</code>, <code>$B5E0</code>-<code>$B5FD</code>), four bytes of RAM in the buffer for programs of the DRB tester, and 3 changed bytes in FUEL16. Up to 780 cycles, 0.4 ms, per pass of the main loop under boost, 0.05 ms without; interrupts are not changed. <strong>With all options the free ROM is almost used up</strong> unless the <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out" title="fcc_findings">NOCAT option</a> makes room.
 </p>
 </div>
-<h3 class="sectionedit137" id="limits7">Limits</h3>
+<h3 class="sectionedit139" id="limits7">Limits</h3>
 <div class="level3">
 <ul>
 <li class="level1"><div class="li"> <strong>It corrects late.</strong> Exhaust, sensor and the waiting time need about half a second, the correction itself one more. It does not replace the enrichment for a rising pressure and does not save an engine that loses its fuel pressure all at once.</div>
@@ -2433,14 +2486,14 @@ The simulated engine has one smooth volumetric efficiency, the sensor 0.1 s of i
 </li>
 </ul>
 </div>
-<h3 class="sectionedit138" id="removing_it">Removing it</h3>
+<h3 class="sectionedit140" id="removing_it">Removing it</h3>
 <div class="level3">
 <p>
 Off: <code>TRIM16SW</code> = 0. Out of the repository: <code>python3 tools/remove_option.py trim16</code>, then commit (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options">how it works</a>). FUEL16 and WIDE16 stay.
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit139" id="rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa">RISE16 option: extra fuel while the pressure rises above 104.6 kPa</h2>
+<h2 class="sectionedit141" id="rise16_optionextra_fuel_while_the_pressure_rises_above_1046_kpa">RISE16 option: extra fuel while the pressure rises above 104.6 kPa</h2>
 <div class="level2">
 <p>
 25 December 2026. <strong>Checked in the simulator only, not on a controller and not in a car.</strong> No image is published; everybody builds from his own original.
@@ -2455,7 +2508,7 @@ When the pressure rises, part of the injected fuel stays on the wall of the inta
 Up to 104.6 kPa, and at any pressure that stands still or falls, nothing changes.
 </p>
 </div>
-<h3 class="sectionedit140" id="what_it_does5">What it does</h3>
+<h3 class="sectionedit142" id="what_it_does5">What it does</h3>
 <div class="level3">
 <p>
 Once per pass of the main loop (11 to 26 ms), above 104.6 kPa:
@@ -2471,7 +2524,7 @@ Once per pass of the main loop (11 to 26 ms), above 104.6 kPa:
 <p>
 Both rows go over coolant temperature: a cold port holds more fuel and gives it back more slowly.
 </p>
-<div class="table sectionedit141"><table class="inline">
+<div class="table sectionedit143"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Coolant, °C </th><th class="col1"> 0 </th><th class="col2"> 32 </th><th class="col3"> 64 </th><th class="col4"> 96 </th>
@@ -2485,12 +2538,12 @@ Both rows go over coolant temperature: a cold port holds more fuel and gives it 
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit142" id="what_it_brings_in_the_simulator">What it brings in the simulator</h3>
+<h3 class="sectionedit144" id="what_it_brings_in_the_simulator">What it brings in the simulator</h3>
 <div class="level3">
 <p>
 Pressure from 95 to 180 kPa, 5007033. How much leaner than it should be at that pressure the mixture gets, at most, not counting the first two engine cycles (<a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#limits" title="fcc_findings">limits</a>):
 </p>
-<div class="table sectionedit143"><table class="inline">
+<div class="table sectionedit145"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> 0.2 s </th><th class="col2"> 0.4 s </th><th class="col3"> 0.8 s </th>
@@ -2513,14 +2566,14 @@ Pressure from 95 to 180 kPa, 5007033. How much leaner than it should be at that 
 A warm engine with a turbocharger that needs half a second or more does well without the option too: the full-throttle mixture is rich enough for 5 %. The option matters with a small, fast turbocharger, after a gear change and with an engine that is not yet warm.
 </p>
 </div>
-<h3 class="sectionedit144" id="build9">Build</h3>
+<h3 class="sectionedit146" id="build9">Build</h3>
 <div class="level3">
 <pre class="code">python3 enhanced/rise16-option/build_rise16_option.py 5007033 --sensor 0.5=0,4.5=250      # two points of the data sheet of your sensor: volts = kPa absolute
 python3 enhanced/rise16-option/build_rise16_option.py 5007033 --sensor ... --ahead 1.6,1.6,1.6,1.6,1.5,1.2,0.8,0.5,0.5    # row RISE16GN, -128 to 128 degrees C in steps of 32</pre>
 <p>
 Everything that the builders of FUEL16 and SPARK16 understand works here too; <code>--filter</code> sets the row <code>RISE16TC</code>, <code>--largest</code> the limit, <code>--smallest</code> the lag that does not count. Result in <code>build/oem-fast-rise16/</code>: the image with all four options, a TunerPro definition, <code>report.json</code>. <code>0.5=0,4.5=250</code> is an invented sensor for the tests, not a part number.
 </p>
-<div class="table sectionedit145"><table class="inline">
+<div class="table sectionedit147"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Item </th><th class="col1"> Address </th><th class="col2"> Value </th><th class="col3 leftalign"> </th>
@@ -2546,9 +2599,9 @@ Everything that the builders of FUEL16 and SPARK16 understand works here too; <c
 Calibrate it last, when <code>FUEL16VE</code> is right at standing pressure: too lean only while the pressure rises = more <code>RISE16GN</code>; too rich for long afterwards = more <code>RISE16TC</code>. After an edit in TunerPro: <code>python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE</code>.
 </p>
 </div>
-<h3 class="sectionedit146" id="what_was_checked7">What was checked</h3>
+<h3 class="sectionedit148" id="what_was_checked7">What was checked</h3>
 <div class="level3">
-<div class="table sectionedit147"><table class="inline">
+<div class="table sectionedit149"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Result </th>
@@ -2600,7 +2653,7 @@ In the last check two cases of the diagnosis came out differently at the first a
 288 bytes of ROM (<code>$DE50</code>-<code>$DF6F</code>), three bytes of RAM that nobody read: <code>$01BE</code>-<code>$01BF</code> (<code>IdleRpmDelta</code>, the original only writes it; the instruction is now three <code>nop</code>) and <code>$01EE</code>. The interrupts stay as they are. Above 104.6 kPa one pass of the main loop takes about 0.5 ms more on its own and up to 10 % more together with the interrupts: 24.7 to 26.5 ms at 6000 rpm and 110 kPa, 39.6 to 43.0 ms at 7000 rpm. The stack needs 41 of its 60 bytes at the deepest point.
 </p>
 </div>
-<h3 class="sectionedit148" id="limits8">Limits</h3>
+<h3 class="sectionedit150" id="limits8">Limits</h3>
 <div class="level3">
 <ul>
 <li class="level1"><div class="li"> <strong>The first two engine cycles above 104.6 kPa</strong> still have fuel that was calculated below it. With a jump from 95 kPa within 0.2 s they are up to 20 % leaner, with and without the option.</div>
@@ -2611,20 +2664,20 @@ In the last check two cases of the diagnosis came out differently at the first a
 </li>
 </ul>
 </div>
-<h3 class="sectionedit149" id="remove5">Remove</h3>
+<h3 class="sectionedit151" id="remove5">Remove</h3>
 <div class="level3">
 <p>
 <code>python3 tools/remove_option.py rise16</code>, then commit. The options below stay as they are (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options">how it works</a>). In a controller: <code>RISE16SW</code> = 0, or the chip from before.
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit150" id="all_options_in_one_image">All options in one image</h2>
+<h2 class="sectionedit152" id="all_options_in_one_image">All options in one image</h2>
 <div class="level2">
 <p>
 28 December 2026. <strong>Checked in the simulator only, not on a controller and not in a car.</strong> Every <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/README.md#options">option</a> has its own checks against the image below it. This page is about all of them together: how to build that image, what has to be calibrated for it, and whether they get along.
 </p>
 </div>
-<h3 class="sectionedit151" id="build10">Build</h3>
+<h3 class="sectionedit153" id="build10">Build</h3>
 <div class="level3">
 <p>
 The builder of BARO16 puts everything else underneath by itself:
@@ -2637,9 +2690,9 @@ The order does not matter. Putting the options on one after the other with <code
 The fuel cut stays at 111.6 kPa until <code>--cut</code> raises it. That is on purpose: the values for boost are starting values that no engine has seen.
 </p>
 </div>
-<h3 class="sectionedit152" id="what_it_needs">What it needs</h3>
+<h3 class="sectionedit154" id="what_it_needs">What it needs</h3>
 <div class="level3">
-<div class="table sectionedit153"><table class="inline">
+<div class="table sectionedit155"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Part </th><th class="col1"> Where </th>
@@ -2662,12 +2715,12 @@ The fuel cut stays at 111.6 kPa until <code>--cut</code> raises it. That is on p
 <strong>Larger injectors.</strong> For twice the flow the calibration of the test car has <code>DFPART</code> halved, <code>STRTFL</code> times 0.71 (it is squared), and <code>AESLOP</code>, <code>POSSLP</code> and <code>AISPL2</code> halved. With <code>DFPART</code> alone the simulated engine drowns while cranking and does not start. With all of them it starts and idles as before. <code>BATOFF</code>, the dead time, comes from the data sheet of the injectors. See the <a class="wikilink1" data-wiki-id="fcc_calibration" href="fcc_calibration.html#fuel" title="fcc_calibration">calibration guide</a>.
 </p>
 </div>
-<h3 class="sectionedit154" id="what_was_checked8">What was checked</h3>
+<h3 class="sectionedit156" id="what_was_checked8">What was checked</h3>
 <div class="level3">
 <p>
 <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/test_all_options.py" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/test_all_options.py">emulator/test_all_options.py</a>, one image of every code base (5007033, 4874159, 5269712, 5269646):
 </p>
-<div class="table sectionedit155"><table class="inline">
+<div class="table sectionedit157"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Result </th>
@@ -2680,30 +2733,33 @@ The fuel cut stays at 111.6 kPa until <code>--cut</code> raises it. That is on p
 <td class="col0"> Start at 0, 20 and 85 °C, idle </td><td class="col1"> runs after 0.3 s, idle speed within 10 rpm and mixture within 0.01 of OEM Fast with the same injectors </td>
 </tr>
 <tr class="row3">
-<td class="col0"> 24 minutes on the road per image, stop and go, gears 1 to 4, 38 pulls to 120 to 180 kPa, 82 to 103 kPa outside </td><td class="col1"> no stall. All 565 fuel cuts of the four images have a reason: closed throttle, rev limiter, limit of the injectors. Lambda under boost 0.57 to 0.85, spark at most 26 degrees, pressure outside within 0.8 kPa </td>
+<td class="col0"> 24 minutes on the road per image, stop and go, gears 1 to 4, 38 pulls to 120 to 180 kPa, 82 to 103 kPa outside </td><td class="col1"> no stall. All 603 fuel cuts of the four images have a reason: closed throttle, rev limiter, vehicle speed limiter, limit of the injectors. Lambda under boost 0.56 to 0.85, spark at most 28 degrees, pressure outside within 0.8 kPa </td>
 </tr>
 <tr class="row4">
-<td class="col0"> Every sensor fails at 160 kPa, 15 cases </td><td class="col1"> the mixture stays rich, lambda 0.92 at most, or the fuel is cut: wideband sensor after 0.6 s, camshaft sensor after 0.8 s. Right codes </td>
+<td class="col0"> Every sensor fails at 160 kPa, 16 cases </td><td class="col1"> the mixture stays rich, lambda 0.92 at most, or the fuel is cut: wideband sensor after 0.6 s, MAP sensor at 0 V or stuck at 100 kPa after 1.8 s, camshaft sensor after 0.8 s. Right codes </td>
 </tr>
 <tr class="row5">
 <td class="col0"> 11 of these at 50 kPa on the road </td><td class="col1"> same codes and same mixture as OEM Fast </td>
 </tr>
 <tr class="row6">
-<td class="col0"> Pressure above the limit </td><td class="col1"> fuel cut at once, on again when the pressure is down </td>
+<td class="col0"> Rev limiter at 125 kPa </td><td class="col1"> fuel back at once; if it chops the fuel for seconds, WIDE16 keeps it off until the throttle closes </td>
 </tr>
 <tr class="row7">
-<td class="col0"> Reset at 160 kPa </td><td class="col1"> goes on, rich </td>
+<td class="col0"> Pressure above the limit </td><td class="col1"> fuel cut at once, on again when the pressure is down </td>
 </tr>
 <tr class="row8">
-<td class="col0"> Scan tool records while driving </td><td class="col1"> nothing upset </td>
+<td class="col0"> Reset at 160 kPa </td><td class="col1"> goes on, rich </td>
 </tr>
 <tr class="row9">
-<td class="col0"> Two trips </td><td class="col1"> no code </td>
+<td class="col0"> Scan tool records while driving </td><td class="col1"> nothing upset </td>
 </tr>
 <tr class="row10">
-<td class="col0"> 4000 to 7000 rpm within 90 s, with and without boost </td><td class="col1"> at most one lost crank edge, the original at most one as well </td>
+<td class="col0"> Two trips </td><td class="col1"> no code </td>
 </tr>
 <tr class="row11">
+<td class="col0"> 4000 to 7000 rpm within 90 s, with and without boost </td><td class="col1"> at most one lost crank edge, the original at most one as well </td>
+</tr>
+<tr class="row12">
 <td class="col0"> Stack </td><td class="col1"> 46 bytes deep, as deep as the original goes </td>
 </tr>
 </table></div>
@@ -2713,7 +2769,7 @@ The fuel cut stays at 111.6 kPa until <code>--cut</code> raises it. That is on p
 <p>
 Interrupts and one pass of the main loop, 5007033; the original without boost, the image with all options under boost:
 </p>
-<div class="table sectionedit156"><table class="inline">
+<div class="table sectionedit158"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> Original </th><th class="col2"> All options </th>
@@ -2739,14 +2795,16 @@ Interrupts and one pass of the main loop, 5007033; the original without boost, t
 <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#oem_fastsame_results_more_processor_time" title="fcc_findings">OEM Fast</a> has won more time than all options together use.
 </p>
 </div>
-<h3 class="sectionedit157" id="what_the_check_has_found">What the check has found</h3>
+<h3 class="sectionedit159" id="what_the_check_has_found">What the check has found</h3>
 <div class="level3">
 <ul>
 <li class="level1"><div class="li"> <strong>A false code P0106, corrected.</strong> When the engine stalls with the idle valve closed, for example after the battery was disconnected, the manifold needs about five seconds to fill. BARO16 took the difference to the pressure outside for a broken sensor after 2.7 s. Now nothing counts while the reading of the MAP sensor is still rising.</div>
 </li>
 </ul>
 <ul>
-<li class="level1"><div class="li"> <strong>Open: a MAP sensor that reads too low under boost.</strong> If its hose comes off, it shows the pressure outside, which is a normal value for full throttle. The controller then gives fuel and spark for 100 kPa. In the simulator at 130 kPa lambda becomes 0.90 to 1.04 and the spark comes 5 to 8 degrees too early, at 160 kPa 1.23 to 1.42 and 11 to 14 degrees. No code, and <strong>WIDE16 does not cut the fuel</strong>: it only watches above 104.6 kPa, and the controller does not know that it is there. So: short hose, clamps on both ends, a gauge of its own. The lambda of the wideband sensor would show it; whether WIDE16 should watch at full throttle too is still to be decided.</div>
+<li class="level1"><div class="li"> <strong>A MAP sensor that reads too low under boost, closed.</strong> If it shows 100 kPa, the controller gives fuel and spark for full throttle without boost. In the simulator at 130 kPa lambda becomes 0.90 to 1.04 and the spark comes 5 to 8 degrees too early, at 160 kPa 1.23 to 1.42 and 11 to 14 degrees, with no code. WIDE16 watched above 104.6 kPa only and did nothing. Now it watches at full throttle as well and <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#when_the_map_sensor_reads_too_low" title="fcc_findings">cuts the fuel after 1.8 s</a>. On the Neon the sensor sits on the manifold itself, so this is about a wrong line given with <code>--sensor</code>, a clogged port, a sensor that drifts or one mounted elsewhere on a tube.</div>
+</li>
+<li class="level1"><div class="li"> <strong>WIDE16 took the rev limiter and the pressure limit for a lean mixture, corrected.</strong> While the fuel is off, the sensor sees air. After 0.6 s of that under boost WIDE16 kept the fuel off, until the pressure was down. Now the time during which the fuel is off for another reason does not count.</div>
 </li>
 </ul>
 <ul>
@@ -2758,14 +2816,14 @@ Interrupts and one pass of the main loop, 5007033; the original without boost, t
 </li>
 </ul>
 </div>
-<h3 class="sectionedit158" id="limits9">Limits</h3>
+<h3 class="sectionedit160" id="limits9">Limits</h3>
 <div class="level3">
 <p>
 The simulated engine has no turbocharger: the pressure during a pull is given, engine and car do the rest. It has a perfect mixture in every cylinder and does not knock. What the simulator can and cannot show is described <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md#what-is-certain-and-what-is-assumed" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md#what-is-certain-and-what-is-assumed">there</a>.
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit159" id="test_with_a_real_controller">Test with a real controller</h2>
+<h2 class="sectionedit161" id="test_with_a_real_controller">Test with a real controller</h2>
 <div class="level2">
 <p>
 Everything in this project was checked in the simulator only. This page is step 4 of the <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/docs/en/project.md#plan">plan</a>: what to measure on a real FCC, with which equipment, and which number the simulator expects. The expected values are calculated by <code>emulator/bench_expect.py</code> under exactly these conditions, for all 17 images and for original, OEM Bugfix and OEM Fast (<a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/bench_expected.json" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/bench_expected.json">bench_expected.json</a>).
@@ -2773,7 +2831,7 @@ Everything in this project was checked in the simulator only. This page is step 
 <p>
 <strong>No engine is needed, and the first level needs no bench.</strong>
 </p>
-<div class="table sectionedit160"><table class="inline">
+<div class="table sectionedit162"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Level </th><th class="col1"> Equipment </th><th class="col2"> Settles </th>
@@ -2790,9 +2848,9 @@ Everything in this project was checked in the simulator only. This page is step 
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit161" id="what_is_at_stake">What is at stake</h3>
+<h3 class="sectionedit163" id="what_is_at_stake">What is at stake</h3>
 <div class="level3">
-<div class="table sectionedit162"><table class="inline">
+<div class="table sectionedit164"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Assumption of the simulator </th><th class="col1"> Seen in </th><th class="col2"> If the controller shows something else </th>
@@ -2821,12 +2879,12 @@ Everything in this project was checked in the simulator only. This page is step 
 The answer time of the companion chip, a guess in the simulator, does not show from outside: with 5 to 300 us per byte the mean pass at 6000 rpm stays between 32 and 35 ms (<code>bench_expect.py 5007033 --link</code>). That takes a probe on the SPI lines.
 </p>
 </div>
-<h3 class="sectionedit163" id="level_aon_the_table">Level A: on the table</h3>
+<h3 class="sectionedit165" id="level_aon_the_table">Level A: on the table</h3>
 <div class="level3">
 </div>
 <h4 id="wiring1">Wiring</h4>
 <div class="level4">
-<div class="table sectionedit164"><table class="inline">
+<div class="table sectionedit166"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> FCC pin </th><th class="col1"> To </th><th class="col2 leftalign"> </th>
@@ -2877,7 +2935,7 @@ Pins 43 (5 V), 44 (8 V) and 51 (sensor ground) are outputs of the controller: fe
 <code>python3 tools/fcc_peek.py dump --out chip.bin</code> reads the whole program over the same two wires, about 50 ms per byte in the simulator, so 50 minutes; with a real V2 rather 110 ms (measured on an SBEC3) and two hours; after an interruption the same command continues. The command <code>$15</code> exists in all four known code bases. Whether the older 5293121 (B588) has it is unknown, but it is worth the try when one turns up: no chip has to be removed.
 </p>
 </div>
-<h3 class="sectionedit165" id="level_bcrank_and_cam_generator">Level B: crank and cam generator</h3>
+<h3 class="sectionedit167" id="level_bcrank_and_cam_generator">Level B: crank and cam generator</h3>
 <div class="level3">
 <p>
 Two transistors to ground, one on pin 25 (crank) and one on pin 26 (cam), as an open collector sensor. If the line does not rise to about 5 V when the transistor is off, add 4.7 kOhm to pin 43.
@@ -2904,7 +2962,7 @@ The signal must have the geometry of the Neon: <a class="urlextern" href="https:
 The <strong>mean</strong> pass is the number that counts, the longest one depends on chance.
 </p>
 </div>
-<h3 class="sectionedit166" id="level_csensors_and_loads">Level C: sensors and loads</h3>
+<h3 class="sectionedit168" id="level_csensors_and_loads">Level C: sensors and loads</h3>
 <div class="level3">
 <p>
 As level B, and in addition 1.50 to 4.50 V at MAP (pin 29) and 0.75 to 4.20 V at TPS (pin 10) as listed, 2.5 V at the intake air sensor (pin 6), 0.45 V at the upstream O2 sensor (pin 8), a resistor at the coolant sensor (pin 28) that makes the controller read 85 °C (<code>CoolantTemp</code>, RAM <code>$0090</code> = 213), + 13.5 V at pin 42 through the ASD relay.
@@ -2916,7 +2974,7 @@ Read two minutes after the speed is reached: <code>check C1</code> to <code>chec
 What only a scope shows: the angle of the spark against the crank. The original does not hit its own calculated angle exactly, see <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#behaviour_that_looks_like_an_error_but_is_not" title="fcc_findings">the note in the findings</a>; scatter of a few degrees at high speed belongs to it.
 </p>
 </div>
-<h3 class="sectionedit167" id="expected_values">Expected values</h3>
+<h3 class="sectionedit169" id="expected_values">Expected values</h3>
 <div class="level3">
 <p>
 Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from the pass counter <code>$00B2</code>. How much one run differs from the next in the simulator: mean pass 5 %, pulse width 5 %, spark 1.5°, near idle 3°. OEM Bugfix gives the values of the original in level C.
@@ -2924,7 +2982,7 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 </div>
 <h4 id="section5007033">5007033</h4>
 <div class="level4">
-<div class="table sectionedit168"><table class="inline">
+<div class="table sectionedit170"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> Original </th><th class="col2"> OEM Bugfix </th><th class="col3"> OEM Fast </th>
@@ -2955,7 +3013,7 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 <td class="col0"> B4 relays off after the crank stops, s </td><td class="col1"> 0.61 </td><td class="col2"> 0.61 </td><td class="col3"> 0.61 </td>
 </tr>
 </table></div>
-<div class="table sectionedit169"><table class="inline">
+<div class="table sectionedit171"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> rpm, MAP V, TPS V </th><th class="col2"> Longest / mean pass, ms: original </th><th class="col3"> OEM Fast </th><th class="col4"> Pulse width, ms: original </th><th class="col5"> OEM Fast </th><th class="col6"> Spark, degrees: original </th><th class="col7"> OEM Fast </th>
@@ -2991,7 +3049,7 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 </div>
 <h4 id="section4874159">4874159</h4>
 <div class="level4">
-<div class="table sectionedit170"><table class="inline">
+<div class="table sectionedit172"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> Original </th><th class="col2"> OEM Bugfix </th><th class="col3"> OEM Fast </th>
@@ -3022,7 +3080,7 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 <td class="col0"> B4 relays off after the crank stops, s </td><td class="col1"> 0.61 </td><td class="col2"> 0.61 </td><td class="col3"> 0.61 </td>
 </tr>
 </table></div>
-<div class="table sectionedit171"><table class="inline">
+<div class="table sectionedit173"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0 leftalign"> </th><th class="col1"> rpm, MAP V, TPS V </th><th class="col2"> Longest / mean pass, ms: original </th><th class="col3"> OEM Fast </th><th class="col4"> Pulse width, ms: original </th><th class="col5"> OEM Fast </th><th class="col6"> Spark, degrees: original </th><th class="col7"> OEM Fast </th>
@@ -3056,7 +3114,7 @@ Passes: longest as the byte at <code>$0454</code> (units of 0.512 ms), mean from
 </li>
 </ul>
 </div>
-<h3 class="sectionedit172" id="order_of_the_images">Order of the images</h3>
+<h3 class="sectionedit174" id="order_of_the_images">Order of the images</h3>
 <div class="level3">
 <ol>
 <li class="level1"><div class="li"> The original chip through all levels. Only when it agrees with the simulator does the comparison of the builds mean something.</div>
@@ -3073,24 +3131,24 @@ Before an engine runs on a changed image: level C passed, and the original chip 
 </p>
 <hr/>
 </div>
-<h2 class="sectionedit173" id="results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</h2>
+<h2 class="sectionedit175" id="results_of_the_original_firmware_in_the_simulator">Results of the original firmware in the simulator</h2>
 <div class="level2">
 <p>
 Generated by <code>python3 emulator/test_stock.py --docs</code>; do not edit by hand. How the simulator works, what it assumes and how to run it: <a class="urlextern" href="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md" rel="ugc nofollow noopener" target="_blank" title="https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md">emulator/README.md</a>. What was found in the firmware itself: <a class="wikilink1" data-wiki-id="fcc_findings" href="fcc_findings.html#what_was_found_in_the_original_firmware" title="fcc_findings">findings</a>.
 </p>
 </div>
-<h3 class="sectionedit174" id="summary1">Summary</h3>
+<h3 class="sectionedit176" id="summary1">Summary</h3>
 <div class="level3">
 <p>
 791 checks on 17 images, 0 failed. The runs of 5007033 executed 12051 of the 16458 reachable instructions (73 %).
 </p>
 </div>
-<h3 class="sectionedit175" id="images">Images</h3>
+<h3 class="sectionedit177" id="images">Images</h3>
 <div class="level3">
 <p>
 Idle: measured / target speed. Dead band: error at which the control makes no whole valve step (P/N, calculated from the tables of the image). Limit: highest speed at full throttle / <code>REVLMT6</code>. Lost edges: how often a crank edge arrived before the previous one was served during a pull to the limit, and the lowest speed at which it happened.
 </p>
-<div class="table sectionedit176"><table class="inline">
+<div class="table sectionedit178"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Image </th><th class="col1"> Base </th><th class="col2"> Idle, rpm </th><th class="col3"> Dead band, rpm </th><th class="col4"> Trim, % </th><th class="col5"> Closed loop after a start at -20 / 0 / 20 °C, s </th><th class="col6"> Limit, rpm </th><th class="col7"> Lost edges </th><th class="col8"> Faults after the pull </th><th class="col9"> Longest loop pass: idle / drive / limit, ms </th><th class="col10"> Interrupts masked up to, us </th><th class="col11"> Lowest stack </th>
@@ -3149,9 +3207,9 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit177" id="checks">Checks</h3>
+<h3 class="sectionedit179" id="checks">Checks</h3>
 <div class="level3">
-<div class="table sectionedit178"><table class="inline">
+<div class="table sectionedit180"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Check </th><th class="col1"> Images </th><th class="col2"> Passed </th><th class="col3"> Measured on 5007033 </th>
@@ -3315,9 +3373,9 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit179" id="electrical_faults">Electrical faults</h3>
+<h3 class="sectionedit181" id="electrical_faults">Electrical faults</h3>
 <div class="level3">
-<div class="table sectionedit180"><table class="inline">
+<div class="table sectionedit182"><table class="inline">
 <thead>
 <tr class="row0">
 <th class="col0"> Fault </th><th class="col1"> Code: flash / OBD-II </th>
@@ -3364,7 +3422,7 @@ Idle: measured / target speed. Dead band: error at which the control makes no wh
 </tr>
 </table></div>
 </div>
-<h3 class="sectionedit181" id="routines_that_the_runs_did_not_reach">Routines that the runs did not reach</h3>
+<h3 class="sectionedit183" id="routines_that_the_runs_did_not_reach">Routines that the runs did not reach</h3>
 <div class="level3">
 <p>
 The call graph reaches them, but no scenario executed them:
@@ -3414,7 +3472,7 @@ Archived copy of the <b>Turbonator Tuning Wiki</b> by BoostButton (2014–2017).
 <footer class="hidden-print" id="dokuwiki__footer">
 <ul class="doc breadcrumb pull-right">
 <li><a accesskey="t" class="action top" href="#dokuwiki__top" rel="nofollow" title="Back to top [T]">Back to top</a></li>
-<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-28T12:12:17+0000">2026/12/28 12:12</time> by <bdi>127.0.0.1</bdi></li>
+<li><bdi>fcc_findings.txt</bdi> · Last modified: <time datetime="2026-12-29T02:02:58+0000">2026/12/29 02:02</time> by <bdi>127.0.0.1</bdi></li>
 </ul>
 </footer>
 </div>

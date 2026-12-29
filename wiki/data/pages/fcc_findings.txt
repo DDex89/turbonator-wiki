@@ -782,11 +782,11 @@ The simulated engine breathes better with rising pressure than the formula assum
 
 ===== WIDE16 option: one wideband oxygen sensor instead of the upstream sensor =====
 
-25 December 2026. **Checked in the simulator only, not on a controller and not in a car.** No image is published; everybody builds from his own original.
+25 December 2026, watch at full throttle added 28 December. **Checked in the simulator only, not on a controller and not in a car.** No image is published; everybody builds from his own original.
 
 The analog output of a wideband controller (Innovate LC-1, LC-2 and others, 0 to 5 V) goes to pin 8, the input of the upstream oxygen sensor, and replaces that sensor. The controller of the engine then sees lambda from 0.55 to 1.52 instead of only "rich" or "lean". For all 17 images, on top of [[fcc_findings#map16_optionthe_full_pressure_in_16_bits_with_a_way_back|MAP16]] or of any option above it.
 
-Closed loop works as before, only with this sensor, and still ends under load. **Under boost the option does not correct the mixture.** It shows lambda and cuts the fuel when the engine stays lean.
+Closed loop works as before, only with this sensor, and still ends under load. **Under boost the option does not correct the mixture.** It shows lambda and cuts the fuel when the engine stays lean, under boost or at full throttle.
 
 The downstream sensor and its input, pin 7, are not touched. For a car that has to keep its upstream sensor there is a [[fcc_findings#variant_for_pin_7|variant for pin 7]].
 
@@ -796,7 +796,9 @@ The downstream sensor and its input, pin 7, are not touched. For a car that has 
 | Lambda | The input is read once per pass of the main loop, as before. The straight line of the wideband controller gives ''WideLambda'' in RAM, ''$02F8''-''$02F9'': lambda x 32768. The first byte alone is lambda x 128, so 128 = lambda 1, 102 = 0.80. 0 = no signal. The voltage itself is in ''WideRaw'', ''$02FB'', 5/255 V |
 | Closed loop | All routines of the original, closed loop, learned trims, monitors and scan tool, get the voltage that a narrowband sensor would give at this lambda: 0.82 V rich, 0.08 V lean, switching at ''WIDE16TG'' = lambda 1.000 |
 | No signal | Below 0.25 V: the sensor is cold, broken or not connected. Closed loop ends at once and the short-term trim goes to 0. The original would wait 6 s, or up to two minutes after a start, and go on trimming in the last direction. When the signal is back, closed loop goes on. If it stays away, the original finds that by its own test and stores P0134, after about 4 to 7 minutes of driving |
-| Too lean under boost | Above 111.6 kPa leaner than lambda 0.90, or without a signal, for 0.6 s: fuel off, code 45, until the pressure is down at 111.6 kPa. ''WideCuts'' (''$02FE'') counts these cuts since the ignition was switched on. As long as the fuel cut of MAP16 is not raised above 111.6 kPa, it comes first and this one never acts. ''WIDE16NS'' = 0: no cut for a missing signal |
+| Too lean under boost | From 111.6 kPa on leaner than lambda 0.90, or without a signal, for 0.6 s: fuel off, code 45, until the pressure is below 111.6 kPa and the throttle no longer fully open. ''WideCuts'' (''$02FE'') counts these cuts since the ignition was switched on. As long as the fuel cut of MAP16 is not raised above 111.6 kPa, it comes first and this one never acts. ''WIDE16NS'' = 0: no cut for a missing signal |
+| Too lean at full throttle | The MAP sensor shows no boost, the throttle is fully open, and lambda stays leaner than 0.95 for 1.5 s: fuel off, code 45, until the throttle is no longer fully open. At full throttle the tables give lambda 0.54 to 0.73, so 0.95 means that something is wrong: too little fuel, or [[fcc_findings#when_the_map_sensor_reads_too_low|a MAP sensor that reads too low]]. A missing signal does not count here, nor does cranking |
+| Fuel off for another reason | Rev limiter, vehicle speed limiter, pressure limit, injector limit: the sensor sees air then, and that does not count. At full throttle without boost the time starts anew afterwards. Under boost it only stands still: a limit that chops the fuel makes what burns in between lean, and after 0.6 s of that the fuel stays off |
 | Monitor | The heater test of the upstream sensor (P0135) is off, this heater is not there any more. PID ''$01'' has one bit for both O2 heaters, so it reports them as not supported. All other monitors work, the catalyst too, if the downstream sensor is there |
 
 ==== First: does pin 8 pass 5 V? ====
@@ -841,7 +843,7 @@ python3 enhanced/wide16-option/build_wide16_option.py --on my.bin --wideband 0.5
 
 ^ Controller ^ ''%%--wideband%%'' ^  ^
 | Innovate LC-1, LC-2, LM-2, MTX-L | ''0=7.35,5=22.39'' | Preset |
-| AEM X-Series | ''0.5=8.5,4.5=18'' | Add ''%%--lowest 0.4%%'', and ''%%--highest 4.8%%'' for a controller that goes to 5 V on an error. Otherwise 5 V reads as very lean and closed loop adds fuel up to its limit |
+| AEM X-Series | ''0.5=8.5,4.5=18'' | Add ''%%--lowest 0.4%%'', and ''%%--highest 4.8%%'' for a controller that goes to 5 V on an error. Otherwise 5 V reads as very lean: closed loop adds fuel up to its limit, and full throttle ends in a fuel cut |
 
 Result in ''%%build/oem-fast-wide16/%%'': the image, its name says what lies under WIDE16, a TunerPro definition with the categories of all options in the image, ''report.json''.
 
@@ -856,10 +858,29 @@ Result in ''%%build/oem-fast-wide16/%%'': the image, its name says what lies und
 | ''WIDE16LM'' | ''$DF82'' | 0.90 | Leaner than this is too lean under boost |
 | ''WIDE16GP'' | ''$DF84'' | 111.6 kPa | Pressure from which that counts |
 | ''WIDE16TM'' | ''$DF86'' | 0.6 s | Time until the fuel is cut |
+| ''WIDE16LF'' | ''$DE47'' | 0.95 | Leaner than this is too lean at full throttle, whatever the MAP sensor shows; ''%%--full-lean%%'' |
+| ''WIDE16TF'' | ''$DE49'' | 1.5 s | Time until the fuel is cut then; ''%%--full-seconds%%'', 0 = this watch is off |
 
 After an edit in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --against IMAGE%%''.
 
-**The time** has to be longer than the exhaust gas and the sensor need to show a new mixture: after a gear change they still show the air of the closed throttle. In the simulator that is up to 0.36 s with the sensor 0.15 s behind the engine and 0.52 s with 0.3 s. Look at ''LeanTime'' (''$02FC''-''$02FD'', 0.512 ms per count) in a log of gear changes below the boost limit and set ''WIDE16TM'' a little higher.
+**The time** has to be longer than the exhaust gas and the sensor need to show a new mixture: after a gear change they still show the air of the closed throttle. In the simulator that is up to 0.36 s with the sensor 0.15 s behind the engine and 0.50 s with 0.3 s. ''LeanLeft'' (''$02FC''-''$02FD'', 0.512 ms per count) is the time that is left: it starts at the allowed time, falls while the mixture is too lean, and below zero (''$8000'' and more) the fuel is off. If it gets close to zero in a log of normal gear changes under boost, raise ''WIDE16TM''.
+
+After a cut by the rev limiter or the pressure limit it takes longest: the walls of the intake ports are dry, and the mixture needs up to 0.55 s until it reads rich again, with the sensor 0.3 s behind the engine more than 0.6 s. WIDE16 then keeps the fuel off until the throttle closes. **For a sensor that far away take ''%%--seconds 0.8%%''**; with that at least 0.10 s were left in the simulator.
+
+At full throttle without boost 0.6 s would be too short: when the throttle is opened at 900 to 1600 rpm, the exhaust stays lean for up to 0.62 s with the sensor 0.15 s behind the engine, 0.79 s with 0.3 s and 1.04 s with 0.6 s. Hence 1.5 s.
+
+==== When the MAP sensor reads too low ====
+
+The controller takes fuel and spark from the pressure that the MAP sensor shows. If there are 160 kPa in the manifold and it shows 100, a normal value for full throttle, lambda becomes 1.2 to 1.4 and the spark comes 11 to 14 degrees too early, with no code from the original. On the Neon the sensor sits on the manifold itself, so no hose can come off. What remains: a wrong line given with ''%%--sensor%%'', a clogged port, a sensor that drifts, a wider sensor that somebody has mounted elsewhere on a tube.
+
+The wideband sensor sees it. In the simulator, one image per code base, the sensor stuck at 100 kPa:
+
+^ Real pressure ^ Lambda ^ Fuel cut ^
+| 115 kPa | up to 0.82 | none, not needed |
+| 130 kPa | 0.90 to 0.98 | on the border: after 2 to 10 s, or not at all |
+| 145 to 200 kPa | 1.05 to 1.90 | after 1.8 to 1.9 s |
+
+This works at full throttle only. At part throttle closed loop corrects the mixture as long as the sensor shows no load, and the spark is still too early.
 
 ==== Reading lambda ====
 
@@ -867,27 +888,29 @@ After an edit in TunerPro: ''%%python3 tools/fixcal.py edited.bin fixed.bin --ag
 
 ==== Variant for pin 7 ====
 
-''%%--pin 7%%'': the upstream sensor and closed loop stay as they are, the wideband sensor takes the place of the downstream one. Its input then gives lambda, the protection under boost and the voltage for the original's checks of this sensor (P0139 when it is silent, 15 factory images only). The catalyst monitor (P0422) and the heater test of the downstream sensor (P0141) are off. Everything else on this page holds with pin 7 instead of 8; the reading of the original is ''$016F'' instead of ''$008D''. Not together with the [[fcc_findings#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out|NOCAT option]], which removes this part of the original; the builder says so.
+''%%--pin 7%%'': the upstream sensor and closed loop stay as they are, the wideband sensor takes the place of the downstream one. Its input then gives lambda, both fuel cuts and the voltage for the original's checks of this sensor (P0139 when it is silent, 15 factory images only). The catalyst monitor (P0422) and the heater test of the downstream sensor (P0141) are off. Everything else on this page holds with pin 7 instead of 8; the reading of the original is ''$016F'' instead of ''$008D''. Not together with the [[fcc_findings#nocat_optioncatalyst_monitor_and_rear_oxygen_sensor_cut_out|NOCAT option]], which removes this part of the original; the builder says so.
 
 ==== What was checked ====
 
 Closed loop in the simulator, swing of lambda around its mean, five images from all code bases. The mean is the same within 0.004:
 
 ^  ^ Original sensor ^ Wideband, value every 12 ms ^ Wideband, value every 1/12 s ^
-| Idle | 1.0 to 3.9 % | 1.0 to 4.0 % | 0.9 to 3.9 % |
-| 2000 rpm, 45 kPa | 1.8 to 3.2 % | 2.4 to 3.6 % | 2.8 to 4.1 % |
-| 3000 rpm, 60 kPa | 3.0 to 3.7 % | 3.6 to 4.9 % | 4.1 to 5.2 % |
+| Idle | 1.0 to 3.8 % | 1.1 to 3.9 % | 1.0 to 4.0 % |
+| 2000 rpm, 45 kPa | 1.8 to 3.2 % | 2.3 to 3.5 % | 2.5 to 4.0 % |
+| 3000 rpm, 60 kPa | 3.0 to 3.7 % | 3.5 to 4.9 % | 4.1 to 5.2 % |
 
 ^ Check ^ Result ^
-| New machine code in the 68HC11 core against a model and against the image below, all 17 images, pin 8 and pin 7 ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/wide16-option/wide16_check.c|wide16_check.c]]) | 2.9 million inputs per image and pin, 0 differences |
-| Does this check notice errors? 20 and 17 deliberately broken images per part number | all noticed |
+| New machine code in the 68HC11 core against a model and against the image below, all 17 images, pin 8 and pin 7 ([[https://github.com/DDex89/neon-fcc-firmware/blob/main/enhanced/wide16-option/wide16_check.c|wide16_check.c]]) | 3.2 million inputs per image and pin, 0 differences |
+| Does this check notice errors? 35 and 32 deliberately broken images per part number | all noticed |
 | The whole controller, five images: lambda in RAM against lambda in the exhaust, 0.59 to 1.48, two kinds of wideband controller | within 0.003 |
 | Signal lost for 30 s, one and three minutes after the start | closed loop off at once, no trim meanwhile, on again with the signal; lambda 0.87 to 1.00 without it |
 | No signal from the start | the engine runs on its tables, P0134 |
-| 150 kPa, the fuel pressure falls until lambda is 1.0 to 1.1 | fuel off after 0.92 to 1.02 s, code 45, fuel again when the pressure is down |
-| The same without the option, switched off, at 106 kPa, or only a little leaner | no cut |
+| 150 kPa, the fuel pressure falls until lambda is 1.0 to 1.1 | fuel off after 0.92 to 1.03 s, code 45, fuel again when the pressure is down and the throttle no longer fully open |
+| The same without the option, switched off, at 106 kPa without the watch at full throttle, or only a little leaner | no cut |
+| 95 kPa, full throttle, too little fuel; and 160 kPa with a MAP sensor that shows 100 | fuel off after 1.86 to 1.97 s, code 45, fuel again when the throttle closes. Without the watch at full throttle no cut |
+| Throttle opened at 900 to 3000 rpm without boost and with turbo lag of 0.3 and 1 s, 8 s at the rev limiter without boost, one touch of it with boost, 4 s above the pressure limit, starter with the throttle open after a stall | no cut; at least 0.75 of the 1.5 s were left; of the 0.6 s 0.14 with turbo lag, 0.13 after the rev limiter, 0.06 after the pressure limit |
 | Opening the throttle at 2000 to 4000 rpm, gear changes with 0.3, 1 and 3 s of closed throttle, warm | no cut |
-| 0 V and 5 V at the pin | normal up to 95 kPa, fuel off under boost; with ''%%--no-signal ignore%%'' 0 V changes nothing |
+| 0 V and 5 V at the pin | 0 V: normal up to 95 kPa, fuel off under boost; with ''%%--no-signal ignore%%'' it changes nothing. 5 V reads as lean: fuel off at full throttle too |
 | 40 to 100 kPa, 1500 to 5000 rpm | mean mixture and spark as without the option, within 0.5 % and 0.4 degrees |
 | Two trips with idle, steady driving and key-off, and full throttle with overrun | no code, O2 response, catalyst and downstream heater monitors finish as passed. A wideband sensor without the option: P0132 in all five |
 | Switched off, with the original sensor | as without the option |
@@ -895,14 +918,14 @@ Closed loop in the simulator, swing of lambda around its mean, five images from 
 
 <code>
 python3 enhanced/wide16-option/test_wide16.py            # all images
-python3 enhanced/wide16-option/test_wide16.py 5007033    # one image, both pins, 3 minutes
+python3 enhanced/wide16-option/test_wide16.py 5007033    # one image, both pins, 6 minutes
 </code>
 
 The 0.1 s of the sensor itself and the 0.15 s of the gas on its way to it are assumptions.
 
 === Cost ===
 
-229 bytes of ROM (''$DF70''-''$DFCE'', ''$B55A''-''$B5DF'') and seven of RAM (''$02F8''-''$02FE''). These lie in the buffer into which a DRB tester can load a program of its own; nothing else uses it. 218 cycles, 0.11 ms, per pass of the main loop; interrupts unchanged.
+278 bytes of ROM (''$DF70''-''$DFCE'', ''$B55A''-''$B5DE'', ''$DE47''-''$DE4A'', ''$DCCB''-''$DCDE'', ''$DB18''-''$DB1D'', ''$FFC0''-''$FFD3'') and seven of RAM (''$02F8''-''$02FE''). These lie in the buffer into which a DRB tester can load a program of its own; nothing else uses it. 238 cycles, 0.12 ms, per pass of the main loop; interrupts unchanged.
 
 ==== Limits ====
 
@@ -910,8 +933,8 @@ The 0.1 s of the sensor itself and the 0.15 s of the gas on its way to it are as
   * **Closed loop swings a little wider** than with the original sensor, see the table above. It is still the two-point control of the original; holding a lambda that is not 1 would be a step of its own. The mixture under boost is corrected by the [[fcc_findings#trim16_optionmixture_under_boost_corrected_by_the_wideband_sensor|TRIM16 option]].
   * **It protects against a mixture that stays lean, not against the first moment.** Way of the gas, sensor and 0.6 s together make about 1 s until the fuel is off. A sudden loss of fuel at full boost can do damage in that time.
   * **One sensor for four cylinders.** A single clogged injector shows only as a quarter of its error.
-  * **It watches only while the MAP sensor shows more than 104.6 kPa.** If the hose of the MAP sensor comes off under boost, it shows the pressure outside, and a lean mixture is not cut then: at 160 kPa lambda 1.23 to 1.42 in the simulator, and a spark 11 to 14 degrees too early ([[fcc_findings#what_the_check_has_found|found with all options together]]).
-  * **The rev limiter** cuts fuel too, and the sensor sees air. Under boost longer than 0.6 s at the limiter leaves the fuel off until the pressure is down.
+  * **A MAP sensor that reads too low is found by the lambda alone**, at full throttle, from about 145 kPa on, after 1.8 s ([[fcc_findings#when_the_map_sensor_reads_too_low|see above]]). That limits the damage; it does not replace a look at the pressure in the log against a gauge before the boost is raised.
+  * **Riding on the rev limiter under boost can end in a cut.** Touching it once does not. If it chops the fuel for seconds, WIDE16 keeps it off until the throttle closes, in the simulator most easily with 5007033, whose limiter has only 32 rpm between off and on. Without boost the limiter works as before.
 
 ==== Remove ====
 
@@ -1073,7 +1096,7 @@ In the RAM: ''BoostTrim'' ''$02F4''-''$02F5'', signed, 1/65536; ''TrimWait'' ''$
 Whole controller, six images from all code bases, injectors twice as large:
 
 ^ Check ^ Result ^
-| Fuel table wrong by different amounts, 130 to 170 kPa, 2500 to 4500 rpm, sensor 0.05 to 0.6 s behind the engine, 288 runs | without the option 11 % too rich to 6 % too lean, or cut by WIDE16; with it 0.8 % off at most as long as the limits of the correction are enough, swing up to ±2.4 % |
+| Fuel table wrong by different amounts, 130 to 170 kPa, 2500 to 4500 rpm, sensor 0.05 to 0.6 s behind the engine, 288 runs | without the option 11 % too rich to 6 % too lean, or cut by WIDE16; with it 0.8 % off at most as long as the limits of the correction are enough, swing ±1.5 % in nine runs of ten, ±2.7 % at most |
 | How long it takes, 150 kPa | within 2 % 0.8 to 1.4 s after the pressure begins to rise |
 | Does WIDE16 cut the fuel in a case in which it would not without the option? | no |
 | 25 % too lean | richer, then the cut of WIDE16 as without the option |
@@ -1082,12 +1105,12 @@ Whole controller, six images from all code bases, injectors twice as large:
 | Sensor stuck at "rich" | mixture 5 to 6 % leaner than without the option, no more |
 | Sensor stuck at "lean" | 15 % richer, then cut |
 | Knock at 150 kPa | nothing leaner during the retard |
-| Throttle closed for 0.3, 1 and 3 s | richer stays, leaner starts from 0, no cut. Afterwards lambda is never more than 2 % beyond both the wanted value and that without the option |
+| Throttle closed for 0.3, 1 and 3 s | richer stays, leaner starts from 0, no cut. Afterwards lambda is never more than 2.2 % beyond both the wanted value and that without the option |
 | 40 to 103 kPa, 1500 to 5000 rpm | mean mixture and spark as without the option, within 0.9 % and 0.1 degrees |
 | Two trips with idle, steady driving and key-off | no code |
 | Switched off | as without the option |
 | [[https://github.com/DDex89/neon-fcc-firmware/blob/main/emulator/README.md|Functions of the original]], one image per code base | as without the option |
-| Together with recording and evaluation, table wrong by 22 % (5007033 and 4874159) | 1 to 2 % after one correction, about 1 % after two. At the speed of a real V2, two lines per second (4874159): 2 to 4 %, then 2 to 3 %; there it takes more pulls |
+| Together with recording and evaluation, table wrong by 8 to 10 % in the middle and by 17 to 18 % at the 90 % mark (5007033 and 4874159) | 0.8 and 2.1 % after one correction, 0.4 to 0.6 and 1.4 to 2.0 % after two. At the speed of a real V2, two lines per second: 3 to 4 and 7 to 11 %, then 2.0 to 2.5 and 7 %; there it takes more pulls. A table that is much leaner than that has to be made richer as a whole first, or [[fcc_editing#recording|WIDE16 cuts the fuel]] before there is anything to evaluate |
 
 <code>
 python3 enhanced/trim16-option/test_trim16.py            # all images
@@ -1239,9 +1262,10 @@ The fuel cut stays at 111.6 kPa until ''%%--cut%%'' raises it. That is on purpos
 ^ Check ^ Result ^
 | The options one after the other in another order, all 17 images | same image, byte for byte |
 | Start at 0, 20 and 85 °C, idle | runs after 0.3 s, idle speed within 10 rpm and mixture within 0.01 of OEM Fast with the same injectors |
-| 24 minutes on the road per image, stop and go, gears 1 to 4, 38 pulls to 120 to 180 kPa, 82 to 103 kPa outside | no stall. All 565 fuel cuts of the four images have a reason: closed throttle, rev limiter, limit of the injectors. Lambda under boost 0.57 to 0.85, spark at most 26 degrees, pressure outside within 0.8 kPa |
-| Every sensor fails at 160 kPa, 15 cases | the mixture stays rich, lambda 0.92 at most, or the fuel is cut: wideband sensor after 0.6 s, camshaft sensor after 0.8 s. Right codes |
+| 24 minutes on the road per image, stop and go, gears 1 to 4, 38 pulls to 120 to 180 kPa, 82 to 103 kPa outside | no stall. All 603 fuel cuts of the four images have a reason: closed throttle, rev limiter, vehicle speed limiter, limit of the injectors. Lambda under boost 0.56 to 0.85, spark at most 28 degrees, pressure outside within 0.8 kPa |
+| Every sensor fails at 160 kPa, 16 cases | the mixture stays rich, lambda 0.92 at most, or the fuel is cut: wideband sensor after 0.6 s, MAP sensor at 0 V or stuck at 100 kPa after 1.8 s, camshaft sensor after 0.8 s. Right codes |
 | 11 of these at 50 kPa on the road | same codes and same mixture as OEM Fast |
+| Rev limiter at 125 kPa | fuel back at once; if it chops the fuel for seconds, WIDE16 keeps it off until the throttle closes |
 | Pressure above the limit | fuel cut at once, on again when the pressure is down |
 | Reset at 160 kPa | goes on, rich |
 | Scan tool records while driving | nothing upset |
@@ -1266,7 +1290,8 @@ Interrupts and one pass of the main loop, 5007033; the original without boost, t
 
   * **A false code P0106, corrected.** When the engine stalls with the idle valve closed, for example after the battery was disconnected, the manifold needs about five seconds to fill. BARO16 took the difference to the pressure outside for a broken sensor after 2.7 s. Now nothing counts while the reading of the MAP sensor is still rising.
 
-  * **Open: a MAP sensor that reads too low under boost.** If its hose comes off, it shows the pressure outside, which is a normal value for full throttle. The controller then gives fuel and spark for 100 kPa. In the simulator at 130 kPa lambda becomes 0.90 to 1.04 and the spark comes 5 to 8 degrees too early, at 160 kPa 1.23 to 1.42 and 11 to 14 degrees. No code, and **WIDE16 does not cut the fuel**: it only watches above 104.6 kPa, and the controller does not know that it is there. So: short hose, clamps on both ends, a gauge of its own. The lambda of the wideband sensor would show it; whether WIDE16 should watch at full throttle too is still to be decided.
+  * **A MAP sensor that reads too low under boost, closed.** If it shows 100 kPa, the controller gives fuel and spark for full throttle without boost. In the simulator at 130 kPa lambda becomes 0.90 to 1.04 and the spark comes 5 to 8 degrees too early, at 160 kPa 1.23 to 1.42 and 11 to 14 degrees, with no code. WIDE16 watched above 104.6 kPa only and did nothing. Now it watches at full throttle as well and [[fcc_findings#when_the_map_sensor_reads_too_low|cuts the fuel after 1.8 s]]. On the Neon the sensor sits on the manifold itself, so this is about a wrong line given with ''%%--sensor%%'', a clogged port, a sensor that drifts or one mounted elsewhere on a tube.
+  * **WIDE16 took the rev limiter and the pressure limit for a lean mixture, corrected.** While the fuel is off, the sensor sees air. After 0.6 s of that under boost WIDE16 kept the fuel off, until the pressure was down. Now the time during which the fuel is off for another reason does not count.
 
   * **Without a coolant sensor the spark is 3 to 5 degrees earlier under boost.** The original then takes the engine for cold, and that correction goes on above 104.6 kPa. The mixture gets richer at the same time, knock retard still works, code 22 is stored.
 
